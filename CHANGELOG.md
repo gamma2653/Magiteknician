@@ -1,5 +1,18 @@
 # magiteknician
 
+## 0.4.0
+
+### Minor Changes
+
+- d956545: Three spells that use φ, Equivalence. Transmute makes your ward into health. Exchange gives you the foe's ward and the foe yours. Echo casts the foe's last spell again as your own. The campaign teaches them and the instructors know them. Players whose games have different spells can still duel, with the spells both have.
+- 5eb5320: Versus: a host on the same network is listed in the versus menu, to be joined by pressing it. The port can be chosen, and written after an address. When a duel is over it can be fought again, once both players have asked to.
+- c02ad4b: Six spells of the higher ranks, whose rhythms are not even and have to be learned: Sunder, Stillness, Rime Lance, Restoration, Aegis and Cataclysm. The second half of the campaign teaches them. The practice range writes a spell's rhythm as the ticks from each stroke to the next. No two spells have the same rhythm.
+- c18a383: Cadence. When a cast is over its beat goes on, and a cast that begins on a beat of it, at the same tempo, follows the one before. Each cast in a row that does is 5% stronger than the last, up to 20%. A fizzle, a cast given up and a cast broken end it. The instructors keep a cadence too.
+- 9d0de24: The opponents speak. Each greets you before the duel, remarks on it as it goes, and has the last word when it is over. The campaign tells what happens before each duel and after it, won or lost, and has an epilogue. The card over the arena can be read: it no longer lets the runes under it show through, and it stays in the middle of the screen however much is on it.
+- 7453de5: Replays. Every duel you finish is recorded, against an NPC or as the host of a duel against another player, and the last thirty are kept. Replays in the main menu lists them. A recording can be paused, slowed to a quarter of its speed, hurried to four times it, and begun again.
+- 89602a4: Loadouts. Six spells can be brought to a duel, and which six is chosen before it: in the campaign from the spells you have learned, and in versus from every spell there is. Each player in versus is told what the other brings. The practice range has more spells than number keys, and the last slot of its bar turns the page.
+- 49cbf5c: The keys can be chosen in the options: the seven runes, hearing the spell and giving up a cast. A key that is in use changes places with the one it replaces. The runes can be had in seven colours that can be told apart by an eye that does not see red, or green, or blue. As they were painted, two of them are all but one colour to an eye that does not see red.
+
 ## 0.3.0
 
 ### Minor Changes
