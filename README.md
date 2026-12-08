@@ -439,4 +439,4 @@ The instructors are as their character notes have them: Derek is hard to pin dow
 - The keys that choose a spell cannot be changed, and nothing can be put on a mouse button.
 - Hosts are found on the network the player is on, and no further. There is no list of hosts on the internet, and nothing to get a duel through a router that has not been told to let it.
 - The guest of a versus duel has no recording of it. The host has the whole duel and the guest only what it was told.
-- A recording is of the rules as they were. One made before a spell was changed plays out as the spell now is.
+- A recording is of the rules as they were. One made before a spell was changed plays out as the spell now is. The list of recordings says when one was made in another version of the game, but not whether any of its spells have changed since.
