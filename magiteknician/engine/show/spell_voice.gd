@@ -49,6 +49,8 @@ func _ready() -> void:
 	SpellSounds.prepare()
 	for i in VOICES:
 		var player := AudioStreamPlayer.new()
+		# As loud as the player has the spells.
+		player.bus = Settings.SOUND_BUSES[Settings.Sound.SPELLS]
 		add_child(player)
 		_players.append(player)
 

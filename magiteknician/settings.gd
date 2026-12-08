@@ -26,6 +26,30 @@ const DEFAULT_CURSOR := Cursor.DRAWN
 const DEFAULT_VOLUME := 1.0
 ## The bus that everything the game sounds goes through.
 const BUS := &"Master"
+
+## The kinds of sound the game makes. Each has a volume of its own, under
+## the volume of everything.
+enum Sound {
+	## The chimes of the runes as they are struck.
+	RUNES,
+	## Spells landing.
+	SPELLS,
+	## The tones of the menus' buttons.
+	MENUS,
+}
+
+## What each kind of sound is written down as.
+const SOUND_NAMES: Dictionary[Sound, String] = {
+	Sound.RUNES: "runes",
+	Sound.SPELLS: "spells",
+	Sound.MENUS: "menus",
+}
+## The bus each kind of sound goes through on its way into BUS.
+const SOUND_BUSES: Dictionary[Sound, StringName] = {
+	Sound.RUNES: &"Runes",
+	Sound.SPELLS: &"Spells",
+	Sound.MENUS: &"Menus",
+}
 const DEFAULT_PRECISE_TIMING := true
 ## The game comes in a window.
 const DEFAULT_FULL_SCREEN := false
@@ -39,6 +63,9 @@ var path: String = DEFAULT_PATH
 var cursor: Cursor = DEFAULT_CURSOR
 ## How loud the game is, from 0, which is silent, to 1.
 var volume: float = DEFAULT_VOLUME
+## How loud each kind of sound is, from 0 to 1, within `volume`. By the
+## kind, which is one of Sound.
+var sound_volumes: Dictionary[int, float] = as_loud_as_made()
 ## Whether the keys are read more often than once a frame while there is
 ## a rune to strike. StrokePace says why, and what it costs.
 var precise_timing: bool = DEFAULT_PRECISE_TIMING
@@ -60,7 +87,29 @@ var _is_unkept: bool = false
 
 
 func _ready() -> void:
+	make_buses()
 	read()
+
+
+## Makes the bus of each kind of sound that is not there yet, each going
+## into BUS. A bus that is there is left as it is.
+func make_buses() -> void:
+	for kind in SOUND_BUSES:
+		var bus_name := SOUND_BUSES[kind]
+		if AudioServer.get_bus_index(bus_name) >= 0:
+			continue
+		AudioServer.add_bus()
+		var bus := AudioServer.bus_count - 1
+		AudioServer.set_bus_name(bus, bus_name)
+		AudioServer.set_bus_send(bus, BUS)
+
+
+## Every kind of sound as loud as it was made.
+static func as_loud_as_made() -> Dictionary[int, float]:
+	var loud: Dictionary[int, float] = {}
+	for kind in Sound.values():
+		loud[kind] = DEFAULT_VOLUME
+	return loud
 
 
 ## Chooses the cursor, and keeps the choice.
@@ -165,6 +214,22 @@ func choose_volume(how_loud: float, keep_it: bool = true) -> void:
 		keep()
 
 
+## Sets how loud the kind of sound `kind` is, one of Sound, from 0 to 1,
+## within the volume of everything. It is heard and kept as choose_volume()
+## says. A kind the game does not have changes nothing.
+func choose_sound_volume(kind: int, how_loud: float, keep_it: bool = true) -> void:
+	if not sound_volumes.has(kind):
+		return
+	how_loud = clampf(how_loud, 0.0, 1.0)
+	if not is_equal_approx(sound_volumes[kind], how_loud):
+		sound_volumes[kind] = how_loud
+		_is_unkept = true
+		apply_volume()
+		changed.emit()
+	if keep_it:
+		keep()
+
+
 ## Writes what has been chosen and not yet written, if anything has.
 func keep() -> void:
 	if _is_unkept:
@@ -178,12 +243,20 @@ static func strength_at(how_loud: float) -> float:
 	return clampf(how_loud, 0.0, 1.0) ** 2.0
 
 
-## Makes the game as loud as `volume` says.
+## Makes the game as loud as `volume` says, and each kind of sound in it
+## as loud as `sound_volumes` says.
 func apply_volume() -> void:
-	var bus := AudioServer.get_bus_index(BUS)
+	_let_through(BUS, strength_at(volume))
+	for kind in SOUND_BUSES:
+		_let_through(SOUND_BUSES[kind], strength_at(sound_volumes.get(kind, DEFAULT_VOLUME)))
+
+
+# Lets `strength` of the sound through the bus called `bus_name`, and
+# nothing at all when that is none. A bus that is not there is passed by.
+func _let_through(bus_name: StringName, strength: float) -> void:
+	var bus := AudioServer.get_bus_index(bus_name)
 	if bus < 0:
 		return
-	var strength := strength_at(volume)
 	AudioServer.set_bus_mute(bus, strength <= 0.0)
 	if strength > 0.0:
 		AudioServer.set_bus_volume_db(bus, linear_to_db(strength))
@@ -215,6 +288,7 @@ func to_dict() -> Dictionary:
 		"version": VERSION,
 		"cursor": CURSOR_NAMES[cursor],
 		"volume": volume,
+		"sound_volumes": _sound_volumes_by_name(),
 		"precise_timing": precise_timing,
 		"full_screen": full_screen,
 		"versus_spells": versus_spells.map(func (id): return String(id)),
@@ -222,6 +296,15 @@ func to_dict() -> Dictionary:
 		"palette": RunePalette.NAMES[palette],
 		"keys": _keys_by_name(),
 	}
+
+
+# How loud each kind of sound is, as it is written down: by the name of
+# the kind.
+func _sound_volumes_by_name() -> Dictionary:
+	var written := {}
+	for kind in SOUND_NAMES:
+		written[SOUND_NAMES[kind]] = sound_volumes.get(kind, DEFAULT_VOLUME)
+	return written
 
 
 # The keys as they are written down: by the name of the action, and as
@@ -240,6 +323,13 @@ func take(data: Dictionary) -> void:
 	cursor = DEFAULT_CURSOR if found == null else found
 	var how_loud: Variant = data.get("volume")
 	volume = clampf(how_loud, 0.0, 1.0) if how_loud is float or how_loud is int else DEFAULT_VOLUME
+	sound_volumes = as_loud_as_made()
+	var each: Variant = data.get("sound_volumes")
+	if each is Dictionary:
+		for kind in SOUND_NAMES:
+			var how_loud_is_it: Variant = each.get(SOUND_NAMES[kind])
+			if how_loud_is_it is float or how_loud_is_it is int:
+				sound_volumes[kind] = clampf(how_loud_is_it, 0.0, 1.0)
 	var closely: Variant = data.get("precise_timing")
 	precise_timing = closely if closely is bool else DEFAULT_PRECISE_TIMING
 	var whole: Variant = data.get("full_screen")
