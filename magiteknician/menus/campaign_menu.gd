@@ -8,6 +8,8 @@ const NEXT_TEXT := "next"
 ## What is said of a campaign that is won and has no epilogue of its own.
 const COMPLETE_TEXT := "The delegation has won, for the first time. Any duel can be fought again."
 
+const MenuTones := preload("res://magiteknician/menus/menu_tones.gd")
+
 @onready var heading: Label = %Heading
 @onready var introduction: Label = %Introduction
 @onready var stage_list: VBoxContainer = %StageList
@@ -53,6 +55,7 @@ func _ready() -> void:
 
 	# Open on the duel that is next, or the last one if all are won.
 	select(mini(Session.save.stages_cleared, campaign.stage_count() - 1))
+	MenuTones.give(self, [spells_button, duel_button, $Back])
 	fade.end_transition()
 
 

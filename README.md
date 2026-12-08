@@ -432,7 +432,7 @@ The instructors are as their character notes have them: Derek is hard to pin dow
 
 - The numbers have been tuned by simulation and not yet by people.
 - The keys are read 500 times a second while there is a rune to strike, so a stroke is timed to within 2 ms. The engine does not say when a key was struck, so this is done by coming round more often, which works the machine harder. It can be turned off in the options.
-- The menus other than the main menu are silent.
+- The options menu is silent, and so are the entries of the lists in the other menus (the duels of the campaign, the recordings, the hosts nearby). Their other buttons have the main menu's tones.
 - The sounds of a spell landing were worked out and measured, and have not been listened to by whoever made them.
 - A spell is shown landing in a duel, and not in the practice range, where there is nobody for it to land on.
 - The volume is of everything at once.

@@ -6,6 +6,8 @@ const DEFAULT_ADDRESS := "127.0.0.1"
 const NOBODY_NEARBY := "Nobody nearby is hosting. A host further off can be joined by address."
 const NOT_LISTENING := "Hosts nearby cannot be listened for: %s. A host can still be joined by address."
 
+const MenuTones := preload("res://magiteknician/menus/menu_tones.gd")
+
 @onready var player_name: LineEdit = %PlayerName
 @onready var address: LineEdit = %Address
 @onready var host_button: Button = %Host
@@ -52,6 +54,7 @@ func _ready() -> void:
 	link.joined.connect(_on_joined)
 	link.join_failed.connect(_on_join_failed)
 	link.peer_left.connect(_on_peer_left)
+	MenuTones.give(self, [spells_button, host_button, join_button, begin_button, $Back])
 	fade.end_transition()
 
 
