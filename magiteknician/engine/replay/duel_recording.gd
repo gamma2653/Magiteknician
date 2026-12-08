@@ -110,7 +110,18 @@ func subtitle() -> String:
 	parts.append("%d s" % [roundi(seconds)])
 	if mean_quality > 0.0:
 		parts.append("%d%% mean quality" % [roundi(mean_quality * 100.0)])
+	if fought_in_another_version():
+		parts.append("fought in %s, played by the rules of %s" % [game_version, SelfCheck.version()])
 	return " · ".join(parts)
+
+
+## Whether the duel was fought in a version of the game other than this
+## one. It is played back by this version's rules, and if a spell has
+## changed since, it may not go as it went. A recording that does not say
+## which version it was fought in is taken to be of this one.
+func fought_in_another_version() -> bool:
+	var now := SelfCheck.version()
+	return not game_version.is_empty() and not now.is_empty() and game_version != now
 
 
 ## Everything wrong with the recording. Empty when it can be played.
