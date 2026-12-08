@@ -1,7 +1,7 @@
 extends Node2D
 ## The options: which cursor to play with, which colours the runes are,
-## how loud the game is, how closely the keys are read, and which keys
-## they are.
+## how loud the game is, how closely the keys are read, whether the game
+## is on the whole screen, and which keys they are.
 ##
 ## A choice takes hold as it is made, and is kept. There is nothing to
 ## confirm. The cursor in the player's hand is the preview of the one,
@@ -36,6 +36,7 @@ var choosing_for: StringName = &""
 @onready var sample: AudioStreamPlayer = %Sample
 @onready var precise: CheckButton = %Precise
 @onready var timing_note: Label = %TimingNote
+@onready var full_screen: CheckButton = %FullScreen
 @onready var keys: GridContainer = %Keys
 @onready var keys_note: Label = %KeysNote
 @onready var reset_keys: Button = %ResetKeys
@@ -67,6 +68,7 @@ func _ready() -> void:
 	volume.drag_started.connect(func (): _is_dragging = true)
 	volume.drag_ended.connect(_on_volume_let_go)
 	precise.toggled.connect(Settings.choose_precise_timing)
+	full_screen.toggled.connect(Settings.choose_full_screen)
 
 	for action in KeyBindings.REBINDABLE:
 		var label := Label.new()
@@ -113,6 +115,7 @@ func _show_choices() -> void:
 	volume_text.text = "Off" if Settings.volume <= 0.0 else "%d%%" % [roundi(Settings.volume * 100.0)]
 	precise.set_pressed_no_signal(Settings.precise_timing)
 	timing_note.text = PRECISE_NOTE % [StrokePace.QUICK_PER_SECOND] if Settings.precise_timing else FRAME_NOTE
+	full_screen.set_pressed_no_signal(Settings.full_screen)
 	for action in _key_buttons:
 		_key_buttons[action].text = PRESS_A_KEY if action == choosing_for else KeyBindings.name_of(Settings.keys[action])
 	reset_keys.disabled = KeyBindings.are_as_they_came(Settings.keys)
