@@ -199,6 +199,42 @@ func test_the_cursor_and_the_volume_are_kept_together() -> void:
 	assert_almost_eq(_on_disk()["volume"], 0.3)
 
 
+# The window
+
+func test_the_game_comes_in_a_window() -> void:
+	assert_false(Settings.full_screen)
+	assert_false(Settings.DEFAULT_FULL_SCREEN)
+
+
+func test_the_whole_screen_is_kept() -> void:
+	Settings.choose_full_screen(true)
+	assert_true(Settings.full_screen)
+	assert_eq(_on_disk()["full_screen"], true)
+	Settings.reset()
+	assert_false(Settings.full_screen)
+	assert_true(Settings.read())
+	assert_true(Settings.full_screen)
+
+
+func test_choosing_the_window_the_game_is_in_writes_nothing() -> void:
+	Settings.choose_full_screen(false)
+	assert_false(FileAccess.file_exists(Settings.path))
+
+
+func test_a_screen_that_is_not_true_or_false_is_ignored() -> void:
+	_write('{"version": 1, "cursor": "brush", "full_screen": "yes"}')
+	assert_true(Settings.read())
+	assert_false(Settings.full_screen)
+	assert_eq(Settings.cursor, Settings.Cursor.BRUSH, "the rest of the file is still read")
+
+
+func test_a_file_from_before_there_was_a_window_option_is_read() -> void:
+	_write('{"version": 1, "cursor": "brush"}')
+	assert_true(Settings.read())
+	assert_false(Settings.full_screen)
+	assert_eq(Settings.cursor, Settings.Cursor.BRUSH)
+
+
 func test_the_options_are_kept_apart_from_progress() -> void:
 	forget_progress()
 	Settings.choose_cursor(Settings.Cursor.BRUSH)

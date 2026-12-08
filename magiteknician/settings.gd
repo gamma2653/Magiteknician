@@ -27,6 +27,8 @@ const DEFAULT_VOLUME := 1.0
 ## The bus that everything the game sounds goes through.
 const BUS := &"Master"
 const DEFAULT_PRECISE_TIMING := true
+## The game comes in a window.
+const DEFAULT_FULL_SCREEN := false
 const CURSOR_NAMES: Dictionary[Cursor, String] = {
 	Cursor.DRAWN: "drawn",
 	Cursor.BRUSH: "brush",
@@ -40,6 +42,8 @@ var volume: float = DEFAULT_VOLUME
 ## Whether the keys are read more often than once a frame while there is
 ## a rune to strike. StrokePace says why, and what it costs.
 var precise_timing: bool = DEFAULT_PRECISE_TIMING
+## Whether the game is on the whole screen rather than in a window.
+var full_screen: bool = DEFAULT_FULL_SCREEN
 ## Ids of the spells the player brings to a duel against another player.
 ## See Loadout.
 var versus_spells: Array[StringName] = Loadout.STANDARD.duplicate()
@@ -136,6 +140,17 @@ func choose_precise_timing(closely: bool) -> void:
 	write()
 
 
+## Chooses whether the game is on the whole screen, and keeps the choice.
+## It is seen at once.
+func choose_full_screen(whole: bool) -> void:
+	if full_screen == whole:
+		return
+	full_screen = whole
+	apply_window()
+	changed.emit()
+	write()
+
+
 ## Sets how loud the game is, from 0 to 1. It is heard at once. It is
 ## kept at once too unless `keep_it` is false, which is for a slider that
 ## is still being dragged: say keep() when it is let go.
@@ -174,6 +189,21 @@ func apply_volume() -> void:
 		AudioServer.set_bus_volume_db(bus, linear_to_db(strength))
 
 
+## Puts the game on the whole screen, or in a window, as `full_screen`
+## says. A window the player has made larger or smaller is left as it is.
+## When the game runs with no window at all, as the tests do, there is
+## nothing to change.
+func apply_window() -> void:
+	if DisplayServer.get_name() == "headless":
+		return
+	var mode := DisplayServer.window_get_mode()
+	var is_whole := mode == DisplayServer.WINDOW_MODE_FULLSCREEN or mode == DisplayServer.WINDOW_MODE_EXCLUSIVE_FULLSCREEN
+	if full_screen and not is_whole:
+		DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN)
+	elif not full_screen and is_whole:
+		DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_WINDOWED)
+
+
 ## Puts every option back to what it is before the player has chosen
 ## anything. Nothing is written.
 func reset() -> void:
@@ -186,6 +216,7 @@ func to_dict() -> Dictionary:
 		"cursor": CURSOR_NAMES[cursor],
 		"volume": volume,
 		"precise_timing": precise_timing,
+		"full_screen": full_screen,
 		"versus_spells": versus_spells.map(func (id): return String(id)),
 		"versus_port": versus_port,
 		"palette": RunePalette.NAMES[palette],
@@ -211,6 +242,8 @@ func take(data: Dictionary) -> void:
 	volume = clampf(how_loud, 0.0, 1.0) if how_loud is float or how_loud is int else DEFAULT_VOLUME
 	var closely: Variant = data.get("precise_timing")
 	precise_timing = closely if closely is bool else DEFAULT_PRECISE_TIMING
+	var whole: Variant = data.get("full_screen")
+	full_screen = whole if whole is bool else DEFAULT_FULL_SCREEN
 	var brought: Variant = data.get("versus_spells")
 	versus_spells = Loadout.tidy(brought if brought is Array else Loadout.STANDARD, Loadout.every_spell())
 	var port: Variant = data.get("versus_port")
@@ -222,6 +255,7 @@ func take(data: Dictionary) -> void:
 	KeyBindings.apply(keys)
 	_is_unkept = false
 	apply_volume()
+	apply_window()
 	changed.emit()
 
 

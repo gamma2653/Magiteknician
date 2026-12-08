@@ -193,6 +193,30 @@ func test_the_switch_changes_how_closely_the_keys_are_read_and_is_kept() -> void
 	assert_true(Settings.precise_timing)
 
 
+# The window
+
+func test_the_window_switch_is_where_the_option_is() -> void:
+	var options := _open()
+	assert_false(options.full_screen.button_pressed)
+	remove_child(options)
+	options.free()
+
+	Settings.choose_full_screen(true)
+	options = _open()
+	assert_true(options.full_screen.button_pressed)
+
+
+func test_the_window_switch_changes_the_option_and_is_kept() -> void:
+	var options := _open()
+	options.full_screen.button_pressed = true
+	assert_true(Settings.full_screen)
+	Settings.reset()
+	Settings.read()
+	assert_true(Settings.full_screen)
+	options.full_screen.button_pressed = false
+	assert_false(Settings.full_screen)
+
+
 func test_the_options_menu_itself_keeps_the_usual_pace() -> void:
 	_open()
 	assert_false(StrokePace.is_quick, "there is nothing in it to time")
