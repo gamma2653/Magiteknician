@@ -159,6 +159,20 @@ layout_mode = 2
 button_pressed = true
 text = "Precise"
 
+[node name="Gap" type="Control" parent="Card/Margin/Rows/TimingRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+mouse_filter = 2
+
+[node name="WindowLabel" type="Label" parent="Card/Margin/Rows/TimingRow"]
+layout_mode = 2
+text = "Window"
+
+[node name="FullScreen" type="CheckButton" parent="Card/Margin/Rows/TimingRow"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Full screen"
+
 [node name="TimingNote" type="Label" parent="Card/Margin/Rows"]
 unique_name_in_owner = true
 modulate = Color(1, 1, 1, 0.8)
@@ -166,20 +180,6 @@ custom_minimum_size = Vector2(540, 40)
 layout_mode = 2
 theme_override_font_sizes/font_size = 14
 autowrap_mode = 3
-
-[node name="WindowRow" type="HBoxContainer" parent="Card/Margin/Rows"]
-layout_mode = 2
-theme_override_constants/separation = 12
-
-[node name="Label" type="Label" parent="Card/Margin/Rows/WindowRow"]
-custom_minimum_size = Vector2(90, 0)
-layout_mode = 2
-text = "Window"
-
-[node name="FullScreen" type="CheckButton" parent="Card/Margin/Rows/WindowRow"]
-unique_name_in_owner = true
-layout_mode = 2
-text = "Full screen"
 
 [node name="KeyCard" type="PanelContainer" parent="."]
 offset_left = 660.0
