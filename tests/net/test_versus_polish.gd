@@ -438,6 +438,16 @@ func test_pressing_a_host_joins_it() -> void:
 	assert_true((joining.nearby.get_child(0) as Button).disabled, "one host at a time")
 
 
+func test_a_host_nearby_sounds_as_join() -> void:
+	var menu := _menu(guest_link, "Gil")
+	var primary: AudioStreamPlayer2D = menu.get_node("MenuAudioPlayer/PrimaryPlayer")
+	menu.finder.hear(JSON.stringify(HostBeacon.announcement("Hana", 24653)), "127.0.0.1")
+	menu.spells_button.mouse_entered.emit()
+	(menu.nearby.get_child(0) as Button).mouse_entered.emit()
+	var sounds: Dictionary = Loader.RESOURCES["sound"]["common_menu_map"]
+	assert_eq(primary.stream, sounds["opt3_sel"], "a host heard after the menu opened sounds as Join, the third button")
+
+
 func test_a_host_calls_out_and_stops_when_somebody_has_come() -> void:
 	var hosting := _menu(host_link, "Hana")
 	assert_false(hosting.beacon.is_calling)

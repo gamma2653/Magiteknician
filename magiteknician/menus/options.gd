@@ -11,6 +11,8 @@ extends Node2D
 ## runes' chimes.
 const SAMPLE := preload("res://magiteknician/assets/audio/runes/analog_chime/C2.ogg")
 
+const MenuTones := preload("res://magiteknician/menus/menu_tones.gd")
+
 const RING_NOTE := "A ring that aims with its centre while there is a rune to strike, and a drop of sap the rest of the time."
 const BRUSH_NOTE := "The brush the game began with. It aims with the tip of its bristles."
 const PRECISE_NOTE := "Reads the keys %d times a second while there is a rune to strike. A fast cast is judged fairly, and the machine works harder."
@@ -82,6 +84,13 @@ func _ready() -> void:
 		keys.add_child(button)
 		_key_buttons[action] = button
 	reset_keys.pressed.connect(_on_reset_keys_pressed)
+
+	# Down the card on the left, a tone a row, and then down the keys on
+	# the right. The buttons of a row share its tone, and so do the keys.
+	MenuTones.give(self, [
+		[ring, brush], [painted, distinct], precise, full_screen,
+		_key_buttons.values(), reset_keys, $ButtonManager/Back,
+	])
 
 	Settings.changed.connect(_show_choices)
 	_show_choices()

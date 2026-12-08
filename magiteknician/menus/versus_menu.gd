@@ -32,6 +32,9 @@ var _their_spells: Array[StringName] = []
 # The spells both games have. Until the other has said, every spell.
 var _in_common: Array[StringName] = Loadout.every_spell()
 var _destination: String = ""
+# The player of the menu's tones, which the hosts nearby are given theirs
+# by as they are listed.
+var _tones = null
 
 
 func _ready() -> void:
@@ -48,13 +51,14 @@ func _ready() -> void:
 	port_box.value = Settings.versus_port
 	port_box.value_changed.connect(func (value): Settings.choose_versus_port(int(value)))
 	finder.changed.connect(_list_hosts)
+	# Before the hosts are listed, so that they are listed with their tone.
+	_tones = MenuTones.give(self, [spells_button, host_button, join_button, begin_button, $Back])
 	listen_for_hosts()
 	link.received.connect(_on_received)
 	link.peer_joined.connect(_on_peer_joined)
 	link.joined.connect(_on_joined)
 	link.join_failed.connect(_on_join_failed)
 	link.peer_left.connect(_on_peer_left)
-	MenuTones.give(self, [spells_button, host_button, join_button, begin_button, $Back])
 	fade.end_transition()
 
 
@@ -145,6 +149,9 @@ func _list_hosts() -> void:
 		button.disabled = link.role != NetLink.Role.NONE
 		button.pressed.connect(_on_nearby_pressed.bind(host))
 		nearby.add_child(button)
+		if _tones != null:
+			# Pressing a host is joining it.
+			MenuTones.give_like(_tones, [button], join_button)
 
 
 func _on_nearby_pressed(host: Dictionary) -> void:

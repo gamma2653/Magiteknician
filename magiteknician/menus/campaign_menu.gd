@@ -55,7 +55,9 @@ func _ready() -> void:
 
 	# Open on the duel that is next, or the last one if all are won.
 	select(mini(Session.save.stages_cleared, campaign.stage_count() - 1))
-	MenuTones.give(self, [spells_button, duel_button, $Back])
+	var tones := MenuTones.give(self, [spells_button, duel_button, $Back])
+	# Choosing a duel is choosing what Duel will fight.
+	MenuTones.give_like(tones, stage_list.get_children(), duel_button)
 	fade.end_transition()
 
 
