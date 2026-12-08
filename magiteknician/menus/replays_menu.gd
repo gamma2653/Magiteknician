@@ -4,6 +4,8 @@ extends Transitionable
 
 const NONE_YET := "No duel has been recorded yet. Every duel you finish is, against an NPC or as the host of a duel against another player."
 
+const MenuTones := preload("res://magiteknician/menus/menu_tones.gd")
+
 @onready var explanation: Label = %Explanation
 @onready var list: VBoxContainer = %List
 @onready var heading: Label = %Title
@@ -37,6 +39,7 @@ func _ready() -> void:
 	brought.text = ""
 	if not recordings.is_empty():
 		select(0)
+	MenuTones.give(self, [watch_button, $Back])
 	fade.end_transition()
 
 
