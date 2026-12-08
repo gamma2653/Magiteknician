@@ -39,7 +39,9 @@ func _ready() -> void:
 	brought.text = ""
 	if not recordings.is_empty():
 		select(0)
-	MenuTones.give(self, [watch_button, $Back])
+	var tones := MenuTones.give(self, [watch_button, $Back])
+	# Choosing a recording is choosing what Watch will show.
+	MenuTones.give_like(tones, list.get_children(), watch_button)
 	fade.end_transition()
 
 
