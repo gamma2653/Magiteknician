@@ -231,6 +231,17 @@ func test_a_choice_is_not_lost_to_the_order_it_is_written_in() -> void:
 	assert_eq(fit[FIRST], KEY_Z)
 
 
+func test_a_refusal_that_frees_a_key_is_gone_over_again() -> void:
+	# The first spell asks for W, which Flow keeps, so the spell is refused
+	# and keeps its 1. Development asked for that 1, and is read before the
+	# spell, when the spell still seemed to let it go: it is only refused
+	# when the choices are gone over again.
+	var fit := KeyBindings.tidy({"Rune-Dev": KEY_1, "Spell-1": KEY_W})
+	assert_eq(fit[&"Rune-Dev"], KEY_A, "Development does not keep a 1 the spell kept")
+	assert_eq(fit[FIRST], KEY_1, "and the spell is not handed a rune's key")
+	assert_eq(fit[FLOW], KEY_W)
+
+
 func test_a_rune_and_a_spell_that_took_each_others_keys_keep_them() -> void:
 	# As the options allow: the first spell goes to Z, Flow to the 1 it let
 	# go, and the spell to the W that Flow let go.
