@@ -200,8 +200,8 @@ static func rematch() -> Dictionary:
 	return {TYPE: REMATCH}
 
 
-## `event` is one of the events of a DuelRecording, in which the host is
-## the player.
+## `event` is one of the events of the host's recording of the duel, in
+## which the host is the player.
 static func noted(event: Dictionary) -> Dictionary:
 	return {TYPE: NOTED, "event": event.duplicate()}
 
