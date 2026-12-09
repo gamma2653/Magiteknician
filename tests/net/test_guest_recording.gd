@@ -392,13 +392,27 @@ func test_a_note_that_is_not_of_anything_is_refused() -> void:
 		{"t": 0.5, "side": 1, "kind": 0, "spell": "no_such_spell"},
 		{"t": 0.5, "side": 1, "kind": 1, "rune": 40, "x": 0.0, "y": 0.0, "usec": 0},
 		{"t": 0.5, "side": 1, "kind": 1, "rune": 0, "x": 0.0, "y": 0.0},
+		{"t": 0.5, "side": 0.5, "kind": 0, "spell": "spark"},
+		{"t": 0.5, "side": 1, "kind": 1, "rune": 0.5, "x": 0.0, "y": 0.0, "usec": 0},
+		{"t": 0.5, "side": 1, "kind": 1, "rune": 0, "x": 0.0, "y": 0.0, "usec": -5},
 	]:
 		assert_gt(DuelRecording.event_problems(spoiled).size(), 0, str(spoiled))
 		assert_false(mirror.receive({"type": "noted", "event": spoiled}), "the guest refuses %s" % [str(spoiled)])
 	assert_eq(heard.size(), 1, "and nothing spoiled is passed on")
-	assert_eq(refused[0], 8, "and each one refused is said to be")
+	assert_eq(refused[0], 11, "and each one refused is said to be")
 	assert_gt(DuelProtocol.problems({"type": "noted"}).size(), 0)
 	assert_gt(DuelProtocol.problems({"type": "noted", "event": "a stroke"}).size(), 0)
+
+
+func test_every_note_is_well_under_the_largest_message() -> void:
+	var notes := [DuelProtocol.noted({
+		"t": 1234.56789012, "side": 1, "kind": int(DuelRecording.Kind.STRIKE), "rune": int(Rune.Type.FLOW),
+		"x": -123.456789012345, "y": 987.654321098765, "usec": 9_007_199_254_740_991,
+	})]
+	for id in Loadout.every_spell():
+		notes.append(DuelProtocol.noted({"t": 1234.56789012, "side": 1, "kind": int(DuelRecording.Kind.PREPARE), "spell": String(id)}))
+	for note in notes:
+		assert_lt(JSON.stringify(note).to_utf8_buffer().size(), NetLink.MAX_MESSAGE_BYTES / 16, "a note goes alone, and is small: %s" % [str(note)])
 
 
 func test_the_end_of_a_duel_tells_the_guest_how_well_it_cast() -> void:

@@ -237,6 +237,13 @@ static func event_problems(written: Variant) -> PackedStringArray:
 			found.append("The event's '%s' is not a number." % [field])
 	if not found.is_empty():
 		return found
+	# event_from() makes these whole, and would quietly take a side of 0.5 as
+	# side 0: something the host never wrote down.
+	for field in ["side", "kind"]:
+		if not _is_whole(written[field]):
+			found.append("The event's '%s' is not a whole number." % [field])
+	if not found.is_empty():
+		return found
 	if not is_finite(float(written["t"])) or float(written["t"]) < 0.0:
 		found.append("The event is of something done before the duel began.")
 	if event_from(written).is_empty():
@@ -250,6 +257,10 @@ static func event_problems(written: Variant) -> PackedStringArray:
 			for field in ["rune", "x", "y", "usec"]:
 				if not _is_number(written.get(field)) or not is_finite(float(written[field])):
 					found.append("The event's '%s' is not a number." % [field])
+				elif field in ["rune", "usec"] and not _is_whole(written[field]):
+					found.append("The event's '%s' is not a whole number." % [field])
+			if _is_number(written.get("usec")) and float(written["usec"]) < 0.0:
+				found.append("The stroke was made before its caster's clock began.")
 	return found
 
 
@@ -316,6 +327,11 @@ static func all_in(directory: String) -> Array[DuelRecording]:
 
 static func _is_number(value: Variant) -> bool:
 	return value is int or value is float
+
+
+# JSON has one kind of number, so a whole number may arrive as 2.0.
+static func _is_whole(value: Variant) -> bool:
+	return _is_number(value) and is_finite(float(value)) and float(value) == floorf(float(value))
 
 
 static func _known(ids: Variant) -> Array[StringName]:
