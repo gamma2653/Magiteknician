@@ -3,7 +3,7 @@ extends VBoxContainer
 ## Chooses which spells to bring to a duel from those that are known.
 ##
 ## Every spell that is known is a button. One that is to be brought says
-## which number key it will be under. Pressing a button puts its spell in
+## which key, or button of the mouse, it will be under. Pressing a button puts its spell in
 ## or takes it out, and a choice takes hold as it is made.
 ##
 ## There can be more spells than there is room for. A few rows are shown,
@@ -146,9 +146,19 @@ func _show() -> void:
 		# The cost is beside the name, where it is not cut off by a long
 		# formula under it.
 		button.text = "%s  %s · %s\n%s" % [
-			str(slot + 1) if slot >= 0 else LEFT_BEHIND,
+			_key_text(slot),
 			spell.display_name, SpellInfo.cost_text(spell), spell.formula(),
 		]
 		# One that is out cannot be put in while there is no room, and the
 		# last that is in cannot be taken out.
 		button.disabled = (slot < 0 and not Loadout.has_room(chosen)) or (slot >= 0 and chosen.size() <= 1)
+
+
+# What a spell brought `slot`th, counting from 0, will be chosen with in a
+# duel: the key or button of that slot of the spell bar.
+static func _key_text(slot: int) -> String:
+	if slot < 0:
+		return LEFT_BEHIND
+	if slot >= KeyBindings.SPELLS.size():
+		return str(slot + 1)
+	return KeyBindings.hint_of(KeyBindings.SPELLS[slot])

@@ -13,18 +13,20 @@ Built with Godot 4.7 and GDScript.
 | | |
 | :- | :- |
 | **Strike a rune** | Hold the cursor over it and press the key for that rune |
-| δ Development | `A` |
-| θ Refraction | `S` |
-| κ Persistence | `D` |
-| λ Decay | `Q` |
-| ρ Flow | `W` |
-| φ Equivalence | `E` |
-| σ Variability | `X` |
+| ╬┤ Development | `A` |
+| ╬╕ Refraction | `S` |
+| ╬║ Persistence | `D` |
+| ╬╗ Decay | `Q` |
+| ╧ü Flow | `W` |
+| ╧å Equivalence | `E` |
+| ╧â Variability | `X` |
 | **Choose a spell** | `1` to `6`, or click its slot |
 | **Hear the spell** | `Space` |
 | **Give up a cast** | `Esc` or the right mouse button |
 
-Those are the keys the game comes with. Any of them can be changed in the options, but for the keys that choose a spell. Keys are known by where they are on the keyboard and not by what is printed on them, so the runes are under the same fingers on any layout.
+Those are the keys the game comes with. Any of them can be changed in the options, and a spell can be put on a button of the mouse. Keys are known by where they are on the keyboard and not by what is printed on them, so the runes are under the same fingers on any layout.
+
+**Keys** in the options has two pages: the runes, with hearing the spell and giving up a cast, and the nine slots of the spell bar. Press the button beside one and then the key it is to be. A spell can be given a button of the mouse in the same way: the middle one, the wheel turned any way, or one of the two on the side. The left button is what everything is clicked with, and a click leaves the key as it was; the right one gives up a cast. A key in use on the same page changes places with the one it replaces. A key from the other page is refused, and the options say what has it, so nothing is left without a key and no rune ends up on the mouse. The slots of the spell bar, and the card on which the spells to bring are chosen, show the key or button of each. A button of the mouse chooses a spell wherever the cursor is, the slots of the spell bar included, except over another button or a panel, which keep the click for themselves.
 
 A spell is laid out as ghosts of its runes, joined in order by flow lines. The rune to strike next is ringed. Each pip on a flow line is a tick of rest: no pip means the next rune falls on the next tick, one pip means wait a tick.
 
@@ -34,7 +36,7 @@ Pressing a rune's key anywhere but on the rune that is next is a stray, and stra
 
 When a cast is over its beat goes on: the ring on the first rune of the next spell closes once a beat. Begin the next cast as the ring closes, at the tempo of the last, and it is **in cadence**, and stronger for it. See *Cadence* below.
 
-A rune is known by its letter and by its colour. As they were painted, two of the runes are green and two are blue, and to an eye that does not see red the green of ρ and the yellow of σ are all but one colour. **Colours** in the options has seven that can be told apart by any eye.
+A rune is known by its letter and by its colour. As they were painted, two of the runes are green and two are blue, and to an eye that does not see red the green of ╧ü and the yellow of ╧â are all but one colour. **Colours** in the options has seven that can be told apart by any eye.
 
 While there is a rune to strike, the cursor is a ring that aims with its centre. It draws in when you strike, and trails ink in the colour of the rune that is next. The brush the game began with can be had back in the options, which is also where the game is made louder or quieter, as a whole or the runes, the spells and the menus each by themselves, and put on the whole screen.
 
@@ -66,7 +68,7 @@ The recordings are files of JSON in `replays` in the game's user folder, and can
 
 ### What you bring
 
-You know more spells than you can bring to a duel. **Six** can be brought, and which six is decided before the first stroke. They are under the keys `1` to `6`, in the order you chose them, which are the number keys the hand on the runes can reach.
+You know more spells than you can bring to a duel. **Six** can be brought, and which six is decided before the first stroke. They are under the keys `1` to `6`, in the order you chose them, which are the number keys the hand on the runes can reach. Other keys, or buttons of the mouse, can be chosen for them in the options.
 
 - In the campaign, **Spells** in the campaign menu chooses from what you have learned. A spell you win is brought to the next duel if there is room for it.
 - In versus, **Spells** in the versus menu chooses from every spell there is. Each player is told what the other brings before the duel begins, and the host will not let a spell be cast that was not brought.
@@ -90,24 +92,24 @@ A cast that fizzles puffs grey where it was cast and goes no further, and a cast
 
 | Spell | Runes | Chi | Does |
 | :- | :- | :- | :- |
-| Spark | ρ σ | 6 | 5 damage |
-| Gust | ρ σ | 8 | Wears a ward down by 16, and 3 damage |
-| Flinch | ρ σ | 10 | Breaks the cast the foe is part-way through |
-| Ward | κ ρ σ | 14 | Soaks up 12 damage for 8 s |
-| Fire Bolt | δ ρ λ | 16 | 16 damage |
-| Frost Bolt | λ ρ | 16 | 12 damage, and chills for 6 s |
-| Mend | δ ρ σ | 20 | Heals 12 |
-| Bulwark | κ ρ θ σ | 26 | Soaks up 26 for 10 s and turns 30% of it back |
-| Lightning | λ ρ σ | 28 | 32 damage |
-| Transmute | κ φ δ | 8 | Makes up to 20 of your ward into health |
-| Exchange | κ φ θ | 18 | You and the foe have each other's wards |
-| Echo | φ θ ρ σ | 18 | Casts the foe's last spell again, as yours, at 75% |
-| Sunder | ρ δ σ | 16 | Wears a ward down by 30, and 8 damage |
-| Stillness | λ θ σ κ | 18 | Breaks the foe's cast, and chills for 8 s |
-| Rime Lance | λ κ ρ σ | 24 | 22 damage, and chills harder for 8 s |
-| Restoration | δ κ σ | 34 | Heals 30 |
-| Aegis | κ θ σ ρ | 36 | Soaks up 40 for 12 s and turns half of it back |
-| Cataclysm | δ ρ λ σ | 44 | 50 damage |
+| Spark | ╧ü ╧â | 6 | 5 damage |
+| Gust | ╧ü ╧â | 8 | Wears a ward down by 16, and 3 damage |
+| Flinch | ╧ü ╧â | 10 | Breaks the cast the foe is part-way through |
+| Ward | ╬║ ╧ü ╧â | 14 | Soaks up 12 damage for 8 s |
+| Fire Bolt | ╬┤ ╧ü ╬╗ | 16 | 16 damage |
+| Frost Bolt | ╬╗ ╧ü | 16 | 12 damage, and chills for 6 s |
+| Mend | ╬┤ ╧ü ╧â | 20 | Heals 12 |
+| Bulwark | ╬║ ╧ü ╬╕ ╧â | 26 | Soaks up 26 for 10 s and turns 30% of it back |
+| Lightning | ╬╗ ╧ü ╧â | 28 | 32 damage |
+| Transmute | ╬║ ╧å ╬┤ | 8 | Makes up to 20 of your ward into health |
+| Exchange | ╬║ ╧å ╬╕ | 18 | You and the foe have each other's wards |
+| Echo | ╧å ╬╕ ╧ü ╧â | 18 | Casts the foe's last spell again, as yours, at 75% |
+| Sunder | ╧ü ╬┤ ╧â | 16 | Wears a ward down by 30, and 8 damage |
+| Stillness | ╬╗ ╬╕ ╧â ╬║ | 18 | Breaks the foe's cast, and chills for 8 s |
+| Rime Lance | ╬╗ ╬║ ╧ü ╧â | 24 | 22 damage, and chills harder for 8 s |
+| Restoration | ╬┤ ╬║ ╧â | 34 | Heals 30 |
+| Aegis | ╬║ ╬╕ ╧â ╧ü | 36 | Soaks up 40 for 12 s and turns half of it back |
+| Cataclysm | ╬┤ ╧ü ╬╗ ╧â | 44 | 50 damage |
 
 Those are the amounts for a flawless cast. What a cast delivers is scaled by how well it was cast.
 
@@ -115,7 +117,7 @@ Those are the amounts for a flawless cast. What a cast delivers is scaled by how
 - A ward keeps an interruption out.
 - While you are chilled, your strokes are judged more strictly. A flawless cast is untouched.
 - A duel escalates after its first minute: damage climbs, and wards and mending do not.
-- Transmute, Exchange and Echo use φ, Equivalence, which reads a state or rewrites one. Each takes something that is already there and has it be something else, or somebody else's.
+- Transmute, Exchange and Echo use ╧å, Equivalence, which reads a state or rewrites one. Each takes something that is already there and has it be something else, or somebody else's.
 - **Exchange** does not mind which caster has which ward. Cast it with the better ward of the two and you are the worse for it.
 - **Echo** echoes the last spell of the foe's that took effect. What was the foe's own, a ward or a mending, is your own. An echo of an echo is of nothing, but what an echo echoed counts as what you cast, so two casters can send one spell back and forth.
 
@@ -172,7 +174,7 @@ A spell's rhythm is written in **unscaled ticks**. "Strike at 0, 1 and 3" says t
 5. **Subtract for strays.**
 
 ```
-quality = rhythm × aim_factor − strays × penalty
+quality = rhythm ├ù aim_factor ΓêÆ strays ├ù penalty
 ```
 
 Quality gives a grade (S, A, B, C, D or Fizzle) and the **potency** the spell takes effect at. Every number involved is in `CastTuning`.
@@ -327,7 +329,7 @@ To be rid of this the game would have to be signed and notarized, which needs a 
 ```
 magiteknician/
   engine/
-    input/        KeyBindings, by which the keys are chosen
+    input/        KeyBindings, by which the keys and buttons are chosen
     components/   Rune, and the trains: ExpectedTrain (the ghosts to follow)
                   and ActualTrain (the marks where strokes landed)
     casting/      RhythmFit, CastScorer, CastResult, CastTuning, SpellCircle;
@@ -425,19 +427,19 @@ Duplicate a file in `magiteknician/opponents/` and change it. What makes an oppo
 
 ## The world
 
-The runes, the spells and the people are from *Another Sorcerer's Root*. The campaign is the sparring match of its fifth chapter, seen from the visitors' side: every few years the rune crafters of Ännerung Academy send a delegation to spar with the mages of Gratiswiesel, and they have never won.
+The runes, the spells and the people are from *Another Sorcerer's Root*. The campaign is the sparring match of its fifth chapter, seen from the visitors' side: every few years the rune crafters of ├ännerung Academy send a delegation to spar with the mages of Gratiswiesel, and they have never won.
 
 The instructors are as their character notes have them: Derek is hard to pin down, Mint is tougher than what bends is taken to be, Morel is in no hurry, Rizzy casts small and hits hard, Mary is always calm, and Five would like you to learn something. **What they say is not from the notes.** The notes have no dialogue for any of them but Five, so every line in the game is a guess at a voice, and is there to be changed.
 
 | Rune | Name | In a spell it |
 | :- | :- | :- |
-| ρ | Flow | pushes, throws, gives a direction |
-| δ | Development | builds up, combines |
-| λ | Decay | breaks down, chills |
-| θ | Refraction | turns aside, bends light |
-| κ | Persistence | makes an effect last |
-| σ | Variability | evaluates a gaussian, centred on intention |
-| φ | Equivalence | reads or rewrites a state |
+| ╧ü | Flow | pushes, throws, gives a direction |
+| ╬┤ | Development | builds up, combines |
+| ╬╗ | Decay | breaks down, chills |
+| ╬╕ | Refraction | turns aside, bends light |
+| ╬║ | Persistence | makes an effect last |
+| ╧â | Variability | evaluates a gaussian, centred on intention |
+| ╧å | Equivalence | reads or rewrites a state |
 
 ## What is not done
 
@@ -445,7 +447,6 @@ The instructors are as their character notes have them: Derek is hard to pin dow
 - The keys are read 500 times a second while there is a rune to strike, so a stroke is timed to within 2 ms. The engine does not say when a key was struck, so this is done by coming round more often, which works the machine harder. It can be turned off in the options.
 - The spell bar is silent, in the practice range as in a duel, where it is chosen from while the runes chime. Every other button has the main menu's tones: every menu, the card on which the spells to bring are chosen, the card over a duel, the buttons under a recording and the question asked before starting over. An entry of a list sounds as the button it is the choice for: a duel of the campaign as Duel, a recording as Watch, a host nearby as Join.
 - The sounds of a spell landing were worked out and measured, and have not been listened to by whoever made them.
-- The keys that choose a spell cannot be changed, and nothing can be put on a mouse button.
 - Hosts are found on the network the player is on, and no further. There is no list of hosts on the internet, and nothing to get a duel through a router that has not been told to let it.
 - The guest of a versus duel has no recording of it. The host has the whole duel and the guest only what it was told.
 - A recording is of the rules as they were. One made before a spell was changed plays out as the spell now is. The list of recordings says when one was made in another version of the game, but not whether any of its spells have changed since.
