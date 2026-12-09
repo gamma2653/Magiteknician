@@ -36,6 +36,10 @@ func _ready() -> void:
 	player_circle.accepts_input = false
 	player_circle.prepared.connect(_name_players_spell)
 	opponent_circle.prepared.connect(hud.name_opponent_spell)
+	# The host of a versus duel can cast a spell again without laying it out
+	# again. In the guest's recording the host is the opponent, and each of
+	# its casts is named as it begins, as it was in the duel.
+	opponent_circle.cast_started.connect(hud.name_opponent_spell)
 	opponent_circle.cast_finished.connect(func (_spell, _result): hud.name_opponent_spell(null))
 	opponent_circle.cast_abandoned.connect(func (_spell): hud.name_opponent_spell(null))
 	player.finished.connect(_on_finished)

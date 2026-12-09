@@ -126,3 +126,10 @@ func _make_duel() -> void:
 		recording.duelist(DuelRecording.PLAYER), recording.duelist(DuelRecording.OPPONENT),
 		player_circle, opponent_circle, casters[1], casters[0]
 	)
+	if recording.as_guest:
+		# The guest's recording is the host's turned round, so the host is
+		# on this side. The host cast on a circle that is laid out again
+		# after each cast, and could cast the same spell again without
+		# laying it out anew, so here it has to be laid out again too. The
+		# guest's side always laid each cast out, so it is the same either way.
+		opponent_circle.rearm_after_cast = true

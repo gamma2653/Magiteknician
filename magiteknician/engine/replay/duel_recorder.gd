@@ -8,6 +8,9 @@ extends RefCounted
 
 ## The duel is over and `recording` is the whole of it.
 signal finished(recording: DuelRecording)
+## `event` has just been written down. The host of a versus duel sends
+## each to the guest, which keeps a copy.
+signal noted(event: Dictionary)
 
 var recording := DuelRecording.new()
 var duel: Duel
@@ -55,6 +58,7 @@ func _note(side: int, kind: DuelRecording.Kind, more: Dictionary = {}) -> void:
 	var event := {"t": duel.elapsed_seconds, "side": side, "kind": int(kind)}
 	event.merge(more)
 	recording.events.append(event)
+	noted.emit(event)
 
 
 func _on_prepared(spell: Spell, side: int) -> void:

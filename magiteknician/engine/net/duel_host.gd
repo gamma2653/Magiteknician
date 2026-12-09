@@ -79,4 +79,6 @@ func _on_spell_resolved(outcome: SpellOutcome) -> void:
 
 func _on_finished(winner: Duelist, _loser: Duelist) -> void:
 	send_snapshot()
-	outgoing.emit(DuelProtocol.finished(winner == duel.player))
+	# How well the guest cast, as it was judged here, for the guest's
+	# recording of the duel.
+	outgoing.emit(DuelProtocol.finished(winner == duel.player, duel.opponent_mean_quality()))

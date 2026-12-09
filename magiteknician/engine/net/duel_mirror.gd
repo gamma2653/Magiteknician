@@ -14,6 +14,12 @@ signal shown(outcome: SpellOutcome)
 ## My cast came to nothing on the host.
 signal cast_lost(spell: Spell, refused: bool)
 signal finished(i_won: bool)
+## The host wrote `event` down in its recording of the duel, in which the
+## host is the player.
+signal noted(event: Dictionary)
+## The host wrote something down, and what arrived could not be taken. A
+## copy of its recording now has a piece missing.
+signal note_refused
 
 ## The player on this machine, and the one on the host.
 var me: Duelist
@@ -21,6 +27,9 @@ var foe: Duelist
 var elapsed_seconds: float = 0.0
 var is_over: bool = false
 var i_won: bool = false
+## Mean quality of the casts I finished, as the host judged them, once the
+## duel is over. A host from before it said so says nothing, and it is 0.
+var my_mean_quality: float = 0.0
 
 
 func _init(me_: Duelist, foe_: Duelist) -> void:
@@ -32,6 +41,8 @@ func _init(me_: Duelist, foe_: Duelist) -> void:
 ## on, in which case nothing has changed.
 func receive(contents: Variant) -> bool:
 	if not DuelProtocol.problems(contents).is_empty():
+		if contents is Dictionary and contents.get(DuelProtocol.TYPE) == DuelProtocol.NOTED:
+			note_refused.emit()
 		return false
 	match contents[DuelProtocol.TYPE]:
 		DuelProtocol.SNAPSHOT:
@@ -52,9 +63,17 @@ func receive(contents: Variant) -> bool:
 				shown.emit(SpellOutcome.from_dict(contents, foe, me))
 		DuelProtocol.BROKEN:
 			cast_lost.emit(SpellLibrary.find(StringName(contents["spell"])), contents["refused"])
+		DuelProtocol.NOTED:
+			# The protocol has checked that it is a note. Whether what it says
+			# was done could have been done is the recording's to say.
+			if not DuelRecording.event_problems(contents["event"]).is_empty():
+				note_refused.emit()
+				return false
+			noted.emit(DuelRecording.event_from(contents["event"]))
 		DuelProtocol.FINISHED:
 			is_over = true
 			i_won = not contents["host_won"]
+			my_mean_quality = clampf(float(contents.get("guest_quality", 0.0)), 0.0, 1.0)
 			finished.emit(i_won)
 		_:
 			return false
