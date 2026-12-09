@@ -94,6 +94,13 @@ func _play() -> void:
 	menu._on_practice_pressed()
 	var practice := await _arrive_at("PracticeRange")
 	_check(practice.spell_bar.spell_count() == SpellLibrary.all().size(), "the practice range offers every spell")
+	var fire_bolt := SpellLibrary.find(&"fire_bolt")
+	practice.spell_bar.choose_spell(fire_bolt)
+	var from := Time.get_ticks_usec()
+	for stroke in fire_bolt.strokes:
+		practice.circle.strike(stroke.rune, stroke.position, from + stroke.tick * 250_000)
+	_check(practice.spell_show.count_of(SpellMark.Kind.STREAK) == 1, "a cast in the practice range lands on its training sphere")
+	# And the range is left while the spell is still on its way.
 	practice._on_back_pressed()
 	menu = await _arrive_at("MainMenu")
 
