@@ -415,6 +415,16 @@ func test_every_note_is_well_under_the_largest_message() -> void:
 		assert_lt(JSON.stringify(note).to_utf8_buffer().size(), NetLink.MAX_MESSAGE_BYTES / 16, "a note goes alone, and is small: %s" % [str(note)])
 
 
+func test_the_rules_of_every_spell_fit_in_a_message() -> void:
+	var every := {}
+	for spell in SpellLibrary.all():
+		every[String(spell.id)] = spell.fingerprint()
+	var message := DuelProtocol.rules(every)
+	assert_eq(DuelProtocol.problems(DuelProtocol.through_json(message)), PackedStringArray())
+	assert_lt(JSON.stringify(message).to_utf8_buffer().size(), NetLink.MAX_MESSAGE_BYTES / 4, "a host that brings every spell sends their rules in one message")
+	assert_lt(every.size(), DuelProtocol.MAX_RULES)
+
+
 func test_the_end_of_a_duel_tells_the_guest_how_well_it_cast() -> void:
 	var arrived: Variant = DuelProtocol.through_json(DuelProtocol.finished(true, 0.75))
 	assert_eq(DuelProtocol.problems(arrived), PackedStringArray())
@@ -442,3 +452,67 @@ func test_a_recording_says_which_side_the_player_was_on() -> void:
 	var older := recording.to_dict()
 	older.erase("as_guest")
 	assert_false(DuelRecording.from_dict(older).as_guest, "a versus recording from before guests had them is the host's")
+
+
+# The rules of the spells
+
+func test_the_guests_copy_has_the_rules_of_the_hosts_spells() -> void:
+	_fought()
+	var kept := _kept()
+	if not (kept.has("host") and kept.has("guest")):
+		fail("both sides should have kept a recording")
+		return
+	var hosts: DuelRecording = kept["host"]
+	var mine: DuelRecording = kept["guest"]
+	assert_true(hosts.knows_its_spells)
+	assert_true(hosts.fingerprints.has("spark"), "the host's recording notes what was brought")
+	assert_true(mine.knows_its_spells, "and so does the guest's copy")
+	assert_eq(mine.fingerprints, hosts.fingerprints, "as the host had them")
+	assert_eq(mine.changed_spells().size(), 0)
+	assert_eq(mine.spell_changes(), "")
+
+
+func test_the_host_sends_the_rules_before_its_notes() -> void:
+	var arenas := _joined()
+	var hosting: Node = arenas[0]
+	hosting._process(3.1)
+	var types := host_link.sent_types()
+	assert_eq(types.count("rules"), 1)
+	assert_gt(types.find("rules"), types.find("go"), "once the guest is listening")
+	assert_lt(types.find("rules"), types.find("noted"), "and before what was written down")
+	_settle()
+	assert_true(arenas[1].guest_recorder.recording.knows_its_spells)
+	assert_eq(arenas[1].guest_recorder.recording.fingerprints, hosting.recorder.recording.fingerprints)
+
+
+func test_a_copy_whose_host_sent_no_rules_does_not_know_them() -> void:
+	var copy := _copy()
+	var given := []
+	copy.finished.connect(func (recording): given.append(recording))
+	assert_true(copy.take(_prepare(0.0, DuelRecording.PLAYER)))
+	copy.finish(true, 12.0)
+	assert_eq(given.size(), 1, "it is kept all the same")
+	assert_false(given[0].knows_its_spells)
+	assert_eq(given[0].spell_changes(), DuelRecording.UNKNOWN_CHANGES)
+
+
+func test_rules_that_are_not_written_properly_are_refused() -> void:
+	var mirror := DuelMirror.new(Duelist.new("Gil"), Duelist.new("Hana"))
+	var copy := _copy()
+	copy.watch(mirror)
+	var long_print := "a".repeat(DuelProtocol.MAX_FINGERPRINT_LENGTH + 1)
+	for spoiled in [
+		{"type": "rules"},
+		{"type": "rules", "spells": "all of them"},
+		{"type": "rules", "spells": {"spark": 5}},
+		{"type": "rules", "spells": {"spark": ""}},
+		{"type": "rules", "spells": {"spark": long_print}},
+	]:
+		assert_gt(DuelProtocol.problems(spoiled).size(), 0, str(spoiled))
+		assert_false(mirror.receive(spoiled), str(spoiled))
+	assert_false(copy.recording.knows_its_spells)
+	assert_true(copy.is_whole, "nothing that was done is missing")
+	var spark := SpellLibrary.find(&"spark").fingerprint()
+	assert_true(mirror.receive(DuelProtocol.through_json(DuelProtocol.rules({"spark": spark}))))
+	assert_true(copy.recording.knows_its_spells)
+	assert_eq(copy.recording.fingerprints, {"spark": spark})

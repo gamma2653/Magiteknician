@@ -57,6 +57,17 @@ const REMATCH := "rematch"
 ## it. The duel itself uses this protocol, so this protocol must not depend
 ## on the recording, which depends on the autoloads the duel is reached from.
 const NOTED := "noted"
+## From the host, once the duel has begun: the fingerprint of each spell
+## the two players brought, by id, as the host's game has them. The guest
+## keeps them with its copy of the recording, which can then say whether
+## any of them has changed since. A guest from before passes it over, and
+## a host from before sends none.
+const RULES := "rules"
+
+## A message of rules names no more spells than this.
+const MAX_RULES := 64
+## Nor is a fingerprint in it longer than this.
+const MAX_FINGERPRINT_LENGTH := 64
 
 ## Names are cut to this many characters.
 const MAX_NAME_LENGTH := 16
@@ -195,6 +206,12 @@ static func noted(event: Dictionary) -> Dictionary:
 	return {TYPE: NOTED, "event": event.duplicate()}
 
 
+## `fingerprints` are the ids of the spells brought and the fingerprint of
+## each, as the recording of the duel has them.
+static func rules(fingerprints: Dictionary) -> Dictionary:
+	return {TYPE: RULES, "spells": fingerprints.duplicate()}
+
+
 ## Everything wrong with `message` as it arrived. Empty when it is fit to
 ## act on. This checks the shape of the message and nothing about whether
 ## it makes sense at this point in the duel.
@@ -284,6 +301,17 @@ static func problems(message: Variant) -> PackedStringArray:
 		NOTED:
 			if message.get("event") is not Dictionary:
 				found.append("The note does not say what was done.")
+		RULES:
+			var said: Variant = message.get("spells")
+			if said is not Dictionary or said.size() > MAX_RULES:
+				found.append("The rules do not say properly which spells they are of.")
+			else:
+				for id: Variant in said:
+					var value: Variant = said[id]
+					if id is not String or String(id).is_empty() or value is not String \
+							or String(value).is_empty() or String(value).length() > MAX_FINGERPRINT_LENGTH:
+						found.append("The rules of a spell are not written properly.")
+						break
 		_:
 			found.append("There is no message of type '%s'." % [type])
 	return found

@@ -41,6 +41,8 @@ const RANK_NAMES: Dictionary[Rank, String] = {
 ## Runes further than this from the centre of the circle are off the part
 ## of the screen set aside for casting.
 const CIRCLE_RADIUS := 205.0
+## How many hexadecimal digits a fingerprint() has.
+const FINGERPRINT_LENGTH := 16
 
 ## Stable name used in save files and, later, network messages.
 @export var id: StringName = &""
@@ -158,6 +160,31 @@ func describe_effects(potency: float = 1.0) -> String:
 		if effect != null:
 			parts.append(effect.describe(potency))
 	return ", ".join(parts)
+
+
+## The rules of the spell in a few figures: the same for two spells that
+## play out alike, and all but surely not for two that do not. It is made
+## of what decides a cast and what comes of it: each stroke's rune, tick
+## and place on the circle, what the spell costs, and each effect's kind,
+## amount and duration. The name, the description, the school and the rank
+## change nothing in a duel, and are left out.
+##
+## A recording keeps the fingerprint of each spell that was brought, so
+## that it can say whether any of them has changed since.
+func fingerprint() -> String:
+	var parts: PackedStringArray = []
+	for stroke in strokes:
+		if stroke == null:
+			parts.append("-")
+		else:
+			parts.append("s%d,%d,%.2f,%.2f" % [int(stroke.rune), stroke.tick, stroke.position.x, stroke.position.y])
+	parts.append("c%.3f" % [chi_cost])
+	for effect in effects:
+		if effect == null:
+			parts.append("-")
+		else:
+			parts.append("e%d,%.4f,%.3f" % [int(effect.kind), effect.amount, effect.duration])
+	return ";".join(parts).sha256_text().left(FINGERPRINT_LENGTH)
 
 
 ## True when every rune sits inside the spell circle.

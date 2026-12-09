@@ -11,6 +11,7 @@ const MenuTones := preload("res://magiteknician/menus/menu_tones.gd")
 @onready var heading: Label = %Title
 @onready var subtitle: Label = %Subtitle
 @onready var brought: Label = %Brought
+@onready var changes: Label = %Changes
 @onready var watch_button: Button = %Watch
 @onready var fade: ColorRect = $FadeTransition
 
@@ -37,6 +38,8 @@ func _ready() -> void:
 	heading.text = ""
 	subtitle.text = ""
 	brought.text = ""
+	changes.text = ""
+	changes.hide()
 	if not recordings.is_empty():
 		select(0)
 	var tones := MenuTones.give(self, [watch_button, $Back])
@@ -58,6 +61,10 @@ func select(index: int) -> void:
 		recording.name_of(DuelRecording.PLAYER), _spell_names(recording, DuelRecording.PLAYER),
 		recording.name_of(DuelRecording.OPPONENT), _spell_names(recording, DuelRecording.OPPONENT),
 	]
+	# Beside the version it was fought in: which of its spells have changed
+	# since, and are played as they are now.
+	changes.text = recording.spell_changes()
+	changes.visible = not changes.text.is_empty()
 	watch_button.disabled = not recording.problems().is_empty()
 
 

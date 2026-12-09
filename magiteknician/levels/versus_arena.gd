@@ -163,6 +163,9 @@ func begin() -> void:
 	if host != null:
 		link.send(DuelProtocol.go())
 		host.begin()
+		# The duel is decided by the rules of the host's spells, and the
+		# guest's copy of the recording keeps them.
+		link.send(DuelProtocol.rules(recorder.recording.fingerprints))
 		_send_notes()
 	else:
 		guest.begin()
