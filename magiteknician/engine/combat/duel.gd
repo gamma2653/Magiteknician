@@ -43,6 +43,8 @@ var tuning: CastTuning = CastScorer.default_tuning()
 var elapsed_seconds: float = 0.0
 ## The verdict on every cast the player finished, in order.
 var player_casts: Array[CastResult] = []
+## The same for the opponent.
+var opponent_casts: Array[CastResult] = []
 ## Everything that has taken effect, in order.
 var outcomes: Array[SpellOutcome] = []
 
@@ -164,12 +166,21 @@ func player_won() -> bool:
 
 ## Mean quality of the casts the player finished, or 0 if there were none.
 func player_mean_quality() -> float:
-	if player_casts.is_empty():
+	return _mean_quality(player_casts)
+
+
+## Mean quality of the casts the opponent finished, or 0 if there were none.
+func opponent_mean_quality() -> float:
+	return _mean_quality(opponent_casts)
+
+
+static func _mean_quality(casts: Array[CastResult]) -> float:
+	if casts.is_empty():
 		return 0.0
 	var total := 0.0
-	for cast in player_casts:
+	for cast in casts:
 		total += cast.quality
-	return total / player_casts.size()
+	return total / casts.size()
 
 
 func _on_precision_changed(precision: float, circle: SpellCircle) -> void:
@@ -217,8 +228,10 @@ func _on_cast_finished(spell: Spell, result: CastResult, caster: Duelist, target
 	if caster == player:
 		opponent_caster.foe_spell = null
 		player_casts.append(result)
-	elif player_caster != null:
-		player_caster.foe_spell = null
+	else:
+		opponent_casts.append(result)
+		if player_caster != null:
+			player_caster.foe_spell = null
 	var outcome := SpellResolver.resolve(spell, result, caster, target, damage_scale())
 	if not outcome.fizzled:
 		# What an echo echoed is what was cast, for the next echo.

@@ -20,6 +20,8 @@ var host: DuelHost
 var guest: DuelGuest
 ## Writes the duel down, on the machine that runs it.
 var recorder: DuelRecorder
+## Keeps a copy of what the host writes down, on the machine that does not.
+var guest_recorder: GuestRecorder
 
 var me: Duelist
 var foe: Duelist
@@ -28,6 +30,9 @@ var is_over: bool = false
 var _countdown: float = COUNTDOWN_SECONDS
 var _begun: bool = false
 var _said_escalated: bool = false
+# How many of the things the recorder has written down the guest has been
+# sent.
+var _notes_sent: int = 0
 var _destination: String = ""
 # What was said of how the duel went, for the card to go on saying it.
 var _verdict: String = ""
@@ -97,10 +102,12 @@ func _set_up_as_host() -> void:
 	)
 	host.duel.spell_resolved.connect(spell_show.show_outcome)
 	# The host has the whole of the duel, and can write it down. The
-	# guest has its own strokes and what it was told of the rest.
+	# guest has its own strokes and what it was told of the rest, so it is
+	# sent what is written down here, as it is, and keeps a copy.
 	recorder = DuelRecorder.new()
 	recorder.watch(host.duel, "versus")
 	recorder.finished.connect(func (recording): recording.keep_in(Session.replay_dir))
+	recorder.noted.connect(func (_event): _send_notes())
 	host.duel.finished.connect(func (winner, _loser): _finish(winner == me))
 
 
@@ -114,6 +121,11 @@ func _set_up_as_guest() -> void:
 	# The host says what each cast did, and it is shown here as there.
 	guest.mirror.shown.connect(spell_show.show_outcome)
 	guest.mirror.finished.connect(_finish)
+	# What the guest saw is not quite what the host decided, since each
+	# side's strokes reach the other late. It keeps the host's recording.
+	guest_recorder = GuestRecorder.new(me, foe)
+	guest_recorder.watch(guest.mirror)
+	guest_recorder.finished.connect(func (recording): recording.keep_in(Session.replay_dir))
 
 
 func _process(delta: float) -> void:
@@ -151,8 +163,22 @@ func begin() -> void:
 	if host != null:
 		link.send(DuelProtocol.go())
 		host.begin()
+		_send_notes()
 	else:
 		guest.begin()
+
+
+## Sends the guest what the recorder has written down that it has not yet
+## been sent. Nothing goes before the duel has begun, when the guest may not
+## be listening: what was written down in the countdown, the spell the host
+## laid out, goes when it begins.
+func _send_notes() -> void:
+	if recorder == null or not _begun:
+		return
+	var events := recorder.recording.events
+	while _notes_sent < events.size():
+		link.send(DuelProtocol.noted(events[_notes_sent]))
+		_notes_sent += 1
 
 
 func _show_countdown() -> void:

@@ -47,6 +47,11 @@ const FINISHED := "finished"
 ## After the duel, from either: I would fight it again. When both have
 ## said so, both go back to the beginning.
 const REMATCH := "rematch"
+## From the host, once the duel has begun: something it has written down
+## in its recording of the duel, as it wrote it. The guest keeps a copy.
+## A guest from before there were copies passes it over, as it does any
+## message it does not know, and a host from before sends none.
+const NOTED := "noted"
 
 ## Names are cut to this many characters.
 const MAX_NAME_LENGTH := 16
@@ -166,12 +171,23 @@ static func broken(spell: Spell, refused: bool) -> Dictionary:
 	return {TYPE: BROKEN, "spell": String(spell.id) if spell != null else "", "refused": refused}
 
 
-static func finished(host_won: bool) -> Dictionary:
-	return {TYPE: FINISHED, "host_won": host_won}
+## `guest_quality` is the mean quality of the casts the guest finished, as
+## they were judged here, for the guest's recording of the duel.
+static func finished(host_won: bool, guest_quality: float = -1.0) -> Dictionary:
+	var message := {TYPE: FINISHED, "host_won": host_won}
+	if guest_quality >= 0.0:
+		message["guest_quality"] = guest_quality
+	return message
 
 
 static func rematch() -> Dictionary:
 	return {TYPE: REMATCH}
+
+
+## `event` is one of the events of a DuelRecording, in which the host is
+## the player.
+static func noted(event: Dictionary) -> Dictionary:
+	return {TYPE: NOTED, "event": event.duplicate()}
 
 
 ## Everything wrong with `message` as it arrived. Empty when it is fit to
@@ -256,8 +272,12 @@ static func problems(message: Variant) -> PackedStringArray:
 		FINISHED:
 			if message.get("host_won") is not bool:
 				found.append("The message does not say who won.")
+			if message.has("guest_quality") and not _is_number(message["guest_quality"]):
+				found.append("The message does not say properly how well the guest cast.")
 		REMATCH:
 			pass
+		NOTED:
+			found.append_array(_note_problems(message.get("event")))
 		_:
 			found.append("There is no message of type '%s'." % [type])
 	return found
@@ -279,6 +299,33 @@ static func in_second_person(line: String, name: String) -> String:
 ## Passes `message` through JSON and back, as a transport would.
 static func through_json(message: Dictionary) -> Variant:
 	return JSON.parse_string(JSON.stringify(message))
+
+
+# Everything wrong with `event`, the thing a note says was written down.
+static func _note_problems(event: Variant) -> PackedStringArray:
+	var found: PackedStringArray = []
+	if event is not Dictionary:
+		found.append("The note does not say what was done.")
+		return found
+	for field in ["t", "side", "kind"]:
+		if not _is_number(event.get(field)):
+			found.append("The note's '%s' is not a number." % [field])
+	if not found.is_empty():
+		return found
+	if not is_finite(float(event["t"])) or float(event["t"]) < 0.0:
+		found.append("The note is of something done before the duel began.")
+	if DuelRecording.event_from(event).is_empty():
+		found.append("The note is not of anything that can be done in a duel.")
+		return found
+	match int(event["kind"]):
+		DuelRecording.Kind.PREPARE:
+			if event.get("spell") is not String or not SpellLibrary.has_spell(StringName(event["spell"])):
+				found.append("There is no spell with the id '%s'." % [event.get("spell", "")])
+		DuelRecording.Kind.STRIKE:
+			for field in ["rune", "x", "y", "usec"]:
+				if not _is_number(event.get(field)) or not is_finite(float(event[field])):
+					found.append("The note's '%s' is not a number." % [field])
+	return found
 
 
 # True if `value` is a list of the ids of spells, and no more of them

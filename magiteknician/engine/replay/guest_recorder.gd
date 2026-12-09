@@ -1,0 +1,69 @@
+class_name GuestRecorder
+extends RefCounted
+## Keeps a recording of a versus duel on the machine that does not run it.
+##
+## The guest cannot write the duel down from what it sees. Its own strokes
+## reach the host a little after they were made, and the host's reach it a
+## little after they were made there, so the duel it watched is not quite
+## the duel that was decided. The host's is: it records the duel as it runs
+## it, and sends the guest each thing it writes down as it writes it
+## (DuelProtocol.NOTED). This keeps those, turned round so that the guest is
+## the player of its own recording. Played back, it goes as the host's does.
+
+## The duel is over and `recording` is the whole of it.
+signal finished(recording: DuelRecording)
+
+var recording := DuelRecording.new()
+## False once a note could not be taken. A recording with something missing
+## from it would not play out as the duel did, so it is not kept.
+var is_whole: bool = true
+
+var _has_finished: bool = false
+
+
+## `me` is the player on this machine and `foe` the host, as they begin.
+func _init(me: Duelist, foe: Duelist) -> void:
+	recording.game_version = SelfCheck.version()
+	recording.recorded_at = Time.get_datetime_string_from_system(false, false)
+	recording.occasion = "versus"
+	recording.as_guest = true
+	recording.describe_side(DuelRecording.PLAYER, me)
+	recording.describe_side(DuelRecording.OPPONENT, foe)
+
+
+## Takes what the host writes down, and the end of the duel, from `mirror`.
+func watch(mirror: DuelMirror) -> void:
+	mirror.noted.connect(take)
+	mirror.finished.connect(func (i_won: bool):
+		finish(i_won, mirror.elapsed_seconds, mirror.my_mean_quality)
+	)
+
+
+## Takes `event` as the host wrote it down, in which the host is the
+## player. Returns false if it could not be taken.
+func take(event: Dictionary) -> bool:
+	var copy := DuelRecording.event_from(event)
+	if copy.is_empty() or _has_finished:
+		is_whole = false
+		return false
+	if not recording.events.is_empty() and float(copy["t"]) < float(recording.events[-1]["t"]):
+		is_whole = false
+		return false
+	copy["side"] = DuelRecording.OPPONENT if int(copy["side"]) == DuelRecording.PLAYER else DuelRecording.PLAYER
+	recording.events.append(copy)
+	return true
+
+
+## The duel is over. `seconds` is how long it lasted and `mean_quality` how
+## well the player here cast, both as the host has them. The recording is
+## given out only if it is whole: a host from before there were copies
+## sends nothing, and then there is nothing to keep.
+func finish(i_won: bool, seconds: float, mean_quality: float = 0.0) -> void:
+	if _has_finished:
+		return
+	_has_finished = true
+	recording.winner = DuelRecording.PLAYER if i_won else DuelRecording.OPPONENT
+	recording.seconds = seconds
+	recording.mean_quality = mean_quality
+	if is_whole and not recording.events.is_empty():
+		finished.emit(recording)

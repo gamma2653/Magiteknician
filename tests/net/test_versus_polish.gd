@@ -171,7 +171,9 @@ func test_a_rematch_is_a_message_like_any_other() -> void:
 
 func test_each_duel_of_a_rematch_is_recorded() -> void:
 	_fought()
-	assert_eq(DuelRecording.all_in(Session.replay_dir).size(), 1, "the host has the duel, and records it")
+	var kept := DuelRecording.all_in(Session.replay_dir)
+	assert_eq(kept.size(), 2, "the host records the duel, and the guest keeps a copy")
+	assert_eq(kept.filter(func (recording): return recording.as_guest).size(), 1)
 
 
 # The port

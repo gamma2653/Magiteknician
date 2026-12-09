@@ -35,6 +35,10 @@ var game_version: String = ""
 var recorded_at: String = ""
 ## What kind of duel it was: "campaign", "versus" or "duel".
 var occasion: String = "duel"
+## True if the player was the guest of a versus duel. The recording is
+## then the host's, turned round so that the guest is the player in it.
+## A versus recording that does not say was made by its host.
+var as_guest: bool = false
 ## The two duelists as they began: the player, and then the opponent.
 ## Each is a dictionary with "name", "title", "max_health", "max_chi",
 ## "chi_per_second" and "spells", which is the ids of what they brought.
@@ -89,9 +93,13 @@ func player_won() -> bool:
 	return winner == PLAYER
 
 
-## The recording in a line, e.g. "Victory against Rizzle Dram".
+## The recording in a line, e.g. "Victory against Rizzle Dram". A duel
+## against another player says which side of it the player was on:
+## "Victory against Hana, as the guest".
 func title() -> String:
 	var against := name_of(OPPONENT)
+	if occasion == "versus":
+		against += ", as the guest" if as_guest else ", as the host"
 	match winner:
 		PLAYER:
 			return "Victory against %s" % [against]
@@ -150,6 +158,7 @@ func to_dict() -> Dictionary:
 		"game_version": game_version,
 		"recorded_at": recorded_at,
 		"occasion": occasion,
+		"as_guest": as_guest,
 		"sides": sides.duplicate(true),
 		"events": events.duplicate(true),
 		"seconds": seconds,
@@ -171,6 +180,8 @@ static func from_dict(data: Dictionary) -> DuelRecording:
 	recording.game_version = str(data.get("game_version", ""))
 	recording.recorded_at = str(data.get("recorded_at", ""))
 	recording.occasion = str(data.get("occasion", "duel"))
+	var written_as_guest: Variant = data.get("as_guest", false)
+	recording.as_guest = written_as_guest is bool and written_as_guest
 	recording.seconds = float(data.get("seconds", 0.0))
 	recording.winner = clampi(int(data.get("winner", -1)), -1, OPPONENT)
 	recording.mean_quality = float(data.get("mean_quality", 0.0))
@@ -179,27 +190,37 @@ static func from_dict(data: Dictionary) -> DuelRecording:
 			return null
 		recording.sides[side] = written_sides[side].duplicate(true)
 	for written: Variant in written_events:
-		if written is not Dictionary:
+		var event := event_from(written)
+		if event.is_empty():
 			return null
-		var kind := int(written.get("kind", -1))
-		var side := int(written.get("side", -1))
-		if kind not in Kind.values() or side not in [PLAYER, OPPONENT]:
-			return null
-		# JSON has one kind of number. What has to be whole is made whole.
-		var event := {"t": float(written.get("t", 0.0)), "side": side, "kind": kind}
-		match kind:
-			Kind.PREPARE:
-				event["spell"] = str(written.get("spell", ""))
-			Kind.STRIKE:
-				var rune := int(written.get("rune", -1))
-				if rune not in Rune.Type.values():
-					return null
-				event["rune"] = rune
-				event["x"] = float(written.get("x", 0.0))
-				event["y"] = float(written.get("y", 0.0))
-				event["usec"] = int(written.get("usec", 0))
 		recording.events.append(event)
 	return recording
+
+
+## `written` as one of the events of a recording, or {} if it is not one.
+## It is how a recording read from a file and a note from the host of a
+## versus duel are both read.
+static func event_from(written: Variant) -> Dictionary:
+	if written is not Dictionary:
+		return {}
+	var kind := int(written.get("kind", -1))
+	var side := int(written.get("side", -1))
+	if kind not in Kind.values() or side not in [PLAYER, OPPONENT]:
+		return {}
+	# JSON has one kind of number. What has to be whole is made whole.
+	var event := {"t": float(written.get("t", 0.0)), "side": side, "kind": kind}
+	match kind:
+		Kind.PREPARE:
+			event["spell"] = str(written.get("spell", ""))
+		Kind.STRIKE:
+			var rune := int(written.get("rune", -1))
+			if rune not in Rune.Type.values():
+				return {}
+			event["rune"] = rune
+			event["x"] = float(written.get("x", 0.0))
+			event["y"] = float(written.get("y", 0.0))
+			event["usec"] = int(written.get("usec", 0))
+	return event
 
 
 func write(path: String) -> Error:

@@ -58,9 +58,11 @@ A host further off has to be reachable: on most home networks that means the hos
 
 ### Replays
 
-A duel you finish against an NPC, or as the host of a duel against another player, is recorded. **Replays** in the main menu lists the recordings, newest first. A recording can be paused, played at a quarter of its speed or at four times it, and begun again.
+A duel you finish is recorded, against an NPC or against another player, whether you hosted it or joined it. **Replays** in the main menu lists the recordings, newest first, and says of a duel against another player which side of it you were on: *Victory against Hana, as the guest*. A recording can be paused, played at a quarter of its speed or at four times it, and begun again.
 
 A recording is of what was done, and not of what came of it: the two duelists as they began, and each spell laid out, stroke made and cast given up, with its time. Watching one is fighting the duel again with the same strokes. So it is also the record of how well each stroke was timed, which the duel itself only showed for a moment.
+
+The guest of a duel cannot record it from what it saw. Its strokes reach the host a little after they were made, and the host's reach it a little after, so the duel it watched is not quite the one the host decided. So the host records the duel, and sends the guest each thing it writes down as it writes it. The guest keeps a copy, turned round so that the guest is the player in it, and it plays out as the host's does. A guest whose host has a version of the game from before this has no recording of the duel. A duel that is left before it is over is recorded on neither side, as one against an NPC is not.
 
 The recordings are files of JSON in `replays` in the game's user folder, and can be copied from one machine to another.
 
@@ -325,7 +327,7 @@ magiteknician/
                   StrokePace, which says how often the keys are read
     cursor/       CursorArt, which draws the cursors; GameCursor, which shows
                   them; InkTrail
-    replay/       DuelRecording, DuelRecorder, ReplayPlayer
+    replay/       DuelRecording, DuelRecorder, GuestRecorder, ReplayPlayer
     show/         SpellShow, which shows a spell landing; SpellMark;
                   SpellVoice, which sounds it; SpellSounds
     spells/       Spell, RuneStroke, SpellEffect, Spellbook, SpellLibrary,
@@ -437,5 +439,4 @@ The instructors are as their character notes have them: Derek is hard to pin dow
 - A spell is shown landing in a duel, and not in the practice range, where there is nobody for it to land on.
 - The keys that choose a spell cannot be changed, and nothing can be put on a mouse button.
 - Hosts are found on the network the player is on, and no further. There is no list of hosts on the internet, and nothing to get a duel through a router that has not been told to let it.
-- The guest of a versus duel has no recording of it. The host has the whole duel and the guest only what it was told.
 - A recording is of the rules as they were. One made before a spell was changed plays out as the spell now is. The list of recordings says when one was made in another version of the game, but not whether any of its spells have changed since.

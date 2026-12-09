@@ -2,7 +2,7 @@ extends Transitionable
 ## The duels that have been recorded, the newest first. Choose one to
 ## watch it.
 
-const NONE_YET := "No duel has been recorded yet. Every duel you finish is, against an NPC or as the host of a duel against another player."
+const NONE_YET := "No duel has been recorded yet. Every duel you finish is, against an NPC or against another player."
 
 const MenuTones := preload("res://magiteknician/menus/menu_tones.gd")
 
