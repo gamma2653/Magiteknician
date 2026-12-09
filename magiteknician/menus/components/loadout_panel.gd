@@ -14,6 +14,8 @@ const SCREEN := Vector2(1152, 648)
 const CARD_COLOUR := Color(0.09, 0.09, 0.13)
 const CARD_EDGE := Color(0.75, 0.9, 1.0, 0.25)
 
+const MenuTones := preload("res://magiteknician/menus/menu_tones.gd")
+
 var picker: LoadoutPicker
 var done: Button
 
@@ -65,6 +67,12 @@ func _ready() -> void:
 	done.size_flags_horizontal = Control.SIZE_SHRINK_END
 	done.pressed.connect(close)
 	rows.add_child(done)
+
+	# The card is a menu of its own, over the menu that opened it. The
+	# spells share the first tone, as the entries of a list do, and Done
+	# has the one under it.
+	var tones := MenuTones.give(self, [[], done])
+	picker.sound_with(tones, MenuTones.tone_of(0))
 
 
 ## Opens the card on `known`, with `chosen` brought to begin with.

@@ -13,6 +13,8 @@ const CARD_COLOUR := Color(0.09, 0.09, 0.13)
 const CARD_EDGE := Color(0.75, 0.9, 1.0, 0.25)
 const SCREEN_HEIGHT := 648.0
 
+const MenuTones := preload("res://magiteknician/menus/menu_tones.gd")
+
 @onready var heading: Label = %Heading
 @onready var subheading: Label = %Subheading
 @onready var body: Label = %Body
@@ -24,6 +26,8 @@ const SCREEN_HEIGHT := 648.0
 func _ready() -> void:
 	confirm.pressed.connect(func (): confirmed.emit())
 	decline.pressed.connect(func (): declined.emit())
+	# The main menu's tones: going on, then leaving.
+	MenuTones.give(self, [confirm, decline])
 	# A panel lets what is under it show through, and what is under this
 	# one is a spell circle with runes on it.
 	var face := StyleBoxFlat.new()

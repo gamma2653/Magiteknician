@@ -20,6 +20,8 @@ const BETWEEN_SLOTS := 8
 const LEFT_BEHIND := "–"
 const HARMLESS_WARNING := "None of these does harm. A duel cannot be won with them."
 
+const MenuTones := preload("res://magiteknician/menus/menu_tones.gd")
+
 ## The spells that are to be brought, in the order of their keys.
 var chosen: Array[StringName] = []
 
@@ -29,6 +31,10 @@ var _warning: Label
 var _scroll: ScrollContainer
 var _grid: GridContainer
 var _buttons: Dictionary[StringName, Button] = {}
+# The player of menu tones the spells sound on, and their tone. Until
+# `sound_with` is called there is none, and the spells are silent.
+var _tones = null
+var _tone: int = 0
 
 
 func _ready() -> void:
@@ -73,6 +79,15 @@ func button_of(id: StringName) -> Button:
 	return _buttons.get(id)
 
 
+## Has every spell sound `tone` on `player`, as the buttons of a menu do,
+## and the spells made later as well, when others are offered. Called once.
+func sound_with(player, tone: int) -> void:
+	_tones = player
+	_tone = tone
+	for button: Button in _buttons.values():
+		MenuTones.sound(player, button, tone)
+
+
 ## How many rows of spells there are, and how many of them are shown at
 ## once.
 func row_count() -> int:
@@ -112,6 +127,8 @@ func _rebuild() -> void:
 		button.pressed.connect(toggle.bind(spell.id))
 		_grid.add_child(button)
 		_buttons[spell.id] = button
+		if _tones != null:
+			MenuTones.sound(_tones, button, _tone)
 	_scroll.custom_minimum_size.y = height_of(rows_shown())
 	_scroll.scroll_vertical = 0
 	_show()
