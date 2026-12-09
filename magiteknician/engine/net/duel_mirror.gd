@@ -17,6 +17,9 @@ signal finished(i_won: bool)
 ## The host wrote `event` down in its recording of the duel, in which the
 ## host is the player.
 signal noted(event: Dictionary)
+## The host wrote something down, and what arrived could not be taken. A
+## copy of its recording now has a piece missing.
+signal note_refused
 
 ## The player on this machine, and the one on the host.
 var me: Duelist
@@ -38,6 +41,8 @@ func _init(me_: Duelist, foe_: Duelist) -> void:
 ## on, in which case nothing has changed.
 func receive(contents: Variant) -> bool:
 	if not DuelProtocol.problems(contents).is_empty():
+		if contents is Dictionary and contents.get(DuelProtocol.TYPE) == DuelProtocol.NOTED:
+			note_refused.emit()
 		return false
 	match contents[DuelProtocol.TYPE]:
 		DuelProtocol.SNAPSHOT:
@@ -62,6 +67,7 @@ func receive(contents: Variant) -> bool:
 			# The protocol has checked that it is a note. Whether what it says
 			# was done could have been done is the recording's to say.
 			if not DuelRecording.event_problems(contents["event"]).is_empty():
+				note_refused.emit()
 				return false
 			noted.emit(DuelRecording.event_from(contents["event"]))
 		DuelProtocol.FINISHED:

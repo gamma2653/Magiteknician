@@ -34,6 +34,8 @@ func _init(me: Duelist, foe: Duelist) -> void:
 ## Takes what the host writes down, and the end of the duel, from `mirror`.
 func watch(mirror: DuelMirror) -> void:
 	mirror.noted.connect(take)
+	# A note the mirror would not pass on is a piece missing all the same.
+	mirror.note_refused.connect(func (): is_whole = false)
 	mirror.finished.connect(func (i_won: bool):
 		finish(i_won, mirror.elapsed_seconds, mirror.my_mean_quality)
 	)

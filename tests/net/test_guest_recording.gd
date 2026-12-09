@@ -4,6 +4,7 @@ extends TestCase
 
 const ARENA := preload("res://magiteknician/levels/versus_arena.tscn")
 const REPLAYS_MENU := preload("res://magiteknician/menus/replays_menu.tscn")
+const REPLAY_ARENA := preload("res://magiteknician/levels/replay_arena.tscn")
 # Casts here are made in no time at all, and the host will not believe a
 # cast that claims to have taken longer than it has been since it began.
 const BEAT := 100_000
@@ -203,6 +204,25 @@ func test_the_guests_recording_plays_out_as_the_hosts() -> void:
 	assert_almost_eq(guests.duel.elapsed_seconds, hosts.duel.elapsed_seconds, 0.001)
 
 
+func test_watching_it_names_each_cast_of_the_host() -> void:
+	_fought()
+	var kept := _kept()
+	if not kept.has("guest"):
+		fail("the guest should have kept a recording")
+		return
+	Session.replay = kept["guest"]
+	var arena: Node = add_managed(REPLAY_ARENA.instantiate())
+	arena.player.set_process(false)
+	var named := []
+	arena.opponent_circle.cast_started.connect(func (_spell): named.append(arena.hud.opponent_spell.text))
+	var turns := 0
+	while not arena.player.is_over() and turns < 10_000:
+		arena.player.advance(1.0 / 30.0)
+		turns += 1
+	var spark := SpellLibrary.find(&"spark").display_name
+	assert_eq(named, [spark, spark], "Hana's second Spark too, which she cast without laying it out again")
+
+
 func test_the_host_sends_what_it_writes_down_once_the_duel_has_begun() -> void:
 	var arenas := _joined()
 	var hosting: Node = arenas[0]
@@ -321,6 +341,26 @@ func test_what_is_out_of_order_is_not_taken() -> void:
 	assert_eq(copy.recording.events.size(), 1)
 
 
+func test_a_note_the_guest_refuses_leaves_its_copy_unkept() -> void:
+	var mirror := DuelMirror.new(Duelist.new("Gil"), Duelist.new("Hana"))
+	var copy := _copy()
+	copy.watch(mirror)
+	var given := []
+	copy.finished.connect(func (recording): given.append(recording))
+	assert_true(mirror.receive(DuelProtocol.noted(_prepare(0.0, DuelRecording.PLAYER))))
+	assert_true(copy.is_whole)
+	assert_false(mirror.receive({"type": "noted", "event": {"t": 0.5, "side": 0, "kind": 9}}), "a kind this version does not know")
+	assert_false(copy.is_whole, "the copy now has a piece missing")
+	assert_eq(copy.recording.events.size(), 1)
+	assert_true(mirror.receive(DuelProtocol.finished(true, 0.5)))
+	assert_eq(given.size(), 0, "and it is not kept")
+	var other := _copy()
+	var elsewhere := DuelMirror.new(Duelist.new("Gil"), Duelist.new("Hana"))
+	other.watch(elsewhere)
+	assert_false(elsewhere.receive({"type": "noted", "event": "a stroke"}))
+	assert_false(other.is_whole, "nor one whose note was not even the shape of one")
+
+
 # The messages
 
 func test_a_note_survives_json() -> void:
@@ -339,6 +379,8 @@ func test_a_note_that_is_not_of_anything_is_refused() -> void:
 	var mirror := DuelMirror.new(Duelist.new("Gil"), Duelist.new("Hana"))
 	var heard := []
 	mirror.noted.connect(func (event): heard.append(event))
+	var refused := [0]
+	mirror.note_refused.connect(func (): refused[0] += 1)
 	assert_true(mirror.receive(DuelProtocol.noted(_prepare(0.5, 1))))
 	assert_eq(heard.size(), 1, "a sound note is passed on")
 	for spoiled in [
@@ -354,6 +396,7 @@ func test_a_note_that_is_not_of_anything_is_refused() -> void:
 		assert_gt(DuelRecording.event_problems(spoiled).size(), 0, str(spoiled))
 		assert_false(mirror.receive({"type": "noted", "event": spoiled}), "the guest refuses %s" % [str(spoiled)])
 	assert_eq(heard.size(), 1, "and nothing spoiled is passed on")
+	assert_eq(refused[0], 8, "and each one refused is said to be")
 	assert_gt(DuelProtocol.problems({"type": "noted"}).size(), 0)
 	assert_gt(DuelProtocol.problems({"type": "noted", "event": "a stroke"}).size(), 0)
 
