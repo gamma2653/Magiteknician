@@ -432,7 +432,7 @@ The instructors are as their character notes have them: Derek is hard to pin dow
 
 - The numbers have been tuned by simulation and not yet by people.
 - The keys are read 500 times a second while there is a rune to strike, so a stroke is timed to within 2 ms. The engine does not say when a key was struck, so this is done by coming round more often, which works the machine harder. It can be turned off in the options.
-- The card on which the spells to bring are chosen is silent, and so are the buttons in the arenas: the practice range's, the replay's and the duel's. Every menu has the main menu's tones. An entry of a list sounds as the button it is the choice for: a duel of the campaign as Duel, a recording as Watch, a host nearby as Join.
+- The spell bar is silent, in the practice range as in a duel, where it is chosen from while the runes chime. Every other button has the main menu's tones: every menu, the card on which the spells to bring are chosen, the card over a duel, the buttons under a recording and the question asked before starting over. An entry of a list sounds as the button it is the choice for: a duel of the campaign as Duel, a recording as Watch, a host nearby as Join.
 - The sounds of a spell landing were worked out and measured, and have not been listened to by whoever made them.
 - A spell is shown landing in a duel, and not in the practice range, where there is nobody for it to land on.
 - The keys that choose a spell cannot be changed, and nothing can be put on a mouse button.

@@ -23,12 +23,18 @@ const MenuItemsToTone: Dictionary[MenuItem, int] = {
 	MenuItem.QUIT: 6,
 }
 
+const MenuTones := preload("res://magiteknician/menus/menu_tones.gd")
+
 # Reasonable default in case the timer gets unexpectedly started.
 var btn_pressed: MenuItem = MenuItem.NONE
 
 func _ready():
 	$MenuAudioPlayer.audio_streams = Loader.RESOURCES["sound"]["common_menu_map"]
 	$ButtonManager/Continue.disabled = not Session.has_save()
+	# The question asked before starting over: going on sounds as New Game
+	# does, and going back a semitone under it.
+	MenuTones.sound($MenuAudioPlayer, $StartOver.get_ok_button(), MenuItemsToTone[MenuItem.NEW_GAME])
+	MenuTones.sound($MenuAudioPlayer, $StartOver.get_cancel_button(), MenuItemsToTone[MenuItem.NEW_GAME] + 1)
 	$FadeTransition.end_transition()
 
 func transition(state: MenuItem):

@@ -6,6 +6,8 @@ extends Transitionable
 const PAUSE_TEXT := "Pause"
 const PLAY_TEXT := "Play"
 
+const MenuTones := preload("res://magiteknician/menus/menu_tones.gd")
+
 @onready var player_circle: SpellCircle = $PlayerCircle
 @onready var opponent_circle: SpellCircle = $OpponentCircle
 @onready var spell_show: SpellShow = $SpellShow
@@ -37,6 +39,9 @@ func _ready() -> void:
 	opponent_circle.cast_finished.connect(func (_spell, _result): hud.name_opponent_spell(null))
 	opponent_circle.cast_abandoned.connect(func (_spell): hud.name_opponent_spell(null))
 	player.finished.connect(_on_finished)
+	# The tones go by what the buttons do, and Back is the lowest, as it
+	# is in every menu. Slower and Faster are one control and share one.
+	MenuTones.give(self, [pause_button, [slower_button, faster_button], again_button, $HUD/Strip/Back])
 
 	if recording == null or not recording.problems().is_empty():
 		hud.overlay.show_notice("Nothing to watch", "", "There is no recording here that can be played.", true)

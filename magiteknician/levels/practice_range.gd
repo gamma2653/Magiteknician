@@ -1,4 +1,6 @@
 extends Transitionable
+
+const MenuTones := preload("res://magiteknician/menus/menu_tones.gd")
 ## A place to cast with nothing at stake: pick a spell, cast it, read the
 ## verdict, cast it again.
 
@@ -21,6 +23,9 @@ func _ready() -> void:
 		spellbook = Spellbook.complete()
 	spell_bar.spellbook = spellbook
 	spell_bar.choose(0)
+	# The spell bar is left silent: it is the bar a duel is fought with,
+	# and is chosen from while the runes chime.
+	MenuTones.give(self, [$HUD/Back])
 
 
 func _on_spell_chosen(spell: Spell) -> void:
