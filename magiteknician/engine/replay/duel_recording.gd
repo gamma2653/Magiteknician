@@ -223,6 +223,36 @@ static func event_from(written: Variant) -> Dictionary:
 	return event
 
 
+## Everything wrong with `written` as one of the events of a recording.
+## Empty when event_from() takes it whole and it is something that can be
+## done in a duel in this version of the game. The guest of a versus duel
+## checks each note from the host with this as it arrives.
+static func event_problems(written: Variant) -> PackedStringArray:
+	var found: PackedStringArray = []
+	if written is not Dictionary:
+		found.append("The event does not say what was done.")
+		return found
+	for field in ["t", "side", "kind"]:
+		if not _is_number(written.get(field)):
+			found.append("The event's '%s' is not a number." % [field])
+	if not found.is_empty():
+		return found
+	if not is_finite(float(written["t"])) or float(written["t"]) < 0.0:
+		found.append("The event is of something done before the duel began.")
+	if event_from(written).is_empty():
+		found.append("The event is not of anything that can be done in a duel.")
+		return found
+	match int(written["kind"]):
+		Kind.PREPARE:
+			if written.get("spell") is not String or not SpellLibrary.has_spell(StringName(written["spell"])):
+				found.append("There is no spell with the id '%s'." % [written.get("spell", "")])
+		Kind.STRIKE:
+			for field in ["rune", "x", "y", "usec"]:
+				if not _is_number(written.get(field)) or not is_finite(float(written[field])):
+					found.append("The event's '%s' is not a number." % [field])
+	return found
+
+
 func write(path: String) -> Error:
 	DirAccess.make_dir_recursive_absolute(path.get_base_dir())
 	var file := FileAccess.open(path, FileAccess.WRITE)
@@ -282,6 +312,10 @@ static func all_in(directory: String) -> Array[DuelRecording]:
 		if recording != null:
 			found.append(recording)
 	return found
+
+
+static func _is_number(value: Variant) -> bool:
+	return value is int or value is float
 
 
 static func _known(ids: Variant) -> Array[StringName]:

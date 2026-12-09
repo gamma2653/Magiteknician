@@ -328,12 +328,19 @@ func test_a_note_survives_json() -> void:
 	var arrived: Variant = DuelProtocol.through_json(DuelProtocol.noted(event))
 	assert_eq(DuelProtocol.problems(arrived), PackedStringArray())
 	assert_eq(arrived[DuelProtocol.TYPE], DuelProtocol.NOTED)
+	assert_eq(DuelRecording.event_problems(arrived["event"]), PackedStringArray())
 	assert_eq(DuelRecording.event_from(arrived["event"]), event)
 	assert_eq(DuelProtocol.VERSION, 1, "a guest that does not know the message passes it over, so the versions can still duel")
 
 
 func test_a_note_that_is_not_of_anything_is_refused() -> void:
 	assert_eq(DuelProtocol.problems(DuelProtocol.noted(_prepare(0.5, 1))), PackedStringArray())
+	assert_eq(DuelRecording.event_problems(_prepare(0.5, 1)), PackedStringArray())
+	var mirror := DuelMirror.new(Duelist.new("Gil"), Duelist.new("Hana"))
+	var heard := []
+	mirror.noted.connect(func (event): heard.append(event))
+	assert_true(mirror.receive(DuelProtocol.noted(_prepare(0.5, 1))))
+	assert_eq(heard.size(), 1, "a sound note is passed on")
 	for spoiled in [
 		{},
 		{"t": 0.5, "side": 2, "kind": 0, "spell": "spark"},
@@ -344,7 +351,9 @@ func test_a_note_that_is_not_of_anything_is_refused() -> void:
 		{"t": 0.5, "side": 1, "kind": 1, "rune": 40, "x": 0.0, "y": 0.0, "usec": 0},
 		{"t": 0.5, "side": 1, "kind": 1, "rune": 0, "x": 0.0, "y": 0.0},
 	]:
-		assert_gt(DuelProtocol.problems({"type": "noted", "event": spoiled}).size(), 0, str(spoiled))
+		assert_gt(DuelRecording.event_problems(spoiled).size(), 0, str(spoiled))
+		assert_false(mirror.receive({"type": "noted", "event": spoiled}), "the guest refuses %s" % [str(spoiled)])
+	assert_eq(heard.size(), 1, "and nothing spoiled is passed on")
 	assert_gt(DuelProtocol.problems({"type": "noted"}).size(), 0)
 	assert_gt(DuelProtocol.problems({"type": "noted", "event": "a stroke"}).size(), 0)
 

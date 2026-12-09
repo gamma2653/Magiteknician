@@ -59,6 +59,10 @@ func receive(contents: Variant) -> bool:
 		DuelProtocol.BROKEN:
 			cast_lost.emit(SpellLibrary.find(StringName(contents["spell"])), contents["refused"])
 		DuelProtocol.NOTED:
+			# The protocol has checked that it is a note. Whether what it says
+			# was done could have been done is the recording's to say.
+			if not DuelRecording.event_problems(contents["event"]).is_empty():
+				return false
 			noted.emit(DuelRecording.event_from(contents["event"]))
 		DuelProtocol.FINISHED:
 			is_over = true

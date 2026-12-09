@@ -51,6 +51,11 @@ const REMATCH := "rematch"
 ## in its recording of the duel, as it wrote it. The guest keeps a copy.
 ## A guest from before there were copies passes it over, as it does any
 ## message it does not know, and a host from before sends none.
+##
+## Only the shape of a note is checked here. Whether what it says was done
+## could have been done is for the recording to say, and the mirror asks
+## it. The duel itself uses this protocol, so this protocol must not depend
+## on the recording, which depends on the autoloads the duel is reached from.
 const NOTED := "noted"
 
 ## Names are cut to this many characters.
@@ -277,7 +282,8 @@ static func problems(message: Variant) -> PackedStringArray:
 		REMATCH:
 			pass
 		NOTED:
-			found.append_array(_note_problems(message.get("event")))
+			if message.get("event") is not Dictionary:
+				found.append("The note does not say what was done.")
 		_:
 			found.append("There is no message of type '%s'." % [type])
 	return found
@@ -299,33 +305,6 @@ static func in_second_person(line: String, name: String) -> String:
 ## Passes `message` through JSON and back, as a transport would.
 static func through_json(message: Dictionary) -> Variant:
 	return JSON.parse_string(JSON.stringify(message))
-
-
-# Everything wrong with `event`, the thing a note says was written down.
-static func _note_problems(event: Variant) -> PackedStringArray:
-	var found: PackedStringArray = []
-	if event is not Dictionary:
-		found.append("The note does not say what was done.")
-		return found
-	for field in ["t", "side", "kind"]:
-		if not _is_number(event.get(field)):
-			found.append("The note's '%s' is not a number." % [field])
-	if not found.is_empty():
-		return found
-	if not is_finite(float(event["t"])) or float(event["t"]) < 0.0:
-		found.append("The note is of something done before the duel began.")
-	if DuelRecording.event_from(event).is_empty():
-		found.append("The note is not of anything that can be done in a duel.")
-		return found
-	match int(event["kind"]):
-		DuelRecording.Kind.PREPARE:
-			if event.get("spell") is not String or not SpellLibrary.has_spell(StringName(event["spell"])):
-				found.append("There is no spell with the id '%s'." % [event.get("spell", "")])
-		DuelRecording.Kind.STRIKE:
-			for field in ["rune", "x", "y", "usec"]:
-				if not _is_number(event.get(field)) or not is_finite(float(event[field])):
-					found.append("The note's '%s' is not a number." % [field])
-	return found
 
 
 # True if `value` is a list of the ids of spells, and no more of them
