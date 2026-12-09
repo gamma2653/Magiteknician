@@ -103,17 +103,18 @@ func test_a_key_that_is_in_use_changes_places() -> void:
 		used[Settings.keys[action]] = true
 
 
-func test_a_key_that_chooses_a_spell_cannot_be_chosen() -> void:
-	assert_false(KeyBindings.can_be_chosen(KEY_1))
-	assert_false(KeyBindings.can_be_chosen(KEY_6))
+func test_a_key_that_chooses_a_spell_cannot_be_given_to_a_rune() -> void:
+	assert_false(KeyBindings.refusal(FLOW, KEY_1, Settings.keys).is_empty())
+	assert_false(KeyBindings.refusal(FLOW, KEY_6, Settings.keys).is_empty())
 	Settings.choose_key(FLOW, KEY_1)
 	assert_eq(Settings.keys[FLOW], KEY_W)
 	assert_false(FileAccess.file_exists(Settings.path), "nothing was chosen, and nothing is written")
 
 
 func test_a_key_that_does_nothing_by_itself_cannot_be_chosen() -> void:
-	for keycode in [KEY_SHIFT, KEY_CTRL, KEY_ALT, KEY_META, KEY_CAPSLOCK, 0, -4]:
+	for keycode in [KEY_SHIFT, KEY_CTRL, KEY_ALT, KEY_META, KEY_CAPSLOCK, 0]:
 		assert_false(KeyBindings.can_be_chosen(keycode), str(keycode))
+	assert_false(KeyBindings.can_be_chosen(-4, FLOW), "nor, for a rune, a button of the mouse")
 	assert_true(KeyBindings.can_be_chosen(KEY_F))
 	assert_true(KeyBindings.can_be_chosen(KEY_W), "a key that is in use can be: the two change places")
 
@@ -203,7 +204,7 @@ func test_a_rune_is_struck_with_the_key_that_was_chosen() -> void:
 
 func test_the_options_list_the_keys() -> void:
 	var options := _open()
-	assert_eq(options.keys.get_child_count(), KeyBindings.REBINDABLE.size() * 2, "a name and a button for each")
+	assert_eq(options.keys.get_child_count(), (KeyBindings.REBINDABLE.size() - KeyBindings.SPELLS.size()) * 2, "a name and a button for each, and the spells on a page of their own")
 	assert_eq(options.key_button_of(FLOW).text, "W")
 	assert_eq(options.key_button_of(LISTEN).text, "Space")
 	assert_eq(options.key_button_of(ABANDON).text, "Escape")

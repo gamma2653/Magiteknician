@@ -78,8 +78,9 @@ var versus_spells: Array[StringName] = Loadout.STANDARD.duplicate()
 var versus_port: int = NetLink.DEFAULT_PORT
 ## Which colours the runes are. See RunePalette.
 var palette: RunePalette.Choice = RunePalette.Choice.PAINTED
-## Which key does what, as where the key is on the keyboard by action.
-## See KeyBindings.
+## Which key does what, as where the key is on the keyboard by action,
+## and for a spell that is chosen with the mouse, the button made
+## negative. See KeyBindings.
 var keys: Dictionary[StringName, int] = KeyBindings.came_with()
 
 # True while there is a choice that has not been written.
@@ -141,10 +142,12 @@ func choose_palette(which: RunePalette.Choice) -> void:
 	write()
 
 
-## Has the key at `keycode` do `action`, and keeps the choice. If the key
-## did something else, that has the key `action` had.
-func choose_key(action: StringName, keycode: int) -> void:
-	var chosen := KeyBindings.with_key(keys, action, keycode)
+## Has `binding`, a key or for a spell a button of the mouse, do `action`,
+## and keeps the choice. If it did something else of the same kind, that
+## has the key `action` had. One that cannot be had changes nothing:
+## KeyBindings.refusal() says why.
+func choose_key(action: StringName, binding: int) -> void:
+	var chosen := KeyBindings.with_key(keys, action, binding)
 	if chosen == keys:
 		return
 	keys = chosen

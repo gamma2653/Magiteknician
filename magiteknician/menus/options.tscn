@@ -198,13 +198,37 @@ theme_override_constants/margin_bottom = 16
 layout_mode = 2
 theme_override_constants/separation = 8
 
-[node name="Title" type="Label" parent="KeyCard/Margin/Rows"]
+[node name="Pages" type="HBoxContainer" parent="KeyCard/Margin/Rows"]
 layout_mode = 2
-theme_override_font_sizes/font_size = 20
-text = "Keys"
+theme_override_constants/separation = 8
+
+[node name="RunePage" type="Button" parent="KeyCard/Margin/Rows/Pages"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+focus_mode = 0
+toggle_mode = true
+button_pressed = true
+text = "Rune keys"
+
+[node name="SpellPage" type="Button" parent="KeyCard/Margin/Rows/Pages"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+focus_mode = 0
+toggle_mode = true
+text = "Spell keys"
 
 [node name="Keys" type="GridContainer" parent="KeyCard/Margin/Rows"]
 unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/h_separation = 12
+theme_override_constants/v_separation = 4
+columns = 2
+
+[node name="SpellKeys" type="GridContainer" parent="KeyCard/Margin/Rows"]
+unique_name_in_owner = true
+visible = false
 layout_mode = 2
 theme_override_constants/h_separation = 12
 theme_override_constants/v_separation = 4

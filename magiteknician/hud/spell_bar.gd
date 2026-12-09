@@ -1,6 +1,9 @@
 class_name SpellBar
 extends HBoxContainer
-## A row of spell slots. Click one, or press its number, to choose a spell.
+## A row of spell slots. Click one, or press its key, to choose a spell.
+##
+## A slot's key is the one chosen for it in the options, the number keys
+## unless another was, or a button of the mouse. The slot says which.
 ##
 ## A book of more spells than there are number keys is shown a page at a
 ## time. The last slot of a page turns to the next.
@@ -140,7 +143,7 @@ func _lay_out() -> void:
 		slot.toggle_mode = true
 		slot.button_group = _group
 		var detail := SpellInfo.cost_text(spell) if show_costs else spell.formula()
-		slot.text = "%d  %s\n%s" % [i + 1, spell.display_name, detail]
+		slot.text = "%s  %s\n%s" % [KeyBindings.hint_of(SLOT_ACTION_PATTERN % [i + 1]), spell.display_name, detail]
 		slot.tooltip_text = "%s\n%s" % [spell.description, SpellInfo.effect_text(spell)]
 		slot.pressed.connect(choose.bind(first + i))
 		if spell == chosen:
@@ -149,7 +152,7 @@ func _lay_out() -> void:
 		_slots.append(slot)
 	if page_count() > 1:
 		_turn = _new_slot()
-		_turn.text = "%d  %s\n%d of %d" % [Spellbook.MAX_SLOTS, TURN_TEXT, page + 1, page_count()]
+		_turn.text = "%s  %s\n%d of %d" % [KeyBindings.hint_of(SLOT_ACTION_PATTERN % [Spellbook.MAX_SLOTS]), TURN_TEXT, page + 1, page_count()]
 		_turn.pressed.connect(turn_page)
 		add_child(_turn)
 	if _chi < INF:

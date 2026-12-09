@@ -2,7 +2,8 @@ extends Node2D
 ## The options: which cursor to play with, which colours the runes are,
 ## how loud the game is and each kind of sound in it, how closely the keys
 ## are read, whether the game is on the whole screen, and which keys they
-## are.
+## are: those of the runes and of a cast on one page, and on another those
+## that choose a spell, which can be buttons of the mouse.
 ##
 ## A choice takes hold as it is made, and is kept. There is nothing to
 ## confirm. The cursor in the player's hand is the preview of the one,
@@ -22,11 +23,13 @@ const PAINTED_NOTE := "The runes as they were painted. Two are green and two are
 const DISTINCT_NOTE := "Seven colours that can be told apart by an eye that does not see red, or green, or blue."
 const PRESS_A_KEY := "Press a key"
 const KEYS_NOTE := "Press a key's button and then the key it is to be. A key that is in use changes places with it. Escape leaves it as it was."
-const KEY_REFUSED := "%s cannot be used. It chooses a spell, or does nothing by itself."
+const SPELL_KEYS_NOTE := "Press a spell's button, then a key or a button of the mouse. One in use changes places with it. Escape leaves it as it was."
 
 var going_back = false
 ## The action a key is being chosen for, or "" if none is.
 var choosing_for: StringName = &""
+## Whether the keys that choose a spell are shown, in place of the others.
+var showing_spells: bool = false
 
 @onready var ring: Button = %Ring
 @onready var brush: Button = %Brush
@@ -42,6 +45,9 @@ var choosing_for: StringName = &""
 @onready var timing_note: Label = %TimingNote
 @onready var full_screen: CheckButton = %FullScreen
 @onready var keys: GridContainer = %Keys
+@onready var spell_keys: GridContainer = %SpellKeys
+@onready var rune_page: Button = %RunePage
+@onready var spell_page: Button = %SpellPage
 @onready var keys_note: Label = %KeysNote
 @onready var reset_keys: Button = %ResetKeys
 
@@ -85,23 +91,32 @@ func _ready() -> void:
 	full_screen.toggled.connect(Settings.choose_full_screen)
 
 	for action in KeyBindings.REBINDABLE:
+		# The spells have a page of their own: the card has room for nine
+		# keys, and not for eighteen.
+		var grid := spell_keys if KeyBindings.is_spell(action) else keys
 		var label := Label.new()
 		label.text = KeyBindings.label_of(action)
 		label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		keys.add_child(label)
+		grid.add_child(label)
 		var button := Button.new()
 		button.custom_minimum_size = Vector2(150, 34)
 		button.focus_mode = Control.FOCUS_NONE
 		button.pressed.connect(choose_key_for.bind(action))
-		keys.add_child(button)
+		grid.add_child(button)
 		_key_buttons[action] = button
+	var pages := ButtonGroup.new()
+	rune_page.button_group = pages
+	spell_page.button_group = pages
+	rune_page.pressed.connect(show_page.bind(false))
+	spell_page.pressed.connect(show_page.bind(true))
 	reset_keys.pressed.connect(_on_reset_keys_pressed)
 
 	# Down the card on the left, a tone a row, and then down the keys on
-	# the right. The buttons of a row share its tone, and so do the keys.
+	# the right. The buttons of a row share its tone, and so do the keys,
+	# with the two that turn their pages.
 	MenuTones.give(self, [
 		[ring, brush], [painted, distinct], precise, full_screen,
-		_key_buttons.values(), reset_keys, $ButtonManager/Back,
+		[rune_page, spell_page] + _key_buttons.values(), reset_keys, $ButtonManager/Back,
 	])
 
 	Settings.changed.connect(_show_choices)
@@ -191,6 +206,10 @@ func _show_choices() -> void:
 	precise.set_pressed_no_signal(Settings.precise_timing)
 	timing_note.text = PRECISE_NOTE % [StrokePace.QUICK_PER_SECOND] if Settings.precise_timing else FRAME_NOTE
 	full_screen.set_pressed_no_signal(Settings.full_screen)
+	keys.visible = not showing_spells
+	spell_keys.visible = showing_spells
+	rune_page.set_pressed_no_signal(not showing_spells)
+	spell_page.set_pressed_no_signal(showing_spells)
 	for action in _key_buttons:
 		_key_buttons[action].text = PRESS_A_KEY if action == choosing_for else KeyBindings.name_of(Settings.keys[action])
 	reset_keys.disabled = KeyBindings.are_as_they_came(Settings.keys)
@@ -225,38 +244,74 @@ func _on_sound_volume_let_go(_changed: bool, kind: int) -> void:
 	sound_samples[kind].play()
 
 
-## Waits for a key, to have it do `action`.
-func choose_key_for(action: StringName) -> void:
-	choosing_for = action
-	keys_note.text = KEYS_NOTE
+## Shows the keys that choose a spell if `spells`, and otherwise those of
+## the runes and of a cast. A key that was waited for is no longer.
+func show_page(spells: bool) -> void:
+	showing_spells = spells
+	choosing_for = &""
+	keys_note.text = _note()
 	_show_choices()
 
 
-## Takes `keycode` as the key that was pressed while one was waited for.
-func take_key(keycode: int) -> void:
+# What is said under the keys of the page that is shown.
+func _note() -> String:
+	return SPELL_KEYS_NOTE if showing_spells else KEYS_NOTE
+
+
+## Waits for a key, to have it do `action`, and shows its page.
+func choose_key_for(action: StringName) -> void:
+	choosing_for = action
+	showing_spells = KeyBindings.is_spell(action)
+	keys_note.text = _note()
+	_show_choices()
+
+
+## Takes `binding`, a key or a button of the mouse as KeyBindings writes
+## them, as what was pressed while a key was waited for. One that cannot be
+## had is refused, and the note says why.
+func take_key(binding: int) -> void:
 	if choosing_for.is_empty():
 		return
 	var action := choosing_for
 	choosing_for = &""
-	if keycode == KeyBindings.CANCEL:
-		pass
-	elif not KeyBindings.can_be_chosen(keycode):
-		keys_note.text = KEY_REFUSED % [KeyBindings.name_of(keycode)]
-	else:
-		Settings.choose_key(action, keycode)
+	if binding != KeyBindings.CANCEL:
+		var refused := KeyBindings.refusal(action, binding, Settings.keys)
+		if refused.is_empty():
+			Settings.choose_key(action, binding)
+		else:
+			keys_note.text = refused
+	_show_choices()
+
+
+# Stops waiting for a key, and leaves it as it was.
+func _stop_choosing() -> void:
+	choosing_for = &""
+	keys_note.text = _note()
 	_show_choices()
 
 
 func _input(event: InputEvent) -> void:
-	if choosing_for.is_empty() or event is not InputEventKey or not event.pressed or event.is_echo():
+	if choosing_for.is_empty() or not event.is_pressed() or event.is_echo():
 		return
-	take_key(int((event as InputEventKey).physical_keycode))
+	if event is InputEventKey:
+		take_key(int((event as InputEventKey).physical_keycode))
+	elif event is InputEventMouseButton:
+		var button := int((event as InputEventMouseButton).button_index)
+		if button == MOUSE_BUTTON_LEFT:
+			# The left button is how everything else is done. A click leaves
+			# the key as it was and goes on to what it was on, so that another
+			# key's button, or Back, answers to it.
+			_stop_choosing()
+			return
+		take_key(KeyBindings.mouse(button))
+	else:
+		return
 	get_viewport().set_input_as_handled()
 
 
 func _on_reset_keys_pressed() -> void:
 	choosing_for = &""
-	keys_note.text = KEYS_NOTE
+	keys_note.text = _note()
 	Settings.reset_keys()
 	_show_choices()
 
