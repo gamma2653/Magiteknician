@@ -501,12 +501,18 @@ func test_rules_that_are_not_written_properly_are_refused() -> void:
 	var copy := _copy()
 	copy.watch(mirror)
 	var long_print := "a".repeat(DuelProtocol.MAX_FINGERPRINT_LENGTH + 1)
+	var too_many := {}
+	for i in DuelProtocol.MAX_RULES + 1:
+		too_many["spell_%d" % [i]] = "abc"
 	for spoiled in [
 		{"type": "rules"},
 		{"type": "rules", "spells": "all of them"},
 		{"type": "rules", "spells": {"spark": 5}},
 		{"type": "rules", "spells": {"spark": ""}},
 		{"type": "rules", "spells": {"spark": long_print}},
+		{"type": "rules", "spells": {"": "abc"}},
+		{"type": "rules", "spells": {5: "abc"}},
+		{"type": "rules", "spells": too_many},
 	]:
 		assert_gt(DuelProtocol.problems(spoiled).size(), 0, str(spoiled))
 		assert_false(mirror.receive(spoiled), str(spoiled))
