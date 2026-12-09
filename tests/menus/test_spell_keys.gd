@@ -327,6 +327,18 @@ func test_a_clash_is_refused_and_said_to_be_in_the_options() -> void:
 	assert_true("Give up a cast" in options.keys_note.text, options.keys_note.text)
 
 
+func test_the_key_card_is_on_the_screen_on_either_page() -> void:
+	var options := _open()
+	options.spell_page.pressed.emit()
+	options.key_button_of(FIRST).pressed.emit()
+	# Refused, so that the note says why, at more length than it usually does.
+	await _press(KEY_SPACE)
+	assert_true(options.keys_note.text.begins_with("Space cannot be used"), options.keys_note.text)
+	await get_tree().process_frame
+	await get_tree().process_frame
+	assert_lt(options.get_node("KeyCard").get_global_rect().end.y, 584.0, "the spell page is clear of the button under it")
+
+
 func test_a_rune_is_not_put_on_the_mouse_in_the_options() -> void:
 	var options := _open()
 	options.key_button_of(FLOW).pressed.emit()
@@ -361,6 +373,23 @@ func test_the_spell_bar_shows_and_answers_to_the_keys_that_were_chosen() -> void
 	click.pressed = true
 	bar._unhandled_input(click)
 	assert_eq(chosen, [&"spark", &"ward"])
+
+
+func test_a_button_of_the_mouse_over_a_slot_still_chooses_a_spell() -> void:
+	Settings.choose_key(SECOND, _middle())
+	var bar := _bar_of([&"spark", &"ward"])
+	var chosen := []
+	bar.spell_chosen.connect(func (spell): chosen.append(spell.id))
+	# A slot is a button, and keeps the clicks over it from the rest of the
+	# game. It hands on those that choose a spell.
+	var click := InputEventMouseButton.new()
+	click.button_index = MOUSE_BUTTON_MIDDLE
+	click.pressed = true
+	(bar.get_child(0) as Button).gui_input.emit(click)
+	assert_eq(chosen, [&"ward"], "the slot under the cursor does not keep it")
+	click.button_index = MOUSE_BUTTON_WHEEL_UP
+	(bar.get_child(0) as Button).gui_input.emit(click)
+	assert_eq(chosen, [&"ward"], "and a button that chooses nothing chooses nothing")
 
 
 func test_the_slot_that_turns_the_page_shows_its_key() -> void:

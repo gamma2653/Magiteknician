@@ -167,10 +167,24 @@ func _new_slot() -> Button:
 	slot.focus_mode = Control.FOCUS_NONE
 	# Nine slots have to fit across the screen whatever they say.
 	slot.clip_text = true
+	# A slot keeps the clicks over it for itself, and a spell put on a
+	# button of the mouse is to be chosen over the bar as well.
+	slot.gui_input.connect(_on_slot_input)
 	return slot
 
 
+func _on_slot_input(event: InputEvent) -> void:
+	if event is InputEventMouseButton:
+		_answer(event)
+
+
 func _unhandled_input(event: InputEvent) -> void:
+	_answer(event)
+
+
+# Chooses the spell, or turns the page, that `event` is the key or button
+# of, and says it was handled.
+func _answer(event: InputEvent) -> void:
 	if event.is_echo():
 		return
 	for i in _slots.size():

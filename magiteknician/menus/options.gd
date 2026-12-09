@@ -24,6 +24,9 @@ const DISTINCT_NOTE := "Seven colours that can be told apart by an eye that does
 const PRESS_A_KEY := "Press a key"
 const KEYS_NOTE := "Press a key's button and then the key it is to be. A key that is in use changes places with it. Escape leaves it as it was."
 const SPELL_KEYS_NOTE := "Press a spell's button, then a key or a button of the mouse. One in use changes places with it. Escape leaves it as it was."
+## The button of a key in the list. Nine rows of them, the row of pages,
+## the note and the button under it all have to fit on the card.
+const KEY_BUTTON_SIZE := Vector2(150, 30)
 
 var going_back = false
 ## The action a key is being chosen for, or "" if none is.
@@ -99,7 +102,7 @@ func _ready() -> void:
 		label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		grid.add_child(label)
 		var button := Button.new()
-		button.custom_minimum_size = Vector2(150, 34)
+		button.custom_minimum_size = KEY_BUTTON_SIZE
 		button.focus_mode = Control.FOCUS_NONE
 		button.pressed.connect(choose_key_for.bind(action))
 		grid.add_child(button)
