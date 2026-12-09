@@ -231,6 +231,31 @@ func test_a_choice_is_not_lost_to_the_order_it_is_written_in() -> void:
 	assert_eq(fit[FIRST], KEY_Z)
 
 
+func test_a_rune_and_a_spell_that_took_each_others_keys_keep_them() -> void:
+	# As the options allow: the first spell goes to Z, Flow to the 1 it let
+	# go, and the spell to the W that Flow let go.
+	Settings.choose_key(FIRST, KEY_Z)
+	Settings.choose_key(FLOW, KEY_1)
+	Settings.choose_key(FIRST, KEY_W)
+	assert_eq(Settings.keys[FLOW], KEY_1)
+	assert_eq(Settings.keys[FIRST], KEY_W)
+	Settings.reset()
+	Settings.read()
+	assert_eq(Settings.keys[FLOW], KEY_1, "neither is refused for the key the other had")
+	assert_eq(Settings.keys[FIRST], KEY_W)
+	assert_eq(KeyBindings.key_of(FLOW), KEY_1)
+	assert_eq(KeyBindings.key_of(FIRST), KEY_W)
+
+
+func test_keys_that_are_fit_already_are_kept_as_they_are() -> void:
+	var keys := KeyBindings.came_with()
+	keys[FLOW] = KEY_2
+	keys[SECOND] = KEY_Q
+	keys[&"Rune-Decay"] = KEY_W
+	keys[THIRD] = _middle()
+	assert_eq(KeyBindings.tidy(keys), keys)
+
+
 func test_spell_keys_that_make_no_sense_are_made_fit() -> void:
 	var fit := KeyBindings.tidy({
 		"Spell-1": KeyBindings.mouse(MOUSE_BUTTON_LEFT),

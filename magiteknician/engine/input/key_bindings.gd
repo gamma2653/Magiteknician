@@ -147,21 +147,77 @@ static func apply(keys: Dictionary) -> void:
 
 
 ## `keys` made fit to use: every action has a key, no key that cannot be
-## chosen is chosen, and no two actions have the same key.
+## chosen is chosen, and no two actions have the same key. Keys that are
+## fit to use already are kept as they are, in whatever order they were
+## chosen.
 static func tidy(keys: Dictionary) -> Dictionary[StringName, int]:
-	var fit := came_with()
-	# The choices are taken in order, and one can be refused for a key that
-	# a later one moves off: a rune given 1 after the first spell was given
-	# Z. So they are gone through again until nothing more changes.
-	for _pass in REBINDABLE.size():
-		var before := fit.duplicate()
-		for action in REBINDABLE:
-			var chosen: Variant = keys.get(action, keys.get(String(action)))
-			if chosen is int or chosen is float:
-				fit = with_key(fit, action, int(chosen))
-		if fit == before:
-			break
+	var came := came_with()
+	# What each action was given, where it can have it. Two given the one
+	# key: the first has it.
+	var chosen: Dictionary[StringName, int] = {}
+	var given := {}
+	for action in REBINDABLE:
+		var written: Variant = keys.get(action, keys.get(String(action)))
+		if not (written is int or written is float):
+			continue
+		var binding := int(written)
+		if can_be_chosen(binding, action) and not given.has(binding):
+			chosen[action] = binding
+			given[binding] = true
+	# A choice is refused for a key that an action of the other kind came
+	# with and keeps, having been given nothing it can have. A refusal can
+	# leave one more action keeping its key, so they are gone over until
+	# nothing more is. The choices left are taken all at once and not one by
+	# one, so a rune and a spell that took each other's keys keep them: Flow
+	# on 1 and the first spell on W.
+	var refused := true
+	while refused:
+		refused = false
+		for action: StringName in chosen.keys():
+			for other in REBINDABLE:
+				if is_spell(other) != is_spell(action) and not chosen.has(other) and int(came.get(other, 0)) == chosen[action]:
+					chosen.erase(action)
+					refused = true
+					break
+	var used := {}
+	for action in chosen:
+		used[chosen[action]] = true
+	# The rest have the key they came with if it is free, and otherwise one
+	# that an action of the same kind came with and went off from, as when
+	# two change places.
+	var fit: Dictionary[StringName, int] = {}
+	var displaced: Array[StringName] = []
+	for action in REBINDABLE:
+		var own := int(came.get(action, 0))
+		if chosen.has(action):
+			fit[action] = chosen[action]
+		elif not used.has(own):
+			fit[action] = own
+			used[own] = true
+		else:
+			# Its place in the order is kept, and its key found below.
+			fit[action] = 0
+			displaced.append(action)
+	for action in displaced:
+		fit[action] = _free_key(action, came, used)
+		used[fit[action]] = true
 	return fit
+
+
+# A key that an action came with and that is not in `used`: one that an
+# action of the same kind as `action` came with if there is one, and
+# otherwise any.
+static func _free_key(action: StringName, came: Dictionary, used: Dictionary) -> int:
+	var any := 0
+	for other in REBINDABLE:
+		var key := int(came.get(other, 0))
+		if key == 0 or used.has(key):
+			continue
+		if is_spell(other) == is_spell(action):
+			return key
+		if any == 0:
+			any = key
+	return any
 
 
 ## `keys` with `binding` doing `action`. If the key did something else of
