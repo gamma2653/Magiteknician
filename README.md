@@ -36,7 +36,7 @@ When a cast is over its beat goes on: the ring on the first rune of the next spe
 
 A rune is known by its letter and by its colour. As they were painted, two of the runes are green and two are blue, and to an eye that does not see red the green of ρ and the yellow of σ are all but one colour. **Colours** in the options has seven that can be told apart by any eye.
 
-While there is a rune to strike, the cursor is a ring that aims with its centre. It draws in when you strike, and trails ink in the colour of the rune that is next. The brush the game began with can be had back in the options, which is also where the game is made louder or quieter, and put on the whole screen.
+While there is a rune to strike, the cursor is a ring that aims with its centre. It draws in when you strike, and trails ink in the colour of the rune that is next. The brush the game began with can be had back in the options, which is also where the game is made louder or quieter, as a whole or the runes, the spells and the menus each by themselves, and put on the whole screen.
 
 ### Modes
 
@@ -435,7 +435,6 @@ The instructors are as their character notes have them: Derek is hard to pin dow
 - The card on which the spells to bring are chosen is silent, and so are the buttons in the arenas: the practice range's, the replay's and the duel's. Every menu has the main menu's tones. An entry of a list sounds as the button it is the choice for: a duel of the campaign as Duel, a recording as Watch, a host nearby as Join.
 - The sounds of a spell landing were worked out and measured, and have not been listened to by whoever made them.
 - A spell is shown landing in a duel, and not in the practice range, where there is nobody for it to land on.
-- The volume is of everything at once.
 - The keys that choose a spell cannot be changed, and nothing can be put on a mouse button.
 - Hosts are found on the network the player is on, and no further. There is no list of hosts on the internet, and nothing to get a duel through a router that has not been told to let it.
 - The guest of a versus duel has no recording of it. The host has the whole duel and the guest only what it was told.

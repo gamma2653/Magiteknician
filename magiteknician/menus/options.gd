@@ -1,7 +1,8 @@
 extends Node2D
 ## The options: which cursor to play with, which colours the runes are,
-## how loud the game is, how closely the keys are read, whether the game
-## is on the whole screen, and which keys they are.
+## how loud the game is and each kind of sound in it, how closely the keys
+## are read, whether the game is on the whole screen, and which keys they
+## are.
 ##
 ## A choice takes hold as it is made, and is kept. There is nothing to
 ## confirm. The cursor in the player's hand is the preview of the one,
@@ -36,6 +37,7 @@ var choosing_for: StringName = &""
 @onready var volume: HSlider = %Volume
 @onready var volume_text: Label = %VolumeText
 @onready var sample: AudioStreamPlayer = %Sample
+@onready var sounds_row: HBoxContainer = %SoundsRow
 @onready var precise: CheckButton = %Precise
 @onready var timing_note: Label = %TimingNote
 @onready var full_screen: CheckButton = %FullScreen
@@ -43,7 +45,15 @@ var choosing_for: StringName = &""
 @onready var keys_note: Label = %KeysNote
 @onready var reset_keys: Button = %ResetKeys
 
+## The slider of each kind of sound, the text beside it, and what is
+## sounded to say how loud it now is, by the kind (one of Settings.Sound).
+var sound_sliders: Dictionary[int, HSlider] = {}
+var sound_texts: Dictionary[int, Label] = {}
+var sound_samples: Dictionary[int, AudioStreamPlayer] = {}
+
 var _is_dragging: bool = false
+# The kinds of sound whose sliders are being dragged.
+var _dragging_sounds: Dictionary[int, bool] = {}
 var _key_buttons: Dictionary[StringName, Button] = {}
 
 
@@ -69,6 +79,8 @@ func _ready() -> void:
 	volume.value_changed.connect(_on_volume_changed)
 	volume.drag_started.connect(func (): _is_dragging = true)
 	volume.drag_ended.connect(_on_volume_let_go)
+	for kind in Settings.Sound.values():
+		_add_sound_slider(kind)
 	precise.toggled.connect(Settings.choose_precise_timing)
 	full_screen.toggled.connect(Settings.choose_full_screen)
 
@@ -107,6 +119,56 @@ func _picture_of_the_ring(size: Vector2i) -> ImageTexture:
 	return ImageTexture.create_from_image(image)
 
 
+## A slider, and the text beside it, for the kind of sound `kind`, and a
+## player that sounds that kind through its bus.
+func _add_sound_slider(kind: int) -> void:
+	var label := Label.new()
+	label.text = Settings.SOUND_NAMES[kind].capitalize()
+	label.add_theme_font_size_override("font_size", 14)
+	sounds_row.add_child(label)
+
+	var slider := HSlider.new()
+	slider.max_value = volume.max_value
+	slider.step = volume.step
+	slider.custom_minimum_size = Vector2(0, 24)
+	slider.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	slider.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	slider.value = slider.max_value
+	slider.value_changed.connect(_on_sound_volume_changed.bind(kind))
+	slider.drag_started.connect(func (): _dragging_sounds[kind] = true)
+	slider.drag_ended.connect(_on_sound_volume_let_go.bind(kind))
+	sounds_row.add_child(slider)
+	sound_sliders[kind] = slider
+
+	var text := Label.new()
+	text.custom_minimum_size = Vector2(44, 0)
+	text.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	text.add_theme_font_size_override("font_size", 14)
+	sounds_row.add_child(text)
+	sound_texts[kind] = text
+
+	var player := AudioStreamPlayer.new()
+	player.stream = _sample_of(kind)
+	player.bus = Settings.SOUND_BUSES[kind]
+	add_child(player)
+	sound_samples[kind] = player
+
+
+## What is sounded to say how loud `kind` now is: a rune's chime, a blow
+## landing, or the highest of the menus' tones.
+func _sample_of(kind: int) -> AudioStream:
+	if kind == Settings.Sound.SPELLS:
+		return SpellSounds.stream(SpellSounds.BLOW)
+	if kind == Settings.Sound.MENUS:
+		return Loader.RESOURCES["sound"]["common_menu_map"]["opt1"]
+	return SAMPLE
+
+
+## How loud `how_loud`, from 0 to 1, is said beside a slider.
+static func _loudness_text(how_loud: float) -> String:
+	return "Off" if how_loud <= 0.0 else "%d%%" % [roundi(how_loud * 100.0)]
+
+
 func key_button_of(action: StringName) -> Button:
 	return _key_buttons.get(action)
 
@@ -121,7 +183,11 @@ func _show_choices() -> void:
 	painted.set_pressed_no_signal(not is_distinct)
 	palette_note.text = DISTINCT_NOTE if is_distinct else PAINTED_NOTE
 	volume.set_value_no_signal(Settings.volume * volume.max_value)
-	volume_text.text = "Off" if Settings.volume <= 0.0 else "%d%%" % [roundi(Settings.volume * 100.0)]
+	volume_text.text = _loudness_text(Settings.volume)
+	for kind in sound_sliders:
+		var how_loud: float = Settings.sound_volumes.get(kind, Settings.DEFAULT_VOLUME)
+		sound_sliders[kind].set_value_no_signal(how_loud * sound_sliders[kind].max_value)
+		sound_texts[kind].text = _loudness_text(how_loud)
 	precise.set_pressed_no_signal(Settings.precise_timing)
 	timing_note.text = PRECISE_NOTE % [StrokePace.QUICK_PER_SECOND] if Settings.precise_timing else FRAME_NOTE
 	full_screen.set_pressed_no_signal(Settings.full_screen)
@@ -142,6 +208,21 @@ func _on_volume_let_go(_changed: bool) -> void:
 	_is_dragging = false
 	Settings.keep()
 	sample.play()
+
+
+func _on_sound_volume_changed(value: float, kind: int) -> void:
+	# As with the volume of everything, what a dragged slider comes to rest
+	# on is what is kept, and heard.
+	var dragging: bool = _dragging_sounds.get(kind, false)
+	Settings.choose_sound_volume(kind, value / sound_sliders[kind].max_value, not dragging)
+	if not dragging:
+		sound_samples[kind].play()
+
+
+func _on_sound_volume_let_go(_changed: bool, kind: int) -> void:
+	_dragging_sounds[kind] = false
+	Settings.keep()
+	sound_samples[kind].play()
 
 
 ## Waits for a key, to have it do `action`.

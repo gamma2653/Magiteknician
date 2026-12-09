@@ -25,6 +25,8 @@ const ENTER_SUFFIX := "_sel"
 
 # Called when the node enters the scene tree for the first time.
 func _ready() -> void:
+	# As loud as the player has the menus.
+	$PrimaryPlayer.bus = Settings.SOUND_BUSES[Settings.Sound.MENUS]
 	if audio_stream:
 		# Set default
 		$PrimaryPlayer.stream = audio_stream

@@ -153,6 +153,8 @@ func _ready():
 		# In the colours the player has chosen. In the editor it is as
 		# it was painted, and the options are not there to be asked.
 		primary_texture.texture = RunePalette.texture_of(rune_type, Settings.palette)
+		# Its chime is as loud as the player has the runes.
+		audio_player.bus = Settings.SOUND_BUSES[Settings.Sound.RUNES]
 	if is_bound():
 		_apply_look()
 
