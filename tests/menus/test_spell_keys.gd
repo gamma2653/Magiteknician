@@ -105,7 +105,8 @@ func test_spell_keys_change_places_with_each_other() -> void:
 func test_a_spell_cannot_take_a_runes_key() -> void:
 	var why := KeyBindings.refusal(FIRST, KEY_W, Settings.keys)
 	assert_true(why.begins_with("W cannot be used"), why)
-	assert_true("╧ü  Flow" in why, "and it says what has it")
+	# The rune is named as everywhere else, by its letter and its name.
+	assert_true(KeyBindings.label_of(FLOW) in why, "and it says what has it: " + why)
 	Settings.choose_key(FIRST, KEY_W)
 	assert_eq(Settings.keys[FIRST], KEY_1)
 	assert_eq(Settings.keys[FLOW], KEY_W)
@@ -413,4 +414,7 @@ func test_the_spells_to_bring_show_the_keys_they_will_be_under() -> void:
 	picker.offer(Spellbook.of([&"ward", &"spark", &"mend"]).spells, [&"ward", &"spark"])
 	assert_true(picker.button_of(&"ward").text.begins_with("Z  Ward"), picker.button_of(&"ward").text)
 	assert_true(picker.button_of(&"spark").text.begins_with("2  Spark"))
-	assert_true(picker.button_of(&"mend").text.begins_with("ΓÇô  Mend"))
+	# One that is left behind is under no key, and says so with the mark
+	# the picker uses for it.
+	var left_behind := picker.button_of(&"mend").text
+	assert_true(left_behind.begins_with(LoadoutPicker.LEFT_BEHIND + "  Mend"), left_behind)
