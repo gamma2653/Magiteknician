@@ -103,7 +103,8 @@ const OUTLINE_COLOUR := Color(0.03, 0.03, 0.06, 0.85)
 ## Where a duelist stands, and what is kept up round them.
 class Stand:
 	var duelist: Duelist
-	var circle: SpellCircle
+	## Their spell circle, or whatever stands where one would.
+	var circle: Node2D
 	var centre: Vector2
 	## The radius of their spell circle, as it is on the screen.
 	var radius: float
@@ -168,8 +169,10 @@ func _ready() -> void:
 
 
 ## Says that `duelist` casts on `circle`, which is where what happens to
-## them is shown.
-func place(duelist: Duelist, circle: SpellCircle) -> void:
+## them is shown. Anything that stands where a spell circle would, drawn
+## as large as one and scaled as it is, can be placed: the practice
+## range's training sphere is.
+func place(duelist: Duelist, circle: Node2D) -> void:
 	var stand := Stand.new()
 	stand.duelist = duelist
 	stand.circle = circle

@@ -41,7 +41,7 @@ While there is a rune to strike, the cursor is a ring that aims with its centre.
 ### Modes
 
 - **New Game / Continue**: the campaign. Nine duels, from the academy's training sphere to the Arch-Magus. You start with three spells and learn the rest by winning.
-- **Practice**: cast any spell with nothing at stake, and see how each stroke was judged. There are more spells than number keys, so the last slot turns the page.
+- **Practice**: cast any spell with nothing at stake, see how each stroke was judged, and watch the spell land on a training sphere. There are more spells than number keys, so the last slot turns the page.
 - **Versus**: duel another player. One of you hosts, and the other joins: from the list of hosts nearby, or by address.
 - **Replays**: watch a duel again. Every duel you finish is recorded, and the last thirty are kept.
 
@@ -72,9 +72,19 @@ You know more spells than you can bring to a duel. **Six** can be brought, and w
 - In versus, **Spells** in the versus menu chooses from every spell there is. Each player is told what the other brings before the duel begins, and the host will not let a spell be cast that was not brought.
 - Two versions of the game with different spells can still duel. Each says which spells it has, and only the spells both have are brought.
 
+### The practice range
+
 ![The practice range after a cast of Lightning](docs/images/practice.png)
 
 The panel on the right shows the cast as a raster: the spell's train above, yours below, rescaled to the tempo you chose. A stroke directly under its tick was on the beat, and one to the right of it was late.
+
+Below the circle, to its left, stands a training sphere of the kind the academy's students spar with first, and a cast that is finished lands on it as it would on a foe in a duel. It crosses as a streak, bursts, and is written and heard as *What a spell looks like* says, and its grade is written beside your circle. So the range shows what a spell does as well as how it goes.
+
+Nothing is at stake all the same. The sphere is made whole before every cast, and takes the hardest blow there is as often as it is given one. You are taken to be half hurt when a cast lands, so that a mending always has something to mend. A ward goes up round your circle and runs down as it would in a duel, and a ward that Exchange gives the sphere takes the blows that follow until it is spent or lapses.
+
+The sphere casts nothing of its own. A Flinch or a Stillness crosses to it and finds nothing to break, and an Echo has nothing to echo.
+
+A cast that fizzles puffs grey where it was cast and goes no further, and a cast that is given up shows nothing at all. The next cast can be begun while the last is still landing, and both land. They are as loud as the options have the spells.
 
 ### Spells
 
@@ -337,8 +347,9 @@ magiteknician/
                   DuelHost, DuelGuest, DuelMirror; HostBeacon and
                   HostFinder, by which a host nearby is found
   hud/            The duel's HUD and its parts
-  levels/         The practice range, the duel arena, the versus arena,
-                  the replay arena
+  levels/         The practice range, and PracticeTarget, the training
+                  sphere in it; the duel arena, the versus arena, the
+                  replay arena
   menus/          The main, campaign, versus, replays and options menus
   spells/         One .tres for each spell
   opponents/      One .tres for each opponent
@@ -434,7 +445,6 @@ The instructors are as their character notes have them: Derek is hard to pin dow
 - The keys are read 500 times a second while there is a rune to strike, so a stroke is timed to within 2 ms. The engine does not say when a key was struck, so this is done by coming round more often, which works the machine harder. It can be turned off in the options.
 - The spell bar is silent, in the practice range as in a duel, where it is chosen from while the runes chime. Every other button has the main menu's tones: every menu, the card on which the spells to bring are chosen, the card over a duel, the buttons under a recording and the question asked before starting over. An entry of a list sounds as the button it is the choice for: a duel of the campaign as Duel, a recording as Watch, a host nearby as Join.
 - The sounds of a spell landing were worked out and measured, and have not been listened to by whoever made them.
-- A spell is shown landing in a duel, and not in the practice range, where there is nobody for it to land on.
 - The keys that choose a spell cannot be changed, and nothing can be put on a mouse button.
 - Hosts are found on the network the player is on, and no further. There is no list of hosts on the internet, and nothing to get a duel through a router that has not been told to let it.
 - The guest of a versus duel has no recording of it. The host has the whole duel and the guest only what it was told.
