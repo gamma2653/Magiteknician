@@ -264,11 +264,17 @@ func test_leaving_lets_the_landing_finish_and_lands_nothing_more() -> void:
 
 func test_the_range_can_go_while_a_spell_is_on_its_way() -> void:
 	_cast(&"fire_bolt")
+	var shown := _shown()
+	var voice := shown.voice
+	var sphere := _target()
+	assert_eq(shown.count_of(SpellMark.Kind.STREAK), 1, "a spell is on its way")
 	remove_child(practice)
 	practice.free()
 	for frame in 4:
 		await get_tree().process_frame
-	assert_false(is_instance_valid(practice))
+	assert_false(is_instance_valid(shown), "the show goes with the range")
+	assert_false(is_instance_valid(voice), "and so do its voices, so nothing is heard after")
+	assert_false(is_instance_valid(sphere), "and so does the sphere")
 
 
 # How loud it is
