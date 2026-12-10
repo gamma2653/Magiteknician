@@ -53,6 +53,8 @@ const SOUND_BUSES: Dictionary[Sound, StringName] = {
 const DEFAULT_PRECISE_TIMING := true
 ## The game comes in a window.
 const DEFAULT_FULL_SCREEN := false
+## No more of an address than this is kept.
+const LONGEST_ADDRESS := 300
 const CURSOR_NAMES: Dictionary[Cursor, String] = {
 	Cursor.DRAWN: "drawn",
 	Cursor.BRUSH: "brush",
@@ -76,6 +78,9 @@ var full_screen: bool = DEFAULT_FULL_SCREEN
 var versus_spells: Array[StringName] = Loadout.STANDARD.duplicate()
 ## The port a duel against another player is hosted on and joined at.
 var versus_port: int = NetLink.DEFAULT_PORT
+## Where the host of a duel against another player was last looked for, as
+## it was written. Empty until an address has been written.
+var versus_address: String = ""
 ## Which colours the runes are. See RunePalette.
 var palette: RunePalette.Choice = RunePalette.Choice.PAINTED
 ## Which key does what, as where the key is on the keyboard by action,
@@ -181,6 +186,22 @@ func choose_versus_port(port: int) -> void:
 ## to the machine.
 static func tidy_port(port: int) -> int:
 	return clampi(port, 1024, 65535)
+
+
+## Keeps `written` as where the host of a duel was last looked for.
+func choose_versus_address(written: String) -> void:
+	written = tidy_address(written)
+	if written == versus_address:
+		return
+	versus_address = written
+	changed.emit()
+	write()
+
+
+## `written` as an address is kept: without the space around it, and no
+## longer than LONGEST_ADDRESS.
+static func tidy_address(written: String) -> String:
+	return written.strip_edges().left(LONGEST_ADDRESS)
 
 
 ## Chooses whether the keys are read closely, and keeps the choice.
@@ -296,6 +317,7 @@ func to_dict() -> Dictionary:
 		"full_screen": full_screen,
 		"versus_spells": versus_spells.map(func (id): return String(id)),
 		"versus_port": versus_port,
+		"versus_address": versus_address,
 		"palette": RunePalette.NAMES[palette],
 		"keys": _keys_by_name(),
 	}
@@ -341,6 +363,8 @@ func take(data: Dictionary) -> void:
 	versus_spells = Loadout.tidy(brought if brought is Array else Loadout.STANDARD, Loadout.every_spell())
 	var port: Variant = data.get("versus_port")
 	versus_port = tidy_port(int(port)) if port is float or port is int else NetLink.DEFAULT_PORT
+	var written: Variant = data.get("versus_address")
+	versus_address = tidy_address(written) if written is String else ""
 	var colours: Variant = RunePalette.NAMES.find_key(str(data.get("palette", "")))
 	palette = RunePalette.Choice.PAINTED if colours == null else colours
 	var chosen: Variant = data.get("keys")
