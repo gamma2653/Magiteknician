@@ -87,6 +87,49 @@ func test_a_file_that_cannot_be_read_is_ignored() -> void:
 	assert_false(Settings.read())
 
 
+func test_a_file_that_cannot_be_read_is_put_aside_and_not_written_over() -> void:
+	allow_errors = true
+	var mended_badly := '{"version": 1, "cursor": "brush", "volume": 0.4,'
+	_write(mended_badly)
+	assert_false(Settings.read())
+	assert_false(FileAccess.file_exists(Settings.path))
+	var aside := Settings.path + KeptFile.UNREADABLE
+	assert_eq(FileAccess.get_file_as_string(aside), mended_badly)
+	Settings.choose_volume(0.5)
+	assert_almost_eq(_on_disk()["volume"], 0.5)
+	assert_eq(FileAccess.get_file_as_string(aside), mended_badly, "what was mended badly can still be mended")
+
+
+func test_options_written_whole_but_not_put_in_place_are_read() -> void:
+	var file := FileAccess.open(Settings.path + KeptFile.WRITING, FileAccess.WRITE)
+	file.store_string('{"version": 1, "cursor": "brush"}')
+	file.close()
+	assert_true(Settings.read())
+	assert_eq(Settings.cursor, Settings.Cursor.BRUSH)
+	assert_true(FileAccess.file_exists(Settings.path), "they are where they belong")
+	assert_false(FileAccess.file_exists(Settings.path + KeptFile.WRITING))
+
+
+func test_nothing_is_left_beside_the_options_once_they_are_written() -> void:
+	Settings.choose_cursor(Settings.Cursor.BRUSH)
+	Settings.choose_cursor(Settings.Cursor.DRAWN)
+	assert_eq(_on_disk()["cursor"], "drawn")
+	assert_false(FileAccess.file_exists(Settings.path + KeptFile.WRITING))
+
+
+func test_options_that_could_not_be_written_are_written_when_they_next_can_be() -> void:
+	allow_errors = true
+	var kept_at := Settings.path
+	Settings.path = "user://there_is_no_such_folder/test_settings.json"
+	Settings.choose_cursor(Settings.Cursor.BRUSH)
+	assert_false(FileAccess.file_exists(Settings.path))
+	Settings.path = kept_at
+	assert_false(FileAccess.file_exists(Settings.path))
+	Settings.keep()
+	assert_true(FileAccess.file_exists(Settings.path), "keeping, as leaving the options does, tries again")
+	assert_eq(_on_disk()["cursor"], "brush")
+
+
 func test_a_cursor_the_game_does_not_know_is_ignored() -> void:
 	_write('{"version": 1, "cursor": "quill"}')
 	assert_true(Settings.read())

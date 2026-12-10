@@ -326,6 +326,10 @@ func _on_fade_transition_timeout() -> void:
 
 
 func _on_back_pressed() -> void:
+	# Pressed again from the keyboard while the menu fades out, it would
+	# start the fade over. It is going already.
+	if going_back:
+		return
 	choosing_for = &""
 	Settings.keep()
 	$FadeTransition.start_transition()

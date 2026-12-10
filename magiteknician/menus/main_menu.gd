@@ -38,12 +38,25 @@ func _ready():
 	$FadeTransition.end_transition()
 
 func transition(state: MenuItem):
+	# The fade keeps the mouse off the buttons, but not the keyboard: a
+	# button that was clicked keeps the focus, and Space or Enter would press
+	# it, or another, again, start the fade over and go somewhere else. The
+	# first press stands.
+	if is_leaving():
+		return
 	btn_pressed = state
 	$MenuAudioPlayer.play_tone(MenuItemsToTone[state])
 	$FadeTransition.start_transition()
 
+
+## True once a button has been pressed that leaves the menu.
+func is_leaving() -> bool:
+	return btn_pressed != MenuItem.NONE
+
 ## Transition to new game
 func _on_new_game_pressed() -> void:
+	if is_leaving():
+		return
 	if Session.has_save():
 		# Starting over throws progress away, so make sure it is meant.
 		$StartOver.popup_centered()
@@ -88,12 +101,18 @@ func _on_quit_pressed() -> void:
 func _on_fade_transition_timeout() -> void:
 	match btn_pressed:
 		MenuItem.NEW_GAME:
-			print("New game...")
 			Session.new_game()
 			get_tree().change_scene_to_packed(Loader.LEVELS["menu"]["campaign"].call())
 		MenuItem.CONTINUE:
 			if Session.continue_game():
 				get_tree().change_scene_to_packed(Loader.LEVELS["menu"]["campaign"].call())
+			else:
+				# The save was there when the menu opened and is not now: it was
+				# taken away, or can no longer be read. Stay, with nothing to
+				# continue, and let the menu be used again.
+				$ButtonManager/Continue.disabled = true
+				btn_pressed = MenuItem.NONE
+				$FadeTransition.end_transition()
 		MenuItem.PRACTICE:
 			get_tree().change_scene_to_packed(Loader.LEVELS["practice"]["range"].call())
 		MenuItem.VERSUS:

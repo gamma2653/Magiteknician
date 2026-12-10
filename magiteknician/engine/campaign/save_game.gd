@@ -96,24 +96,27 @@ static func from_dict(data: Dictionary) -> SaveGame:
 	return save
 
 
-## Writes the save to `path`.
+## Writes the save to `path`, whole or not at all: if it cannot all be
+## written, the save that was there is left as it was. See KeptFile.
 func write(path: String) -> Error:
-	var file := FileAccess.open(path, FileAccess.WRITE)
-	if file == null:
-		return FileAccess.get_open_error()
-	file.store_string(JSON.stringify(to_dict(), "\t"))
-	file.close()
-	return OK
+	return KeptFile.write(path, JSON.stringify(to_dict(), "\t"))
 
 
 ## Reads the save at `path`. Returns null if there is none, or if what is
-## there cannot be read.
+## there cannot be read. One that cannot be read is put aside, so that a
+## new game, which asks before starting over only when there is a save to
+## continue, does not write over it.
 static func read(path: String) -> SaveGame:
+	KeptFile.recover(path)
 	if not FileAccess.file_exists(path):
 		return null
 	var text := FileAccess.get_file_as_string(path)
 	var json := JSON.new()
 	if json.parse(text) != OK or json.data is not Dictionary:
-		push_warning("The save at %s could not be read and will be ignored." % [path])
+		var aside := KeptFile.set_aside(path)
+		if aside.is_empty():
+			push_warning("The save at %s could not be read and will be ignored." % [path])
+		else:
+			push_warning("The save at %s could not be read and will be ignored. It has been put aside as %s." % [path, aside])
 		return null
 	return from_dict(json.data)

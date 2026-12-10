@@ -20,7 +20,7 @@ Built with Godot 4.7 and GDScript.
 | ╧ü Flow | `W` |
 | ╧å Equivalence | `E` |
 | ╧â Variability | `X` |
-| **Choose a spell** | `1` to `6`, or click its slot |
+| **Choose a spell** | `1` to `9`, or click its slot. A duel's six spells are on `1` to `6`; in the practice range `9` turns the page |
 | **Hear the spell** | `Space` |
 | **Give up a cast** | `Esc` or the right mouse button |
 
@@ -39,6 +39,8 @@ When a cast is over its beat goes on: the ring on the first rune of the next spe
 A rune is known by its letter and by its colour. As they were painted, two of the runes are green and two are blue, and to an eye that does not see red the green of ╧ü and the yellow of ╧â are all but one colour. **Colours** in the options has seven that can be told apart by any eye.
 
 While there is a rune to strike, the cursor is a ring that aims with its centre. It draws in when you strike, and trails ink in the colour of the rune that is next. The brush the game began with can be had back in the options, which is also where the game is made louder or quieter, as a whole or the runes, the spells and the menus each by themselves, and put on the whole screen.
+
+The options and the campaign's progress are kept in the game's user folder, as `settings.json` and `save.json`. Each is JSON, and can be mended in a text editor. Each is written whole or not at all, so a game that stops while it writes one leaves the last one as it was, or, where the last one had already been removed to make way, the new one beside it as `settings.json.writing` or `save.json.writing`, which is taken up the next time it is read. One that cannot be read is put aside beside it, as `settings.json.unreadable` or `save.json.unreadable`, rather than written over, and the game goes on as if there were none.
 
 ### Modes
 
@@ -362,6 +364,8 @@ magiteknician/
   campaigns/      One .tres for each campaign
   session.gd      What one scene tells the next, and the player's progress
   settings.gd     What the player has chosen in the options
+  kept_file.gd    KeptFile, by which the options and the save are written
+                  whole or not at all
   self_check.gd   Lets a build be asked whether it is whole
 tests/
 scripts/release/  Copies the version into project.godot; tags a release;
