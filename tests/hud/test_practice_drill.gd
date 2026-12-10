@@ -2,7 +2,7 @@ extends TestCase
 ## The practice range's drill: one spell cast over and over, kept score of.
 
 const RANGE := preload("res://magiteknician/levels/practice_range.tscn")
-const Range := preload("res://magiteknician/levels/practice_range.gd")
+const RangeScript := preload("res://magiteknician/levels/practice_range.gd")
 const BEAT := 250_000
 const START := 2_000_000
 ## Far enough apart that no cast follows the one before it in cadence.
@@ -222,7 +222,7 @@ func test_a_drill_of_casts_all_given_up_says_so() -> void:
 func test_the_range_opens_with_no_drill() -> void:
 	_open()
 	assert_null(practice.drill)
-	assert_eq(practice.drill_button.text, Range.DRILL_TEXT)
+	assert_eq(practice.drill_button.text, RangeScript.DRILL_TEXT)
 	assert_false(practice.drill_button.disabled)
 	assert_eq(practice.drill_status.text, "")
 	assert_false(practice.drill_summary.visible)
@@ -240,7 +240,7 @@ func test_drill_begins_a_drill_of_the_spell_on_the_circle() -> void:
 		return
 	assert_eq(drill.spell, fire_bolt)
 	assert_eq(drill.rounds, PracticeDrill.ROUNDS)
-	assert_eq(practice.drill_button.text, Range.STOP_TEXT)
+	assert_eq(practice.drill_button.text, RangeScript.STOP_TEXT)
 	assert_eq(practice.drill_status.text, drill.status_text())
 	assert_true(practice.drill_status.text.begins_with("Drill: Fire Bolt, cast 1 of 10"))
 	assert_true(practice.circle.is_demonstrating(), "and its rhythm is played once")
@@ -299,9 +299,9 @@ func test_a_drill_ends_after_its_last_cast_with_a_summary() -> void:
 	assert_true("done" in practice.drill_title.text)
 	assert_eq(practice.drill_body.text, ended.summary_text())
 	assert_false(practice.circle.accepts_input, "no casting under the summary")
-	assert_eq(practice.drill_button.text, Range.DRILL_TEXT)
+	assert_eq(practice.drill_button.text, RangeScript.DRILL_TEXT)
 	assert_eq(practice.drill_status.text, "")
-	assert_eq(practice.drill_again.text, Range.AGAIN_TEXT % ["Fire Bolt"])
+	assert_eq(practice.drill_again.text, RangeScript.AGAIN_TEXT % ["Fire Bolt"])
 
 	practice.drill_close.pressed.emit()
 	assert_false(practice.drill_summary.visible)
@@ -335,7 +335,7 @@ func test_stopping_a_drill_shows_what_it_came_to() -> void:
 	assert_eq(practice.last_drill.casts_done(), 1)
 	assert_true(practice.drill_summary.visible)
 	assert_eq(practice.drill_title.text, "Drill of Fire Bolt: stopped after 1 of 10")
-	assert_eq(practice.drill_button.text, Range.DRILL_TEXT)
+	assert_eq(practice.drill_button.text, RangeScript.DRILL_TEXT)
 
 
 func test_stopping_before_any_cast_shows_nothing() -> void:
@@ -377,7 +377,7 @@ func test_choosing_another_spell_ends_the_drill() -> void:
 	assert_eq(ended.casts_done(), 1)
 	assert_true(practice.drill_summary.visible)
 	assert_eq(practice.circle.spell, lightning)
-	assert_eq(practice.drill_again.text, Range.AGAIN_TEXT % [lightning.display_name], "drilling again is of the spell now chosen")
+	assert_eq(practice.drill_again.text, RangeScript.AGAIN_TEXT % [lightning.display_name], "drilling again is of the spell now chosen")
 
 
 func test_choosing_a_spell_closes_the_summary() -> void:
