@@ -109,7 +109,7 @@ text = "Host's address"
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
-placeholder_text = "Address, or address:port"
+placeholder_text = "Address or name, and :port if another"
 max_length = 300
 
 [node name="Join" type="Button" parent="Card/Margin/Rows/JoinRow"]

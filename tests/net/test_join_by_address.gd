@@ -193,6 +193,19 @@ func test_a_host_is_told_what_to_forward() -> void:
 	assert_true("UDP port 24700" in hosting.status.text, "and again when they have gone")
 
 
+func test_a_host_nearby_is_written_so_it_can_be_joined_again() -> void:
+	var menu := _menu(guest_link, "Gil")
+	menu.finder.hear(JSON.stringify(HostBeacon.announcement("Hana", 24700)), "127.0.0.1")
+	(menu.nearby.get_child(0) as Button).pressed.emit()
+	_settle()
+	assert_eq(guest_link.failure, NetLink.Failure.NO_ANSWER, "nobody is there yet")
+	assert_eq(menu.address.text, "127.0.0.1:24700")
+	host_link.host(24700)
+	menu.address.text_submitted.emit(menu.address.text)
+	_settle()
+	assert_eq(guest_link.other, host_link, "and Enter finds it at its own port")
+
+
 func test_enter_in_the_address_joins() -> void:
 	host_link.host(24700)
 	var menu := _menu(guest_link, "Gil")

@@ -179,8 +179,12 @@ func _list_hosts() -> void:
 
 
 func _on_nearby_pressed(host: Dictionary) -> void:
-	address.text = host["address"]
-	join(host["address"], host["port"])
+	var at_port := int(host["port"])
+	# Written so that Join, or Enter in the address, finds the same host
+	# again: with its port, if it is not on the one beside Host.
+	var shown: String = host["address"] if at_port == port() else HostAddress.written(host["address"], at_port)
+	address.text = shown
+	join(host["address"], at_port)
 
 
 func _on_spells_pressed() -> void:

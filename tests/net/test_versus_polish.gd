@@ -434,7 +434,7 @@ func test_pressing_a_host_joins_it() -> void:
 	(joining.nearby.get_child(0) as Button).pressed.emit()
 	_settle()
 	assert_eq(guest_link.other, host_link)
-	assert_eq(joining.address.text, "127.0.0.1")
+	assert_eq(joining.address.text, "127.0.0.1:24700", "with the port it is on, which is not the one beside Host")
 	assert_true("Joined Hana" in joining.status.text)
 	assert_true((joining.nearby.get_child(0) as Button).disabled, "one host at a time")
 
