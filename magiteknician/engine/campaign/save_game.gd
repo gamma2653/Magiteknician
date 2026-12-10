@@ -107,6 +107,7 @@ func write(path: String) -> Error:
 ## new game, which asks before starting over only when there is a save to
 ## continue, does not write over it.
 static func read(path: String) -> SaveGame:
+	KeptFile.recover(path)
 	if not FileAccess.file_exists(path):
 		return null
 	var text := FileAccess.get_file_as_string(path)

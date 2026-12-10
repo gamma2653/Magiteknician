@@ -101,7 +101,6 @@ func _on_quit_pressed() -> void:
 func _on_fade_transition_timeout() -> void:
 	match btn_pressed:
 		MenuItem.NEW_GAME:
-			print("New game...")
 			Session.new_game()
 			get_tree().change_scene_to_packed(Loader.LEVELS["menu"]["campaign"].call())
 		MenuItem.CONTINUE:

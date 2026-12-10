@@ -100,6 +100,16 @@ func test_a_file_that_cannot_be_read_is_put_aside_and_not_written_over() -> void
 	assert_eq(FileAccess.get_file_as_string(aside), mended_badly, "what was mended badly can still be mended")
 
 
+func test_options_written_whole_but_not_put_in_place_are_read() -> void:
+	var file := FileAccess.open(Settings.path + KeptFile.WRITING, FileAccess.WRITE)
+	file.store_string('{"version": 1, "cursor": "brush"}')
+	file.close()
+	assert_true(Settings.read())
+	assert_eq(Settings.cursor, Settings.Cursor.BRUSH)
+	assert_true(FileAccess.file_exists(Settings.path), "they are where they belong")
+	assert_false(FileAccess.file_exists(Settings.path + KeptFile.WRITING))
+
+
 func test_nothing_is_left_beside_the_options_once_they_are_written() -> void:
 	Settings.choose_cursor(Settings.Cursor.BRUSH)
 	Settings.choose_cursor(Settings.Cursor.DRAWN)

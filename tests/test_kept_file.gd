@@ -46,6 +46,36 @@ func test_a_file_that_cannot_be_read_is_put_aside() -> void:
 	assert_eq(FileAccess.get_file_as_string(PATH + KeptFile.UNREADABLE), "{ mended badly again", "in place of the one put aside before")
 
 
+func _write_beside(text: String) -> void:
+	var file := FileAccess.open(PATH + KeptFile.WRITING, FileAccess.WRITE)
+	file.store_string(text)
+	file.close()
+
+
+func test_a_file_written_whole_but_not_put_in_place_is_taken_up() -> void:
+	# The old file was removed to make way, and the new one never moved in.
+	_write_beside("whole")
+	KeptFile.recover(PATH)
+	assert_eq(FileAccess.get_file_as_string(PATH), "whole")
+	assert_false(FileAccess.file_exists(PATH + KeptFile.WRITING), "and nothing is left beside it")
+
+
+func test_what_was_left_beside_a_file_in_place_is_not_taken_up() -> void:
+	assert_eq(KeptFile.write(PATH, "kept"), OK)
+	# A write that stopped part-way.
+	_write_beside("par")
+	KeptFile.recover(PATH)
+	assert_eq(FileAccess.get_file_as_string(PATH), "kept")
+	assert_eq(KeptFile.write(PATH, "next"), OK)
+	assert_eq(FileAccess.get_file_as_string(PATH), "next", "and the next write replaces what was left")
+	assert_false(FileAccess.file_exists(PATH + KeptFile.WRITING))
+
+
+func test_nothing_is_taken_up_where_there_is_nothing() -> void:
+	KeptFile.recover(PATH)
+	assert_false(FileAccess.file_exists(PATH))
+
+
 func test_nothing_is_put_aside_where_there_is_nothing() -> void:
 	assert_eq(KeptFile.set_aside(PATH), "")
 	assert_false(FileAccess.file_exists(PATH + KeptFile.UNREADABLE))

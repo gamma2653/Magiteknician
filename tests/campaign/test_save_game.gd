@@ -6,6 +6,7 @@ const PATH := "user://test_save_game.json"
 
 func after_each() -> void:
 	DirAccess.remove_absolute(PATH)
+	DirAccess.remove_absolute(PATH + KeptFile.WRITING)
 	DirAccess.remove_absolute(PATH + KeptFile.UNREADABLE)
 
 
@@ -66,6 +67,16 @@ func test_a_save_that_cannot_be_read_is_put_aside() -> void:
 	assert_null(SaveGame.read(PATH))
 	assert_false(FileAccess.file_exists(PATH), "so that a new game does not write over it")
 	assert_eq(FileAccess.get_file_as_string(PATH + KeptFile.UNREADABLE), text, "and it can still be mended")
+
+
+func test_a_save_written_whole_but_not_put_in_place_is_read() -> void:
+	var file := FileAccess.open(PATH + KeptFile.WRITING, FileAccess.WRITE)
+	file.store_string(JSON.stringify(_save().to_dict()))
+	file.close()
+	var read := SaveGame.read(PATH)
+	assert_not_null(read)
+	assert_eq(read.stages_cleared, 3)
+	assert_false(FileAccess.file_exists(PATH + KeptFile.WRITING))
 
 
 func test_a_save_is_written_with_nothing_left_beside_it() -> void:

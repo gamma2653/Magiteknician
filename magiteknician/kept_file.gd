@@ -12,6 +12,10 @@ extends RefCounted
 ##
 ## A file that cannot be read is put aside rather than written over, so
 ## that it can still be mended in a text editor.
+##
+## Read such a file only after recover(): on some systems the old file is
+## removed before the new one takes its place, and a game that stopped
+## between the two left only the new one, under its writing name.
 
 ## Added to the name of a file while it is being written.
 const WRITING := ".writing"
@@ -34,9 +38,26 @@ static func write(path: String, text: String) -> Error:
 		error = ERR_FILE_CANT_WRITE
 	if error == OK:
 		error = DirAccess.rename_absolute(writing, path)
+		if error != OK and not FileAccess.file_exists(path):
+			# The old file was removed and the new one could not be moved in.
+			# What was written is whole, and the only copy: recover() takes it up.
+			return error
 	if error != OK:
 		DirAccess.remove_absolute(writing)
 	return error
+
+
+## Takes up a file that was written whole but never took the place of the
+## one at `path`, because that one was removed first and the game stopped,
+## or the move failed, before it could. It is taken up only when there is
+## nothing at `path`: beside a file that is there, it is what was left of a
+## write that stopped part-way, and the next write replaces it. One taken
+## up that is not whole cannot be read, and is put aside as any other.
+static func recover(path: String) -> void:
+	var writing := path + WRITING
+	if FileAccess.file_exists(path) or not FileAccess.file_exists(writing):
+		return
+	DirAccess.rename_absolute(writing, path)
 
 
 ## Puts the file at `path`, which could not be read, aside: it is renamed

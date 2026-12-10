@@ -370,6 +370,7 @@ func write() -> Error:
 ## they are before the player has chosen anything. A file that cannot be
 ## read is put aside, so that the next choice does not write over it.
 func read() -> bool:
+	KeptFile.recover(path)
 	if not FileAccess.file_exists(path):
 		reset()
 		return false
