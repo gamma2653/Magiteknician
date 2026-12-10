@@ -430,6 +430,10 @@ func test_pressing_a_host_joins_it() -> void:
 	hosting.port_box.value = 24700
 	hosting._on_host_pressed()
 	var joining := _menu(guest_link, "Gil")
+	# Both menus share one Settings here, so the joining one has picked up
+	# the host's port. Gil's own machine would be on the usual one.
+	joining.port_box.value = NetLink.DEFAULT_PORT
+	assert_ne(joining.port(), 24700, "the host is on another port than the one beside Host")
 	joining.finder.hear(JSON.stringify(HostBeacon.announcement("Hana", 24700)), "127.0.0.1")
 	(joining.nearby.get_child(0) as Button).pressed.emit()
 	_settle()
