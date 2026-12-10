@@ -313,3 +313,37 @@ func test_a_whole_duel_is_fought_across_the_link() -> void:
 	assert_almost_eq(gil_there.health, gil.health, 0.0001)
 	assert_almost_eq(hana_there.health, 0.0)
 	assert_eq(host.remote.rejections, 0)
+
+
+func test_choosing_another_spell_part_way_is_given_up_on_both_machines() -> void:
+	var lightning := SpellLibrary.find(&"lightning")
+	var spark := SpellLibrary.find(&"spark")
+
+	# The guest: a whole cast, so there is a beat to lose, then another
+	# begun and left for a different spell.
+	_cast(guest_circle, &"fire_bolt")
+	assert_true(guest_circle_on_host.cadence.is_alive(), "the first cast set a beat on the host")
+	guest_circle.prepare(lightning)
+	_deliver()
+	_strike(guest_circle, lightning.strokes[0], clock)
+	assert_eq(gil.casting, lightning)
+	assert_eq(guest_circle_on_host.state, SpellCircle.State.CASTING)
+	guest_circle.prepare(spark)
+	_deliver()
+	assert_null(gil.casting, "the host no longer takes it for the cast in progress")
+	assert_eq(guest_circle_on_host.state, SpellCircle.State.READY, "it is given up on the host")
+	assert_false(guest_circle.cadence.is_alive(), "the guest's beat is dropped")
+	assert_false(guest_circle_on_host.cadence.is_alive(), "and so is the host's copy of it, whose verdict counts")
+
+	# The host, the other way round.
+	host_circle.prepare(lightning)
+	_deliver()
+	_strike(host_circle, lightning.strokes[0], clock)
+	assert_eq(hana.casting, lightning)
+	assert_eq(host_circle_on_guest.state, SpellCircle.State.CASTING)
+	host_circle.prepare(spark)
+	_deliver()
+	assert_null(hana.casting)
+	assert_eq(host_circle_on_guest.state, SpellCircle.State.READY, "the guest sees it given up")
+	assert_null(guest.display.spell)
+	assert_eq(host.remote.rejections, 0)
