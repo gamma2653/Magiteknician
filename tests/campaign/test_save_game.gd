@@ -116,6 +116,12 @@ func test_a_save_with_nonsense_in_it_is_tidied() -> void:
 	assert_almost_eq(save.best_against(&"student")["seconds"], 0.0)
 
 
+func test_a_spell_known_twice_in_a_mended_save_is_known_once() -> void:
+	var save := SaveGame.from_dict({"spell_ids": ["spark", "ward", "spark", "mend", "ward"]})
+	assert_eq(save.spell_ids, [&"spark", &"ward", &"mend"], "where it was first listed")
+	assert_eq(save.to_dict()["spell_ids"], ["spark", "ward", "mend"], "and it is written back once")
+
+
 func test_a_better_win_replaces_the_best() -> void:
 	var save := SaveGame.new()
 	assert_true(save.record_win(&"sphere", 0.7, 40.0), "the first win is the best so far")
