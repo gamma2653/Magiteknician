@@ -121,6 +121,15 @@ func test_mending_at_full_health_is_to_no_effect() -> void:
 	assert_eq(outcome.describe(), "Caster cast Mend (S) to no effect.")
 
 
+func test_a_heal_of_a_sliver_is_not_said_to_be_0() -> void:
+	# Amounts are scaled by potency, so health is often a fraction short.
+	var mend := SpellLibrary.find(&"mend")
+	caster.health = 99.6
+	var outcome := SpellResolver.resolve(mend, _cast(mend), caster, target)
+	assert_almost_eq(outcome.total(SpellEffect.Kind.HEAL), 0.4, 1e-4)
+	assert_eq(outcome.describe(), "Caster cast Mend (S): 1 healed.", "as the show writes it")
+
+
 func test_a_spell_can_do_several_things() -> void:
 	var spell := Spell.new()
 	spell.id = &"drain"
