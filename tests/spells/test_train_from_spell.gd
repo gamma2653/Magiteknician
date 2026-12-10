@@ -4,6 +4,22 @@ extends TestCase
 const FIRE_BOLT := preload("res://magiteknician/spells/fire_bolt.tres")
 const SPARK := preload("res://magiteknician/spells/spark.tres")
 const INPUT_LEGEND := preload("res://magiteknician/menus/components/InputLegend.tscn")
+const SAVED_PATH := "user://test_saved_spell.tres"
+const RESAVED_PATH := "user://test_resaved_spell.tres"
+
+
+func before_each() -> void:
+	_forget()
+
+
+func after_each() -> void:
+	_forget()
+
+
+# Even when a test stopped before its end.
+func _forget() -> void:
+	DirAccess.remove_absolute(SAVED_PATH)
+	DirAccess.remove_absolute(RESAVED_PATH)
 
 
 func test_a_rune_of_every_type_can_be_created() -> void:
@@ -78,7 +94,7 @@ func test_the_input_legend_needs_no_runes_in_the_scene() -> void:
 
 
 func test_runes_placed_by_hand_can_be_saved_as_a_spell() -> void:
-	var path := "user://test_saved_spell.tres"
+	var path := SAVED_PATH
 	var train: ExpectedTrain = add_managed(ExpectedTrain.new())
 	train.load_spell(FIRE_BOLT)
 	train.spell_path = path
@@ -89,11 +105,10 @@ func test_runes_placed_by_hand_can_be_saved_as_a_spell() -> void:
 	assert_eq(String(saved.id), "test_saved_spell", "a new spell is named after its file")
 	assert_eq(saved.ticks(), FIRE_BOLT.ticks())
 	assert_eq(saved.formula(), FIRE_BOLT.formula())
-	DirAccess.remove_absolute(path)
 
 
 func test_saving_over_a_spell_keeps_its_details() -> void:
-	var path := "user://test_resaved_spell.tres"
+	var path := RESAVED_PATH
 	var existing := Spell.new()
 	existing.id = &"kept"
 	existing.display_name = "Kept"
@@ -110,7 +125,6 @@ func test_saving_over_a_spell_keeps_its_details() -> void:
 	assert_eq(saved.description, "Should survive.")
 	assert_eq(String(saved.id), "kept")
 	assert_eq(saved.ticks(), FIRE_BOLT.ticks(), "only the strokes were replaced")
-	DirAccess.remove_absolute(path)
 
 
 func test_a_train_can_load_the_spell_it_points_at() -> void:

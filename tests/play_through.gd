@@ -22,8 +22,15 @@ const PATIENCE_MSEC := 8000
 const FADE_SECONDS := 1.1
 ## Seconds a tick lasts when this script casts.
 const SECONDS_PER_TICK := 0.1
+## The longest the whole play-through may take, in seconds by the clock on
+## the wall. It usually takes under a minute. A script error ends the
+## function it happens in, so without this, one in the middle of the
+## play-through would leave the game running for ever.
+const PLAY_PATIENCE_SECONDS := 240
 
 var failures: int = 0
+var _catcher := TestErrorCatcher.new()
+var _finished := false
 
 
 func _ready() -> void:
@@ -36,6 +43,10 @@ func _ready() -> void:
 	Settings.path = SETTINGS_PATH
 	DirAccess.remove_absolute(SETTINGS_PATH)
 	Settings.reset()
+	# An error in a scene it passes through fails the play-through, as an
+	# error during a test fails the test.
+	OS.add_logger(_catcher)
+	get_tree().create_timer(PLAY_PATIENCE_SECONDS, true, false, true).timeout.connect(_on_out_of_patience)
 	# Move to the root, to outlive the scenes that are about to come and go.
 	get_parent().remove_child.call_deferred(self)
 	get_tree().root.add_child.call_deferred(self)
@@ -145,14 +156,40 @@ func _play() -> void:
 	_check(GameCursor.look == GameCursor.Look.RETICLE and GameCursor.hotspot() == GameCursor.BRUSH_HOTSPOT, "the brush aims with its tip in the practice range")
 	practice._on_back_pressed()
 	await _arrive_at("MainMenu")
+	_finish()
 
-	DirAccess.remove_absolute(SAVE_PATH)
-	DirAccess.remove_absolute(SETTINGS_PATH)
+
+## Tidies up, says how it went and ends the game. It does so once: at the
+## end, at the first scene that does not arrive, or when time is up.
+func _finish() -> void:
+	if _finished:
+		return
+	_finished = true
+	_check_for_errors()
+	OS.remove_logger(_catcher)
+	for path in [SAVE_PATH, SETTINGS_PATH]:
+		DirAccess.remove_absolute(path)
+		# And what was put aside, or left part-written, beside them.
+		DirAccess.remove_absolute(path + KeptFile.WRITING)
+		DirAccess.remove_absolute(path + KeptFile.UNREADABLE)
 	_forget_replays()
 	DirAccess.remove_absolute(REPLAY_DIR)
 	print("")
 	print("play-through: %s" % ["passed" if failures == 0 else "%d failed" % [failures]])
 	get_tree().quit(0 if failures == 0 else 1)
+
+
+## Each engine or script error since the last look is a failure.
+func _check_for_errors() -> void:
+	for error in _catcher.take_errors():
+		_check(false, "engine error: %s" % [error])
+
+
+func _on_out_of_patience() -> void:
+	if _finished:
+		return
+	_check(false, "the play-through finished within %d seconds" % [PLAY_PATIENCE_SECONDS])
+	_finish()
 
 
 func _forget_replays() -> void:
@@ -179,7 +216,7 @@ func _win(arena: Node) -> void:
 
 ## Waits for the scene called `scene_name` to be the current one and for
 ## the fade that opens it to finish. If it never comes, that is a failure,
-## and whatever scene is current is returned in its place.
+## and the play-through ends there.
 func _arrive_at(scene_name: String) -> Node:
 	var deadline := Time.get_ticks_msec() + PATIENCE_MSEC
 	while Time.get_ticks_msec() < deadline:
@@ -187,10 +224,16 @@ func _arrive_at(scene_name: String) -> Node:
 		if current != null and current.name == scene_name and current.is_node_ready():
 			await get_tree().create_timer(FADE_SECONDS).timeout
 			print("  at    %s" % [scene_name])
+			_check_for_errors()
 			return current
 		await get_tree().process_frame
 	var current := get_tree().current_scene
 	_check(false, "arrived at %s (still at %s)" % [scene_name, "nothing" if current == null else String(current.name)])
+	# What comes next was meant for the scene that never came, and would
+	# only fail for that. The game ends at the end of this frame, so the
+	# timer below never runs out and nothing after this is done.
+	_finish()
+	await get_tree().create_timer(PATIENCE_MSEC / 1000.0).timeout
 	return current
 
 

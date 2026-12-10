@@ -239,8 +239,8 @@ tests\run.ps1
 
 There are two parts, and both run headless, on every pull request.
 
-- **The tests** live under `tests/`, in files named `test_*.gd` that extend `TestCase`. Each checks one thing on its own. A script error during a test fails the test. They take under half a minute.
-- **The play-through** (`tests/play_through.tscn`) starts at the main menu and plays: a new game, a duel won, progress saved, and a visit to every other screen. It follows the game through real changes of scene, which the tests cannot. It takes about as long again, most of it spent waiting for fades.
+- **The tests** live under `tests/`, in files named `test_*.gd` that extend `TestCase`. Each checks one thing on its own. A script error during a test fails the test, and one while a test script is set up or let go fails the script. They take under half a minute. A test still running after two minutes fails, and the run stops there, so a test that waits for something that never comes is named rather than holding the suite until CI gives up.
+- **The play-through** (`tests/play_through.tscn`) starts at the main menu and plays: a new game, a duel won, progress saved, and a visit to every other screen. It follows the game through real changes of scene, which the tests cannot. It takes about as long again, most of it spent waiting for fades. An engine or script error on the way fails it. It stops at the first screen it does not reach, and fails if it has not finished within four minutes.
 
 With `--only`, the play-through is left out.
 
