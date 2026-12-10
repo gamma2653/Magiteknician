@@ -88,12 +88,14 @@ func show_result(won: bool, opponent_name: String, text: String, confirm_text: S
 
 
 ## Puts up a notice with no buttons under it, or with one to leave by.
-func show_notice(title: String, subtitle: String, text: String, can_leave: bool = false) -> void:
+## With a `confirm_text`, the first button is shown too, with that on it.
+func show_notice(title: String, subtitle: String, text: String, can_leave: bool = false, confirm_text: String = "") -> void:
 	heading.text = title
 	heading.modulate = Color.WHITE
 	subheading.text = subtitle
 	body.text = text
-	confirm.hide()
+	confirm.text = confirm_text
+	confirm.visible = not confirm_text.is_empty()
 	decline.text = "Leave"
 	decline.visible = can_leave
 	show()

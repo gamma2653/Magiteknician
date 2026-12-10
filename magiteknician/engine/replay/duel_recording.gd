@@ -364,14 +364,11 @@ static func event_problems(written: Variant) -> PackedStringArray:
 	return found
 
 
+## Writes the recording to `path`, whole or not at all: a recording that
+## could not all be written is not left half written. See KeptFile.
 func write(path: String) -> Error:
 	DirAccess.make_dir_recursive_absolute(path.get_base_dir())
-	var file := FileAccess.open(path, FileAccess.WRITE)
-	if file == null:
-		return FileAccess.get_open_error()
-	file.store_string(JSON.stringify(to_dict()))
-	file.close()
-	return OK
+	return KeptFile.write(path, JSON.stringify(to_dict()))
 
 
 ## Reads the recording at `path`. Returns null if there is none, or if
@@ -388,9 +385,18 @@ static func read(path: String) -> DuelRecording:
 ## Writes the recording into `directory` under a name made of when it was
 ## fought and against whom, and throws away the oldest recordings there
 ## if there are now too many. Returns where it was written, or "".
+## It never writes over another recording: one with the same name has a
+## number added to it, so the later of the two is listed first.
 func keep_in(directory: String) -> String:
 	var against := name_of(OPPONENT).to_snake_case().validate_filename()
-	var path := directory.path_join("%s_%s.json" % [recorded_at.replace(":", "-"), against])
+	var stem := directory.path_join("%s_%s" % [recorded_at.replace(":", "-"), against])
+	var path := stem + ".json"
+	# Two duels begun in the same second against the same foe, as the two
+	# sides of a versus duel played on one machine can be, are two recordings.
+	var copy := 2
+	while FileAccess.file_exists(path):
+		path = "%s_%d.json" % [stem, copy]
+		copy += 1
 	if write(path) != OK:
 		push_warning("The duel could not be recorded at %s." % [path])
 		return ""

@@ -3,6 +3,8 @@ extends Transitionable
 ## watch it.
 
 const NONE_YET := "No duel has been recorded yet. Every duel you finish is, against an NPC or against another player."
+## Said when there are files among the recordings, but none can be read.
+const NONE_READABLE := "No recording here can be read."
 
 const MenuTones := preload("res://magiteknician/menus/menu_tones.gd")
 
@@ -16,14 +18,23 @@ const MenuTones := preload("res://magiteknician/menus/menu_tones.gd")
 @onready var fade: ColorRect = $FadeTransition
 
 var recordings: Array[DuelRecording] = []
+## How many files among the recordings could not be read as one.
+var unreadable: int = 0
 var selected: int = -1
 var _group := ButtonGroup.new()
 var _destination: String = ""
 
 
 func _ready() -> void:
-	recordings = DuelRecording.all_in(Session.replay_dir)
-	explanation.text = NONE_YET if recordings.is_empty() else "The last %d duels are kept." % [DuelRecording.KEEP]
+	# A file that cannot be read is not listed, and is not passed over in
+	# silence either.
+	for path in DuelRecording.paths_in(Session.replay_dir):
+		var recording := DuelRecording.read(path)
+		if recording == null:
+			unreadable += 1
+		else:
+			recordings.append(recording)
+	explanation.text = explanation_text()
 	for i in recordings.size():
 		var button := Button.new()
 		button.toggle_mode = true
@@ -48,6 +59,23 @@ func _ready() -> void:
 	fade.end_transition()
 
 
+## What is said above the list: how many duels are kept, and how many
+## files could not be read, if any.
+func explanation_text() -> String:
+	var parts: PackedStringArray = []
+	if not recordings.is_empty():
+		parts.append("The last %d duels are kept." % [DuelRecording.KEEP])
+	elif unreadable == 0:
+		parts.append(NONE_YET)
+	else:
+		parts.append(NONE_READABLE)
+	if unreadable == 1:
+		parts.append("One file there could not be read: it is damaged, or from a version of the game that writes recordings otherwise.")
+	elif unreadable > 1:
+		parts.append("%d files there could not be read: they are damaged, or from a version of the game that writes recordings otherwise." % [unreadable])
+	return " ".join(parts)
+
+
 ## Shows the recording at `index` in the panel on the right.
 func select(index: int) -> void:
 	if index < 0 or index >= recordings.size():
@@ -62,10 +90,15 @@ func select(index: int) -> void:
 		recording.name_of(DuelRecording.OPPONENT), _spell_names(recording, DuelRecording.OPPONENT),
 	]
 	# Beside the version it was fought in: which of its spells have changed
-	# since, and are played as they are now.
-	changes.text = recording.spell_changes()
+	# since, and are played as they are now. Or, for one that cannot be
+	# played at all, why not.
+	var problems := recording.problems()
+	if problems.is_empty():
+		changes.text = recording.spell_changes()
+	else:
+		changes.text = "It cannot be watched. %s" % [" ".join(problems)]
 	changes.visible = not changes.text.is_empty()
-	watch_button.disabled = not recording.problems().is_empty()
+	watch_button.disabled = not problems.is_empty()
 
 
 func _spell_names(recording: DuelRecording, side: int) -> String:
