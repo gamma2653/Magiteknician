@@ -63,8 +63,83 @@ offset_bottom = 636.0
 alignment = 1
 script = ExtResource("7_bar")
 
+[node name="Drill" type="Button" parent="HUD"]
+unique_name_in_owner = true
+offset_left = 114.0
+offset_top = 12.0
+offset_right = 224.0
+offset_bottom = 48.0
+focus_mode = 0
+tooltip_text = "Cast the spell on the circle ten times over, and keep score"
+text = "Drill"
+
+[node name="DrillStatus" type="Label" parent="HUD"]
+unique_name_in_owner = true
+offset_left = 236.0
+offset_top = 8.0
+offset_right = 680.0
+offset_bottom = 60.0
+vertical_alignment = 1
+clip_text = true
+
+[node name="DrillSummary" type="PanelContainer" parent="HUD"]
+unique_name_in_owner = true
+visible = false
+offset_left = 170.0
+offset_top = 150.0
+offset_right = 610.0
+offset_bottom = 450.0
+
+[node name="Margin" type="MarginContainer" parent="HUD/DrillSummary"]
+layout_mode = 2
+theme_override_constants/margin_left = 16
+theme_override_constants/margin_top = 12
+theme_override_constants/margin_right = 16
+theme_override_constants/margin_bottom = 12
+
+[node name="Rows" type="VBoxContainer" parent="HUD/DrillSummary/Margin"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="DrillTitle" type="Label" parent="HUD/DrillSummary/Margin/Rows"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 22
+horizontal_alignment = 1
+autowrap_mode = 3
+
+[node name="DrillBody" type="Label" parent="HUD/DrillSummary/Margin/Rows"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(400, 0)
+layout_mode = 2
+size_flags_vertical = 3
+autowrap_mode = 3
+
+[node name="Buttons" type="HBoxContainer" parent="HUD/DrillSummary/Margin/Rows"]
+layout_mode = 2
+theme_override_constants/separation = 12
+alignment = 1
+
+[node name="DrillAgain" type="Button" parent="HUD/DrillSummary/Margin/Rows/Buttons"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(170, 36)
+layout_mode = 2
+focus_mode = 0
+clip_text = true
+text = "Drill"
+
+[node name="DrillClose" type="Button" parent="HUD/DrillSummary/Margin/Rows/Buttons"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(110, 36)
+layout_mode = 2
+focus_mode = 0
+text = "Close"
+
 [node name="FadeTransition" parent="HUD" instance=ExtResource("8_fade")]
 mouse_filter = 2
 
 [connection signal="pressed" from="HUD/Back" to="." method="_on_back_pressed"]
+[connection signal="pressed" from="HUD/Drill" to="." method="_on_drill_pressed"]
+[connection signal="pressed" from="HUD/DrillSummary/Margin/Rows/Buttons/DrillAgain" to="." method="_on_drill_again_pressed"]
+[connection signal="pressed" from="HUD/DrillSummary/Margin/Rows/Buttons/DrillClose" to="." method="_on_drill_close_pressed"]
 [connection signal="timeout" from="HUD/FadeTransition" to="." method="_on_fade_transition_timeout"]

@@ -43,7 +43,7 @@ While there is a rune to strike, the cursor is a ring that aims with its centre.
 ### Modes
 
 - **New Game / Continue**: the campaign. Nine duels, from the academy's training sphere to the Arch-Magus. You start with three spells and learn the rest by winning.
-- **Practice**: cast any spell with nothing at stake, see how each stroke was judged, and watch the spell land on a training sphere. There are more spells than number keys, so the last slot turns the page.
+- **Practice**: cast any spell with nothing at stake, see how each stroke was judged, and watch the spell land on a training sphere. There are more spells than number keys, so the last slot turns the page. **Drill** casts one spell ten times over and keeps score, to learn it before a duel.
 - **Versus**: duel another player. One of you hosts, and the other joins: from the list of hosts nearby, or by address.
 - **Replays**: watch a duel again. Every duel you finish is recorded, and the last thirty are kept.
 
@@ -91,6 +91,20 @@ Nothing is at stake all the same. The sphere is made whole before every cast, an
 The sphere casts nothing of its own. A Flinch or a Stillness crosses to it and finds nothing to break, and an Echo has nothing to echo.
 
 A cast that fizzles puffs grey where it was cast and goes no further, and a cast that is given up shows nothing at all. The next cast can be begun while the last is still landing, and both land. They are as loud as the options have the spells.
+
+#### Drills
+
+**Drill**, beside **Back**, is for learning one spell before it is wanted in a duel. It drills the spell on the circle: its rhythm is played once, as `Space` plays it, and then it is cast ten times over, laid out again after each cast as always. Above the circle the range keeps count as you go: which cast this is, the score, the streak, and how much of it was on the beat.
+
+| | |
+| :- | :- |
+| **Score** | Each cast is worth its potency: a flawless cast 100, a cast in cadence more, and a fizzle or a cast given up nothing |
+| **Streak** | Casts in a row graded B or better. A worse cast, a fizzle or a cast given up ends it |
+| **On the beat** | The share of the strokes judged Perfect or Great. A spell too short to have its rhythm judged counts none |
+
+A cast given up counts as one of the ten. After the tenth a summary says what the drill came to: the score, the grades, the best streak, how much was on the beat and the mean quality. The button under it drills the spell on the circle again, and **Close** goes back to casting freely. The casts land on the sphere while drilling, as they always do.
+
+**Stop drill** ends a drill early, and so does choosing another spell. Either way a cast part-way through is given up without counting, and the summary says what was done before it, if anything was. Leaving the range drops the drill.
 
 ### Spells
 
@@ -353,9 +367,9 @@ magiteknician/
                   DuelHost, DuelGuest, DuelMirror; HostBeacon and
                   HostFinder, by which a host nearby is found
   hud/            The duel's HUD and its parts
-  levels/         The practice range, and PracticeTarget, the training
-                  sphere in it; the duel arena, the versus arena, the
-                  replay arena
+  levels/         The practice range; PracticeTarget, the training sphere
+                  in it; PracticeDrill, which keeps the score of a drill;
+                  the duel arena, the versus arena, the replay arena
   menus/          The main, campaign, versus, replays and options menus
   spells/         One .tres for each spell
   opponents/      One .tres for each opponent

@@ -10,6 +10,11 @@ const MenuTones := preload("res://magiteknician/menus/menu_tones.gd")
 ## Nothing is at stake all the same. Before each cast the sphere is made
 ## whole again, and the caster is taken to have HURT_HEALTH, so that a
 ## mending always has something to mend.
+##
+## Drill casts the spell on the circle PracticeDrill.ROUNDS times over and
+## keeps score, above the circle as it goes and in a summary when it ends.
+## It ends after its last cast, when it is stopped, or when another spell
+## is chosen; a cast part-way through then is given up and not counted.
 
 ## Where the training sphere stands, and how much smaller than a spell
 ## circle it is drawn: below the circle's left, clear of the circle, the
@@ -19,11 +24,25 @@ const TARGET_SCALE := 0.25
 ## The health the caster is taken to have when each cast lands. It leaves
 ## room for the most that any mending mends.
 const HURT_HEALTH := 50.0
+## What the drill button says when it would begin a drill, and when it
+## would stop one.
+const DRILL_TEXT := "Drill"
+const STOP_TEXT := "Stop drill"
+## What the button under a drill's summary says. It drills the spell that
+## is on the circle, which is another if another was chosen.
+const AGAIN_TEXT := "Drill %s"
 
 @onready var circle: SpellCircle = $SpellCircle
 @onready var spell_bar: SpellBar = %SpellBar
 @onready var spell_info: SpellInfo = %SpellInfo
 @onready var result_panel: ResultPanel = %ResultPanel
+@onready var drill_button: Button = %Drill
+@onready var drill_status: Label = %DrillStatus
+@onready var drill_summary: PanelContainer = %DrillSummary
+@onready var drill_title: Label = %DrillTitle
+@onready var drill_body: Label = %DrillBody
+@onready var drill_again: Button = %DrillAgain
+@onready var drill_close: Button = %DrillClose
 
 ## The spells on offer. Left empty, the range offers every spell there is.
 @export var spellbook: Spellbook
@@ -34,6 +53,10 @@ var target: PracticeTarget
 var spell_show: SpellShow
 ## The caster, as the rules know them.
 var me := Duelist.new(Duelist.SECOND_PERSON)
+## The drill under way, or null.
+var drill: PracticeDrill
+## The drill that ended last, whose summary is or was shown, or null.
+var last_drill: PracticeDrill
 
 var _leaving: bool = false
 
@@ -43,24 +66,46 @@ func _ready() -> void:
 	spell_bar.spell_chosen.connect(_on_spell_chosen)
 	_put_up_the_target()
 	circle.cast_finished.connect(_on_cast_finished)
+	circle.cast_abandoned.connect(_on_cast_abandoned)
 	if spellbook == null:
 		spellbook = Spellbook.complete()
 	spell_bar.spellbook = spellbook
 	spell_bar.choose(0)
+	_show_drill()
 	# The spell bar is left silent: it is the bar a duel is fought with,
 	# and is chosen from while the runes chime.
-	MenuTones.give(self, [$HUD/Back])
+	MenuTones.give(self, [$HUD/Back, drill_button, drill_again, drill_close])
 
 
 func _on_spell_chosen(spell: Spell) -> void:
+	# A drill is of one spell, so choosing another ends it. It is let go
+	# first, so that the cast the circle gives up is not counted.
+	var ended := drill
+	drill = null
+	_close_summary()
 	circle.prepare(spell)
 	spell_info.show_spell(spell)
 	result_panel.clear()
+	if ended != null:
+		_end_drill(ended)
+	else:
+		_show_drill()
 
 
 func _on_cast_finished(spell: Spell, result: CastResult) -> void:
 	result_panel.show_result(spell, result)
 	land(spell, result)
+	if drill == null or _leaving:
+		return
+	drill.take(result)
+	_after_a_cast()
+
+
+func _on_cast_abandoned(_spell: Spell) -> void:
+	if drill == null or _leaving:
+		return
+	drill.give_up()
+	_after_a_cast()
 
 
 ## Lands a cast of `spell`, judged `result`, on the sphere: resolves it as a
@@ -75,6 +120,93 @@ func land(spell: Spell, result: CastResult) -> SpellOutcome:
 	var outcome := SpellResolver.resolve(spell, result, me, target.duelist)
 	spell_show.show_outcome(outcome)
 	return outcome
+
+
+## Begins a drill of `rounds` casts of the spell on the circle, and plays
+## its rhythm once. A cast in progress is given up first, and not counted.
+## Returns false if there is no spell to drill or the range is being left.
+func start_drill(rounds: int = PracticeDrill.ROUNDS) -> bool:
+	if _leaving or circle.spell == null:
+		return false
+	_close_summary()
+	drill = null
+	circle.abandon()
+	drill = PracticeDrill.new(circle.spell, rounds)
+	result_panel.clear()
+	circle.demonstrate()
+	_show_drill()
+	return true
+
+
+## Ends the drill under way before its last cast, and shows what it came
+## to if anything was cast. A cast in progress is given up, and not
+## counted. Returns the drill that was ended, or null if there was none.
+func stop_drill() -> PracticeDrill:
+	var ended := drill
+	if ended == null:
+		return null
+	drill = null
+	circle.abandon()
+	_end_drill(ended)
+	return ended
+
+
+# A cast of the drill has been counted: the drill goes on, or is over.
+func _after_a_cast() -> void:
+	if not drill.is_over():
+		_show_drill()
+		return
+	var ended := drill
+	drill = null
+	_end_drill(ended)
+
+
+func _end_drill(ended: PracticeDrill) -> void:
+	last_drill = ended
+	_show_drill()
+	if ended.casts_done() > 0:
+		_open_summary(ended)
+
+
+# Shows the summary of `ended` over the circle, which takes no strokes
+# while it is up.
+func _open_summary(ended: PracticeDrill) -> void:
+	drill_title.text = ended.summary_title()
+	drill_body.text = ended.summary_text()
+	var spell := circle.spell
+	drill_again.text = AGAIN_TEXT % [spell.display_name] if spell != null else DRILL_TEXT
+	drill_again.disabled = spell == null
+	drill_summary.visible = true
+	circle.accepts_input = false
+
+
+func _close_summary() -> void:
+	drill_summary.visible = false
+	circle.accepts_input = not _leaving
+
+
+# Has the drill button and the line above the circle say what the drill is
+# doing.
+func _show_drill() -> void:
+	var drilling := drill != null
+	drill_button.text = STOP_TEXT if drilling else DRILL_TEXT
+	drill_button.disabled = _leaving or (not drilling and circle.spell == null)
+	drill_status.text = drill.status_text() if drilling else ""
+
+
+func _on_drill_pressed() -> void:
+	if drill != null:
+		stop_drill()
+	else:
+		start_drill()
+
+
+func _on_drill_again_pressed() -> void:
+	start_drill()
+
+
+func _on_drill_close_pressed() -> void:
+	_close_summary()
 
 
 func _process(delta: float) -> void:
@@ -107,7 +239,10 @@ func _put_up_the_target() -> void:
 
 func _on_back_pressed() -> void:
 	_leaving = true
+	# A drill is dropped on the way out, and nothing is said of it.
+	drill = null
 	circle.accepts_input = false
+	_show_drill()
 	$HUD/FadeTransition.start_transition()
 
 
