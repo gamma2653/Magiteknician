@@ -244,6 +244,43 @@ func test_a_weakly_cast_bulwark_reflects_less() -> void:
 	assert_almost_eq(caster.ward_reflect, _effect(&"bulwark", SpellEffect.Kind.REFLECT).amount * sloppy.potency, 0.0001)
 
 
+func test_a_bulwark_over_a_weaker_ward_replaces_it_and_turns_blows_back() -> void:
+	caster.raise_ward(10.0, 10.0)
+	_cast(&"bulwark")
+	assert_almost_eq(caster.ward, _effect(&"bulwark", SpellEffect.Kind.WARD).amount)
+	assert_almost_eq(caster.ward_reflect, _effect(&"bulwark", SpellEffect.Kind.REFLECT).amount)
+
+
+func test_a_bulwark_wasted_on_a_stronger_ward_leaves_what_that_ward_turns_back() -> void:
+	# Aegis turns back half. A Bulwark cast over it is wasted, and what it
+	# would turn back with it: the Aegis is not brought down to 30%.
+	_cast(&"aegis")
+	var outcome := _cast(&"bulwark")
+	assert_almost_eq(caster.ward, _effect(&"aegis", SpellEffect.Kind.WARD).amount)
+	assert_almost_eq(caster.ward_reflect, _effect(&"aegis", SpellEffect.Kind.REFLECT).amount)
+	assert_false(outcome.entries[0]["landed"], "the ward was wasted")
+	assert_false(outcome.entries[1]["landed"], "and so was what it would have turned back")
+	assert_eq(outcome.describe(), "Caster cast Bulwark (S) to no effect.")
+
+
+func test_a_wasted_bulwark_does_not_make_a_plain_ward_turn_blows_back() -> void:
+	caster.raise_ward(30.0, 10.0)
+	_cast(&"bulwark")
+	assert_almost_eq(caster.ward, 30.0)
+	assert_almost_eq(caster.ward_reflect, 0.0)
+
+
+func test_an_echoed_bulwark_that_is_wasted_is_wasted_whole() -> void:
+	_cast(&"aegis")
+	target.last_spell = SpellLibrary.find(&"bulwark")
+	var outcome := _cast(&"echo")
+	assert_almost_eq(caster.ward_reflect, _effect(&"aegis", SpellEffect.Kind.REFLECT).amount)
+	assert_eq(outcome.entries.size(), 3, "the echo, and the two things it would have done")
+	assert_false(outcome.entries[1]["landed"])
+	assert_false(outcome.entries[2]["landed"])
+	assert_true(outcome.entries[2]["echo"])
+
+
 # Status
 
 func test_a_duelist_can_say_what_state_they_are_in() -> void:

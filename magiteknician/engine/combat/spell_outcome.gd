@@ -166,9 +166,13 @@ func describe() -> String:
 					line += ", %d turned back" % [roundi(entry["reflected"])]
 				parts.append(line)
 			SpellEffect.Kind.WARD:
-				parts.append("a ward of %d" % [roundi(entry["amount"])])
+				# A ward wasted on a stronger one was not raised.
+				if entry.get("landed", true):
+					parts.append("a ward of %d" % [roundi(entry["amount"])])
 			SpellEffect.Kind.HEAL:
-				parts.append("%d healed" % [roundi(entry["amount"])])
+				# Nor was anything healed at full health.
+				if entry["amount"] > 0.0:
+					parts.append("%d healed" % [roundi(entry["amount"])])
 			SpellEffect.Kind.BATTER:
 				if entry["landed"]:
 					parts.append("%d off the ward" % [roundi(entry["amount"])])

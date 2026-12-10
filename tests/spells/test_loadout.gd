@@ -57,6 +57,14 @@ func test_a_loadout_of_nothing_is_the_first_few_spells_known() -> void:
 	assert_eq(Loadout.tidy([], []), [])
 
 
+func test_a_loadout_of_nothing_has_each_spell_once() -> void:
+	# A save mended by hand can know a spell twice.
+	assert_eq(Loadout.tidy([], [&"spark", &"spark", &"ward"]), [&"spark", &"ward"])
+	var twice: Array = [&"spark"]
+	twice.append_array(ALL)
+	assert_eq(Loadout.tidy([], twice), ALL.slice(0, 6), "and still as many as can be brought")
+
+
 func test_a_spell_is_put_in_and_taken_out() -> void:
 	var chosen: Array[StringName] = [&"spark", &"ward"]
 	assert_eq(Loadout.toggled(chosen, &"mend"), [&"spark", &"ward", &"mend"], "at the end")

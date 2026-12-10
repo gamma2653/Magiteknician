@@ -24,7 +24,7 @@ const LEGACY: Array[StringName] = [
 ## `chosen` made fit to bring, by a caster who knows `known`: what they
 ## do not know is left out, what is there twice is there once, and what is
 ## over the limit is left behind. If nothing is left, it is the first few
-## of what they know.
+## of what they know, each once.
 static func tidy(chosen: Array, known: Array) -> Array[StringName]:
 	var fit: Array[StringName] = []
 	for id: Variant in chosen:
@@ -37,7 +37,10 @@ static func tidy(chosen: Array, known: Array) -> Array[StringName]:
 		for id: Variant in known:
 			if fit.size() >= SIZE:
 				break
-			fit.append(StringName(str(id)))
+			# A save mended by hand can know a spell twice.
+			var known_id := StringName(str(id))
+			if not fit.has(known_id):
+				fit.append(known_id)
 	return fit
 
 

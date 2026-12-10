@@ -135,6 +135,7 @@ Those are the amounts for a flawless cast. What a cast delivers is scaled by how
 
 - Chi is paid when a cast begins and is not returned if the cast fizzles, is broken or is given up.
 - A ward keeps an interruption out.
+- Wards do not stack. A ward is wasted on a stronger one, and so is any share of blows it would have turned back: the ward that is up turns back what it did before.
 - While you are chilled, your strokes are judged more strictly. A flawless cast is untouched.
 - A duel escalates after its first minute: damage climbs, and wards and mending do not.
 - Transmute, Exchange and Echo use ╧å, Equivalence, which reads a state or rewrites one. Each takes something that is already there and has it be something else, or somebody else's.

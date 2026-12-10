@@ -97,7 +97,9 @@ static func weigh(spell: Spell, me: Duelist, foe: Duelist, foe_spell: Spell, pro
 				if not foe.is_chilled():
 					weight += CHILL_WEIGHT
 			SpellEffect.Kind.REFLECT:
-				if damage_of(foe_spell) > 0.0 and me.ward_reflect <= 0.0:
+				# It goes with the ward it is raised with, and is wasted with
+				# it: it would not change what the ward already up turns back.
+				if damage_of(foe_spell) > 0.0 and me.ward_reflect <= 0.0 and not _ward_is_wasted(spell, me):
 					weight += REFLECT_WEIGHT * profile.caution
 			SpellEffect.Kind.ECHO:
 				# It is worth what the spell it would cast is worth, and
@@ -114,6 +116,16 @@ static func weigh(spell: Spell, me: Duelist, foe: Duelist, foe_spell: Spell, pro
 				if foe.ward > me.ward:
 					weight += EXCHANGE_WEIGHT * minf((foe.ward - me.ward) / ATTACK_REFERENCE_DAMAGE, 1.0)
 	return weight
+
+
+## True if a ward `spell` raises would be wasted on the one `me` has. As
+## when the ward itself is weighed, one as strong is reason enough not to
+## raise another.
+static func _ward_is_wasted(spell: Spell, me: Duelist) -> bool:
+	for effect in spell.effects:
+		if effect != null and effect.kind == SpellEffect.Kind.WARD and me.ward >= effect.amount:
+			return true
+	return false
 
 
 static func _echoes(spell: Spell) -> bool:

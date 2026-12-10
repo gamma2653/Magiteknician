@@ -102,6 +102,25 @@ func test_healing_reports_what_was_restored_not_what_was_offered() -> void:
 	assert_gt(mend.effects[0].amount, 5.0, "the test wants more offered than was needed")
 
 
+func test_a_ward_wasted_on_a_stronger_one_is_not_said_to_be_raised() -> void:
+	var ward := SpellLibrary.find(&"ward")
+	caster.raise_ward(30.0, 10.0)
+	var outcome := SpellResolver.resolve(ward, _cast(ward), caster, target)
+	assert_false(outcome.entries[0]["landed"])
+	assert_almost_eq(caster.ward, 30.0)
+	assert_eq(outcome.describe(), "Caster cast Ward (S) to no effect.")
+	var fresh := Duelist.new("Fresh")
+	var raised := SpellResolver.resolve(ward, _cast(ward), fresh, target)
+	assert_eq(raised.describe(), "Fresh cast Ward (S): a ward of %d." % [roundi(ward.effects[0].amount)], "one that is raised still says so")
+
+
+func test_mending_at_full_health_is_to_no_effect() -> void:
+	var mend := SpellLibrary.find(&"mend")
+	var outcome := SpellResolver.resolve(mend, _cast(mend), caster, target)
+	assert_almost_eq(outcome.total(SpellEffect.Kind.HEAL), 0.0)
+	assert_eq(outcome.describe(), "Caster cast Mend (S) to no effect.")
+
+
 func test_a_spell_can_do_several_things() -> void:
 	var spell := Spell.new()
 	spell.id = &"drain"
