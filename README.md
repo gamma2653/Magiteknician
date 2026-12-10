@@ -201,7 +201,7 @@ A cast follows the one before it if it goes on in the same beat:
 
 Each cast in a row that follows the one before it is 5% stronger than the last, up to 20%. That is on top of what the cast earned by its rhythm, and multiplies it, so a poor cast in cadence is still a poor cast. It makes a blow, a ward and a mending stronger alike.
 
-A fizzle ends the cadence. So does giving up a cast, and having one broken, which is one more use for Flinch. Choosing another spell does not: the beat belongs to the caster and not to the spell.
+A fizzle ends the cadence. So does giving up a cast, and having one broken, which is one more use for Flinch. Choosing another spell between casts does not: the beat belongs to the caster and not to the spell. Choosing one part-way through a cast gives that cast up, and ends the cadence as giving it up does.
 
 The beat that is carried forward is the one that was fitted to the cast, and not the time of any one stroke. So a first stroke that is late, in a cast that is otherwise on the beat, is one stroke off.
 

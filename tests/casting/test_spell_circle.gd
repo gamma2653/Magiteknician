@@ -211,6 +211,23 @@ func test_preparing_another_spell_drops_the_cast_in_progress() -> void:
 	assert_eq(circle.last_result.stroke_count, SPARK.strokes.size())
 
 
+func test_preparing_another_spell_part_way_gives_the_cast_up() -> void:
+	circle.prepare(FIRE_BOLT)
+	_strike(0)
+	_strike(1)
+	circle.prepare(SPARK)
+	assert_eq(events, ["prepared", "started", "landed 0", "landed 1", "abandoned", "prepared"], "it is given up, and then the next is laid out")
+	assert_null(circle.last_result, "a cast given up is not judged")
+
+
+func test_preparing_a_spell_between_casts_gives_nothing_up() -> void:
+	circle.prepare(FIRE_BOLT)
+	_cast_all()
+	circle.prepare(SPARK)
+	circle.prepare(null)
+	assert_false("abandoned" in events)
+
+
 func test_the_tempo_can_be_read_part_way_through() -> void:
 	circle.prepare(FIRE_BOLT)
 	_strike(0)

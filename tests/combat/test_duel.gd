@@ -166,6 +166,33 @@ func test_the_npc_sees_what_the_player_is_casting() -> void:
 	assert_null(npc.foe_spell)
 
 
+func test_choosing_another_spell_part_way_gives_the_cast_up() -> void:
+	duel.begin()
+	var lightning := SpellLibrary.find(&"lightning")
+	player_circle.prepare(lightning)
+	player_circle.strike(lightning.strokes[0].rune, lightning.strokes[0].position, clock)
+	assert_eq(player.casting, lightning)
+	assert_eq(npc.foe_spell, lightning)
+	player_circle.prepare(SpellLibrary.find(&"spark"))
+	assert_null(player.casting, "nothing is being cast")
+	assert_null(npc.foe_spell, "and the NPC sees nothing being cast")
+	assert_null(player.interrupt(), "so a Flinch finds nothing to break")
+	assert_almost_eq(player.chi, 100.0 - lightning.chi_cost, 0.0001, "and the chi stays spent, as for any cast given up")
+
+
+func test_choosing_another_spell_part_way_is_recorded_as_giving_up() -> void:
+	var recorder := DuelRecorder.new()
+	recorder.watch(duel)
+	duel.begin()
+	var lightning := SpellLibrary.find(&"lightning")
+	player_circle.prepare(lightning)
+	player_circle.strike(lightning.strokes[0].rune, lightning.strokes[0].position, clock)
+	player_circle.prepare(SpellLibrary.find(&"spark"))
+	var players := recorder.recording.events.filter(func (event): return int(event["side"]) == DuelRecording.PLAYER)
+	var kinds := players.map(func (event): return int(event["kind"]))
+	assert_eq(kinds, [DuelRecording.Kind.PREPARE, DuelRecording.Kind.STRIKE, DuelRecording.Kind.ABANDON, DuelRecording.Kind.PREPARE])
+
+
 func test_the_npc_stops_watching_once_the_spell_has_landed() -> void:
 	duel.begin()
 	_player_casts(&"spark")

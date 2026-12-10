@@ -237,6 +237,20 @@ func test_choosing_another_spell_does_not_end_it() -> void:
 	assert_true(circle.cadence.is_alive(), "there was no cast to give up")
 
 
+func test_choosing_another_spell_part_way_through_a_cast_ends_it() -> void:
+	# That is giving the cast up, by another key.
+	_cast(FIRE_BOLT, START)
+	var second := _after(FIRE_BOLT, START, 2.0)
+	circle.prepare(FIRE_BOLT)
+	circle.strike(FIRE_BOLT.strokes[0].rune, FIRE_BOLT.strokes[0].position, second)
+	circle.prepare(SPARK)
+	assert_false(circle.cadence.is_alive())
+	# On the beat of the first cast, and at its tempo: it would have followed.
+	var result := _cast(SPARK, _after(FIRE_BOLT, START, 4.0))
+	assert_eq(circle.cadence.verdict, Cadence.Verdict.FIRST, "the next cast has nothing to follow")
+	assert_eq(result.cadence_links, 0)
+
+
 func test_a_chill_narrows_the_beat_as_it_does_the_strokes() -> void:
 	var strict := tuning.stricter(0.5)
 	assert_almost_eq(strict.cadence_entry_window, tuning.cadence_entry_window * 0.5)
