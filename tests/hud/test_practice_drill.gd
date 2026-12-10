@@ -202,7 +202,8 @@ func test_the_summary_says_what_the_drill_came_to() -> void:
 	assert_true("Score 200, 50 a cast." in summary, summary)
 	assert_true("S 2 · Fizzle 1 · Given up 1" in summary, summary)
 	assert_true("Best streak 2, at B or better." in summary, summary)
-	assert_true("On the beat: 60% of 15 strokes were Perfect or Great." in summary, summary)
+	# 5 + 5 + 0 of the 15 strokes were Perfect or Great: Great is on the beat too.
+	assert_true("On the beat: 67% of 15 strokes were Perfect or Great." in summary, summary)
 	assert_true("Mean quality 70%." in summary, summary)
 	assert_eq(drill.summary_title(), "Drill of Fire Bolt: done")
 
