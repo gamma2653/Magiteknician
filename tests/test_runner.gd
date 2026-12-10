@@ -19,25 +19,51 @@ const TEST_SETTINGS_PATH := "user://test_settings.json"
 ## And where it records its duels.
 const TEST_REPLAY_DIR := "user://test_replays"
 
+## The longest one test may run, in seconds by the clock on the wall. A
+## test that waits for something that never comes would otherwise hold
+## the suite until CI gave up on it, without a word of which test it was.
+## A test caught in a loop that never awaits cannot be stopped this way,
+## so loops in tests have a limit of their own.
+const TEST_PATIENCE_SECONDS := 120
+
 var _catcher := TestErrorCatcher.new()
 var _only := ""
 var _passed := 0
 var _failed: Array[String] = []
+## The test that is running, as it is reported, or "" between tests.
+var _running := ""
+var _finished := false
 
 
 func _ready() -> void:
 	for argument in OS.get_cmdline_user_args():
 		if argument.begins_with("--only="):
 			_only = argument.trim_prefix("--only=")
-	Session.save_path = TEST_SAVE_PATH
+	_keep_to_the_tests_files()
 	DirAccess.remove_absolute(TEST_SAVE_PATH)
-	Session.replay_dir = TEST_REPLAY_DIR
 	_empty(TEST_REPLAY_DIR)
-	Settings.path = TEST_SETTINGS_PATH
 	DirAccess.remove_absolute(TEST_SETTINGS_PATH)
 	Settings.reset()
 	OS.add_logger(_catcher)
 	await _run_all()
+	_finish()
+
+
+## Points the game at the tests' own files. A test may point it elsewhere
+## for a while, and one that stopped part-way would leave it there for
+## every test after it.
+func _keep_to_the_tests_files() -> void:
+	Session.save_path = TEST_SAVE_PATH
+	Session.replay_dir = TEST_REPLAY_DIR
+	Settings.path = TEST_SETTINGS_PATH
+
+
+## Tidies up, says how it went and ends the run. It does so once: when the
+## last test is done, or when a test has run out of time.
+func _finish() -> void:
+	if _finished:
+		return
+	_finished = true
 	OS.remove_logger(_catcher)
 	DirAccess.remove_absolute(TEST_SAVE_PATH)
 	DirAccess.remove_absolute(TEST_SETTINGS_PATH)
@@ -93,6 +119,7 @@ func _run_script(path: String) -> void:
 	var test := instance as TestCase
 	add_child(test)
 	var label := path.trim_prefix(TEST_ROOT + "/")
+	_fail_on_errors(label, "as the script was set up")
 	for method in script.get_script_method_list():
 		var method_name: String = method["name"]
 		if not method_name.begins_with(METHOD_PREFIX):
@@ -102,17 +129,39 @@ func _run_script(path: String) -> void:
 		await _run_test(test, label, method_name)
 	remove_child(test)
 	test.queue_free()
+	# Let it go now, so that an error in its going is put down to this
+	# script, and not to the first test of the next.
+	await get_tree().process_frame
+	_fail_on_errors(label, "as the script was let go")
+
+
+## Fails the script `label` for each engine error raised outside its tests.
+func _fail_on_errors(label: String, when: String) -> void:
+	var errors := _catcher.take_errors()
+	if errors.is_empty():
+		return
+	print("  FAIL  %s (%s)" % [label, when])
+	for error in errors:
+		print("          engine error: %s" % [error])
+		_failed.append("%s: engine error %s: %s" % [label, when, error])
 
 
 func _run_test(test: TestCase, label: String, method_name: String) -> void:
+	var full_name := "%s::%s" % [label, method_name]
+	_running = full_name
+	get_tree().create_timer(TEST_PATIENCE_SECONDS, true, false, true).timeout.connect(
+		_on_out_of_patience.bind(full_name)
+	)
 	test.reset_state()
-	_catcher.take_errors()
 	test.before_each()
 	await test.call(method_name)
+	# Before after_each, so that it tidies up the tests' own files.
+	_keep_to_the_tests_files()
 	test.after_each()
 	test.free_managed()
 	# Let queued frees and deferred calls settle before the next test.
 	await get_tree().process_frame
+	_running = ""
 
 	var problems: Array[String] = test.failures.duplicate()
 	var errors := _catcher.take_errors()
@@ -122,7 +171,6 @@ func _run_test(test: TestCase, label: String, method_name: String) -> void:
 	if test.checks == 0:
 		problems.append("made no checks")
 
-	var full_name := "%s::%s" % [label, method_name]
 	if problems.is_empty():
 		_passed += 1
 		print("  pass  %s" % [full_name])
@@ -131,6 +179,24 @@ func _run_test(test: TestCase, label: String, method_name: String) -> void:
 	for problem in problems:
 		print("          %s" % [problem])
 		_failed.append("%s: %s" % [full_name, problem])
+
+
+## Fails the test `full_name` if it is still running, and ends the run:
+## whatever it waits for is still waited for, and more tests beside it
+## would say little that could be trusted.
+func _on_out_of_patience(full_name: String) -> void:
+	if _finished or _running != full_name:
+		return
+	var problem := "did not finish within %d seconds" % [TEST_PATIENCE_SECONDS]
+	print("  FAIL  %s" % [full_name])
+	print("          %s" % [problem])
+	_failed.append("%s: %s" % [full_name, problem])
+	# What went wrong on the way is most likely why.
+	for error in _catcher.take_errors():
+		print("          engine error: %s" % [error])
+		_failed.append("%s: engine error: %s" % [full_name, error])
+	print("          the run stops here")
+	_finish()
 
 
 func _report() -> void:

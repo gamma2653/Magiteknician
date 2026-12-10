@@ -90,11 +90,14 @@ func test_delay_on_the_way_does_not_change_the_verdict() -> void:
 	# are judged on when they were made, which the messages carry.
 	sender.message.disconnect(sender.message.get_connections()[0]["callable"])
 	var delays := [40_000, 900_000, 5_000, 400_000, 120_000, 700_000]
-	var arrival := START
+	# Kept in an array: a lambda works on its own copy of a plain local,
+	# so a number it added to would start from START again for every
+	# message, and the delays would never add up.
+	var arrival := [START]
 	sender.message.connect(func (contents):
-		arrival += delays[sent.size() % delays.size()]
+		arrival[0] += delays[sent.size() % delays.size()]
 		sent.append(contents)
-		remote.receive(DuelProtocol.through_json(contents), arrival + int(contents.get("t", 0)))
+		remote.receive(DuelProtocol.through_json(contents), arrival[0] + int(contents.get("t", 0)))
 	)
 	var mine := _cast_here(&"fire_bolt", [0.0, 0.08, -0.05, 0.12, 0.0])
 	assert_eq(results.size(), 1)

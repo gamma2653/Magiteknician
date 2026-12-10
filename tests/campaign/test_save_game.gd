@@ -4,7 +4,17 @@ extends TestCase
 const PATH := "user://test_save_game.json"
 
 
+# Before as well as after, so that a run killed part-way through does not
+# leave a file for the next to find where it expects none.
+func before_each() -> void:
+	_forget()
+
+
 func after_each() -> void:
+	_forget()
+
+
+func _forget() -> void:
 	DirAccess.remove_absolute(PATH)
 	DirAccess.remove_absolute(PATH + KeptFile.WRITING)
 	DirAccess.remove_absolute(PATH + KeptFile.UNREADABLE)

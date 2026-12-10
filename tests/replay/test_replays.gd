@@ -8,6 +8,9 @@ const MAIN_MENU := preload("res://magiteknician/menus/main_menu.tscn")
 const PATH := "user://test_recording.json"
 const BEAT := 250_000
 const START := 5_000_000
+## More turns than any recording here takes to play, so that one that
+## never ends fails its test instead of holding up the suite.
+const MOST_TURNS := 200_000
 
 
 func before_each() -> void:
@@ -78,7 +81,7 @@ func _play(recording: DuelRecording, step: float = 1.0 / 60.0) -> ReplayPlayer:
 	player.setup(recording, circles[0], circles[1])
 	player.begin()
 	var turns := 0
-	while not player.is_over() and turns < 200_000:
+	while not player.is_over() and turns < MOST_TURNS:
 		player.advance(step)
 		turns += 1
 		if turns % 600 == 0:
@@ -155,8 +158,11 @@ func test_a_recording_can_be_played_again_from_the_beginning() -> void:
 	assert_false(player.is_over())
 	assert_almost_eq(player.duel.elapsed_seconds, 0.0)
 	assert_almost_eq(player.progress(), 0.0)
-	while not player.is_over():
+	var turns := 0
+	while not player.is_over() and turns < MOST_TURNS:
 		player.advance(1.0 / 30.0)
+		turns += 1
+	assert_true(player.is_over(), "it plays to its end again")
 	assert_eq(_lines(player.duel), first)
 	assert_eq(first, _lines(duel))
 	assert_almost_eq(player.progress(), 1.0, 0.01)
@@ -192,8 +198,11 @@ func test_the_speed_can_be_changed_and_the_duel_is_the_same() -> void:
 		player.change_speed(false)
 	assert_almost_eq(player.speed, 0.25, 1e-6, "and a slowest")
 	player.speed = 4.0
-	while not player.is_over():
+	var turns := 0
+	while not player.is_over() and turns < MOST_TURNS:
 		player._process(1.0 / 60.0)
+		turns += 1
+	assert_true(player.is_over())
 	assert_eq(_lines(player.duel), _lines(duel))
 
 
@@ -476,8 +485,11 @@ func test_the_replay_arena_plays_the_recording_it_is_given() -> void:
 	assert_false(arena.player_circle.accepts_input)
 	assert_eq(arena.hud.player_panel.title.text, "Mary Farwell")
 	assert_eq(arena.hud.opponent_panel.title.text, "Morellis Kingston")
-	while not arena.player.is_over():
+	var turns := 0
+	while not arena.player.is_over() and turns < MOST_TURNS:
 		arena.player.advance(1.0 / 30.0)
+		turns += 1
+	assert_true(arena.player.is_over())
 	assert_eq(_lines(arena.player.duel), _lines(duel))
 	assert_true(arena.hud.overlay.visible)
 	assert_eq(arena.hud.overlay.confirm.text, "Watch again")
