@@ -5,6 +5,8 @@ extends TestCase
 const ARENA := preload("res://magiteknician/levels/duel_arena.tscn")
 const BEAT := 250_000
 const START := 5_000_000
+## How long a message takes to reach the other machine.
+const DELAY_USEC := 30_000
 
 var duel: Duel
 var player: Duelist
@@ -12,6 +14,9 @@ var foe: Duelist
 var player_circle: SpellCircle
 var foe_circle: SpellCircle
 var npc: NpcCaster
+## When what is being sent to the other machine was done, by the clock the
+## strokes are stamped with.
+var _made_at: int = 0
 
 
 func before_each() -> void:
@@ -330,6 +335,64 @@ func test_a_sender_is_not_believed_beyond_what_the_network_could_do() -> void:
 	var second := _after(&"fire_bolt", START, 2.5)
 	_send(remote, &"fire_bolt", second, second - START - 2_000_000, 30_000)
 	assert_eq(foe_circle.cadence.verdict, Cadence.Verdict.OFF_THE_BEAT, "it is judged by when it arrived")
+
+
+## A circle on another machine, shown the player's casts by the messages a
+## versus duel sends, each arriving DELAY_USEC after `_made_at`.
+func _watched_from_afar() -> SpellCircle:
+	var there := add_managed(SpellCircle.new()) as SpellCircle
+	there.accepts_input = false
+	var sender := add_managed(StrokeSender.new()) as StrokeSender
+	sender.circle = player_circle
+	var remote := add_managed(RemoteCaster.new()) as RemoteCaster
+	remote.circle = there
+	remote.me = player
+	remote.begin()
+	sender.message.connect(func (contents):
+		remote.receive(DuelProtocol.through_json(contents), _made_at + DELAY_USEC)
+	)
+	return there
+
+
+func _strike_seen(stroke: RuneStroke, at_usec: int) -> void:
+	_made_at = at_usec
+	player_circle.strike(stroke.rune, stroke.position, at_usec)
+
+
+## As _cast(), with each stroke sent when it is made.
+func _cast_seen(id: StringName, first_usec: int) -> CastResult:
+	var spell := _spell(id)
+	player.chi = player.max_chi
+	_made_at = first_usec
+	player_circle.prepare(spell)
+	for stroke in spell.strokes:
+		_strike_seen(stroke, first_usec + stroke.tick * BEAT)
+	return player_circle.last_result
+
+
+func test_a_cast_given_up_for_another_spell_is_judged_alike_on_both_machines() -> void:
+	# The other machine hears of it as given up. So must this one, or the
+	# two judge the next cast differently, and the host's verdict counts.
+	_begin_with_the_npc_stopped()
+	var there := _watched_from_afar()
+	_cast_seen(&"fire_bolt", START)
+	var second := _after(&"fire_bolt", START, 2.0)
+	var lightning := _spell(&"lightning")
+	player.chi = player.max_chi
+	player_circle.prepare(lightning)
+	_strike_seen(lightning.strokes[0], second)
+	assert_eq(there.state, SpellCircle.State.CASTING)
+	_made_at = second + BEAT
+	player_circle.prepare(_spell(&"spark"))
+	assert_eq(there.state, SpellCircle.State.READY, "given up there, as here")
+	assert_eq(there.actual.runes.size(), 0)
+	# On the beat the first cast set, and at its tempo: but for the cast
+	# given up between, it would have followed.
+	var here := _cast_seen(&"spark", _after(&"fire_bolt", START, 4.0))
+	assert_eq(here.cadence_links, 0, "the cast given up ended the cadence here")
+	assert_not_null(there.last_result)
+	assert_eq(there.last_result.cadence_links, here.cadence_links, "and there")
+	assert_eq(there.cadence.verdict, player_circle.cadence.verdict)
 
 
 # On the screen
