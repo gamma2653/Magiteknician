@@ -1,5 +1,30 @@
 # magiteknician
 
+## 0.4.0
+
+### Minor Changes
+
+- 9c24079: A training sphere stands in the practice range, and a cast that is finished lands on it as it would on a foe in a duel: it is seen, written and heard. The sphere is whole again before every cast, and you are taken to be half hurt, so that a mending always has something to mend.
+- 07d61e9: The runes, the spells and the menus each have a volume of their own. In the options, under **Volume**, which is still the volume of everything, they can each be turned up, down or off, and each is heard at its new volume as its slider is let go.
+- abfc3cc: The card on which the spells to bring are chosen has the menus' tones: the spells one tone, and Done the one under it. So do the card over a duel, the practice range's Back, the buttons under a recording and the question asked before starting over. Only the spell bar is left silent.
+- d956545: Three spells that use φ, Equivalence. Transmute makes your ward into health. Exchange gives you the foe's ward and the foe yours. Echo casts the foe's last spell again as your own. The campaign teaches them and the instructors know them. Players whose games have different spells can still duel, with the spells both have.
+- 5eb5320: Versus: a host on the same network is listed in the versus menu, to be joined by pressing it. The port can be chosen, and written after an address. When a duel is over it can be fought again, once both players have asked to.
+- c02ad4b: Six spells of the higher ranks, whose rhythms are not even and have to be learned: Sunder, Stillness, Rime Lance, Restoration, Aegis and Cataclysm. The second half of the campaign teaches them. The practice range writes a spell's rhythm as the ticks from each stroke to the next. No two spells have the same rhythm.
+- c18a383: Cadence. When a cast is over its beat goes on, and a cast that begins on a beat of it, at the same tempo, follows the one before. Each cast in a row that does is 5% stronger than the last, up to 20%. A fizzle, a cast given up and a cast broken end it. The instructors keep a cadence too.
+- 2ed9325: The campaign menu, the list of recordings and the versus menu have the main menu's tones: each button a tone of its own, going down the buttons, and brighter as the cursor comes to it. A button that cannot be pushed is silent. The options menu has them too, a tone a row, and an entry of a list sounds as the button it is the choice for: a duel as Duel, a recording as Watch, a host nearby as Join.
+- 9d0de24: The opponents speak. Each greets you before the duel, remarks on it as it goes, and has the last word when it is over. The campaign tells what happens before each duel and after it, won or lost, and has an epilogue. The card over the arena can be read: it no longer lets the runes under it show through, and it stays in the middle of the screen however much is on it.
+- d41b747: The keys that choose a spell can be changed in the options, on a page of their own beside the keys of the runes, and a spell can be put on a button of the mouse: the middle one, the wheel, or one of the two on the side. A key that the other page has is refused, and the options say what has it. The slots of the spell bar, and the card on which the spells to bring are chosen, show the key or button of each.
+- 9f1d3b4: A recording now notes the rules of the spells that were brought, and the list of recordings says which of them have changed since the duel was fought, as the replay does while it plays. A recording from before says that it is not known. The guest's copy of a versus duel keeps the rules of the spells as the host had them, and says which of them the guest's game has differently.
+- eae364a: The guest of a versus duel now keeps a recording of it as well. The host sends it what it writes down as the duel goes, and it plays out as the host's does. Replays says which side of a versus duel you were on. Players on the old version can still duel players on the new one; a guest whose host has the old version has no recording of the duel.
+- 7453de5: Replays. Every duel you finish is recorded, against an NPC or as the host of a duel against another player, and the last thirty are kept. Replays in the main menu lists them. A recording can be paused, slowed to a quarter of its speed, hurried to four times it, and begun again.
+- 89602a4: Loadouts. Six spells can be brought to a duel, and which six is chosen before it: in the campaign from the spells you have learned, and in versus from every spell there is. Each player in versus is told what the other brings. The practice range has more spells than number keys, and the last slot of its bar turns the page.
+- 8d25bc6: The game can be played on the whole screen: turn on **Full screen** under **Window** in the options.
+- 49cbf5c: The keys can be chosen in the options: the seven runes, hearing the spell and giving up a cast. A key that is in use changes places with the one it replaces. The runes can be had in seven colours that can be told apart by an eye that does not see red, or green, or blue. As they were painted, two of them are all but one colour to an eye that does not see red.
+
+### Patch Changes
+
+- 82fb1d4: A recording made in another version of the game now says so in the list of recordings, since it plays out by the rules of the version you have now.
+
 ## 0.3.0
 
 ### Minor Changes
