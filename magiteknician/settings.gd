@@ -7,7 +7,8 @@ extends Node
 ##
 ## The file is JSON, as the save is: it can be read, and mended, in a text
 ## editor. A choice is written by name, so the file outlives a change to
-## the order of the choices.
+## the order of the choices. It is written whole or not at all, and one
+## that cannot be read is put aside rather than written over. See KeptFile.
 
 ## Sent when any of the options has changed.
 signal changed
@@ -352,28 +353,33 @@ func take(data: Dictionary) -> void:
 	changed.emit()
 
 
+## Writes the options to `path`, whole or not at all. If they cannot be
+## written they are still to be kept, and keep() tries again.
 func write() -> Error:
-	var file := FileAccess.open(path, FileAccess.WRITE)
-	if file == null:
-		var error := FileAccess.get_open_error()
+	var error := KeptFile.write(path, JSON.stringify(to_dict(), "\t"))
+	if error != OK:
+		_is_unkept = true
 		push_warning("The options could not be saved to %s: %s" % [path, error_string(error)])
 		return error
-	file.store_string(JSON.stringify(to_dict(), "\t"))
-	file.close()
 	_is_unkept = false
 	return OK
 
 
 ## Takes the options from the file at `path`. Returns false if there is
 ## none, or if what is there cannot be read, and then the options are what
-## they are before the player has chosen anything.
+## they are before the player has chosen anything. A file that cannot be
+## read is put aside, so that the next choice does not write over it.
 func read() -> bool:
 	if not FileAccess.file_exists(path):
 		reset()
 		return false
 	var json := JSON.new()
 	if json.parse(FileAccess.get_file_as_string(path)) != OK or json.data is not Dictionary:
-		push_warning("The options at %s could not be read and will be ignored." % [path])
+		var aside := KeptFile.set_aside(path)
+		if aside.is_empty():
+			push_warning("The options at %s could not be read and will be ignored." % [path])
+		else:
+			push_warning("The options at %s could not be read and will be ignored. They have been put aside as %s." % [path, aside])
 		reset()
 		return false
 	take(json.data)

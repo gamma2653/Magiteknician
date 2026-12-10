@@ -199,14 +199,19 @@ func test_pushing_a_button_plays_its_tone() -> void:
 	assert_eq(player.stream, sounds["opt3"])
 	assert_almost_eq(player.pitch_scale, 1.0)
 
+	# A menu that is leaving answers to no other button, so each is pressed
+	# as if the one before had not been.
+	menu.btn_pressed = menu.MenuItem.NONE
 	menu._on_replays_pressed()
 	assert_eq(player.stream, sounds["opt4"])
 	assert_almost_eq(player.pitch_scale, 1.0 / Player.SEMITONE)
 
+	menu.btn_pressed = menu.MenuItem.NONE
 	menu._on_options_pressed()
 	assert_eq(player.stream, sounds["opt4"])
 	assert_almost_eq(player.pitch_scale, 1.0 / pow(Player.SEMITONE, 2.0))
 
+	menu.btn_pressed = menu.MenuItem.NONE
 	menu._on_quit_pressed()
 	assert_eq(player.stream, sounds["opt4"])
 	assert_almost_eq(player.pitch_scale, 1.0 / pow(Player.SEMITONE, 3.0))

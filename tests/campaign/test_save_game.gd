@@ -6,6 +6,7 @@ const PATH := "user://test_save_game.json"
 
 func after_each() -> void:
 	DirAccess.remove_absolute(PATH)
+	DirAccess.remove_absolute(PATH + KeptFile.UNREADABLE)
 
 
 func _save() -> SaveGame:
@@ -54,6 +55,24 @@ func test_a_file_that_is_not_a_save_is_ignored() -> void:
 	file.store_string("[1, 2, 3]")
 	file.close()
 	assert_null(SaveGame.read(PATH))
+
+
+func test_a_save_that_cannot_be_read_is_put_aside() -> void:
+	allow_errors = true
+	var text := '{"campaign_id": "a_campaign", "stages_cleared": 3,'
+	var file := FileAccess.open(PATH, FileAccess.WRITE)
+	file.store_string(text)
+	file.close()
+	assert_null(SaveGame.read(PATH))
+	assert_false(FileAccess.file_exists(PATH), "so that a new game does not write over it")
+	assert_eq(FileAccess.get_file_as_string(PATH + KeptFile.UNREADABLE), text, "and it can still be mended")
+
+
+func test_a_save_is_written_with_nothing_left_beside_it() -> void:
+	assert_eq(_save().write(PATH), OK)
+	assert_eq(_save().write(PATH), OK, "and written again over itself")
+	assert_false(FileAccess.file_exists(PATH + KeptFile.WRITING))
+	assert_not_null(SaveGame.read(PATH))
 
 
 func test_a_save_with_parts_missing_is_filled_in() -> void:

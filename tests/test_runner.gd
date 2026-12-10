@@ -41,6 +41,10 @@ func _ready() -> void:
 	OS.remove_logger(_catcher)
 	DirAccess.remove_absolute(TEST_SAVE_PATH)
 	DirAccess.remove_absolute(TEST_SETTINGS_PATH)
+	# And what was put aside, or left part-written, beside them.
+	for path in [TEST_SAVE_PATH, TEST_SETTINGS_PATH]:
+		DirAccess.remove_absolute(path + KeptFile.WRITING)
+		DirAccess.remove_absolute(path + KeptFile.UNREADABLE)
 	_empty(TEST_REPLAY_DIR)
 	DirAccess.remove_absolute(TEST_REPLAY_DIR)
 	StrokePace.settle_now()

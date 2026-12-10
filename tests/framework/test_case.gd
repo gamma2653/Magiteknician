@@ -100,7 +100,8 @@ func add_managed(node: Node) -> Node:
 func forget_progress() -> void:
 	Session.clear()
 	Session.save = null
-	DirAccess.remove_absolute(Session.save_path)
+	for path in [Session.save_path, Session.save_path + KeptFile.WRITING, Session.save_path + KeptFile.UNREADABLE]:
+		DirAccess.remove_absolute(path)
 
 
 ## Throws away the duels that have been recorded. The runner has already
@@ -115,7 +116,8 @@ func forget_replays() -> void:
 ## which makes the game as loud as it is before anything is chosen.
 ## The runner has already pointed the game at a file of the tests' own.
 func forget_settings() -> void:
-	DirAccess.remove_absolute(Settings.path)
+	for path in [Settings.path, Settings.path + KeptFile.WRITING, Settings.path + KeptFile.UNREADABLE]:
+		DirAccess.remove_absolute(path)
 	Settings.reset()
 	StrokePace.settle_now()
 

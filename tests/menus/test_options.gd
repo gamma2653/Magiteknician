@@ -226,3 +226,14 @@ func test_back_goes_back() -> void:
 	var options := _open()
 	options._on_back_pressed()
 	assert_true(options.going_back)
+
+
+func test_back_pressed_again_while_the_menu_fades_out_changes_nothing() -> void:
+	var options := _open()
+	options._on_back_pressed()
+	var timer: Timer = options.get_node("FadeTransition/FadeTimer")
+	await get_tree().create_timer(0.2).timeout
+	var left := timer.time_left
+	options._on_back_pressed()
+	assert_almost_eq(timer.time_left, left, 0.01, "the fade goes on, and is not begun again")
+	assert_true(options.going_back)
