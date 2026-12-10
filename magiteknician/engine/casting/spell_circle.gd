@@ -152,9 +152,17 @@ func _ready() -> void:
 		prepare(spell)
 
 
-## Lays `new_spell` out on the circle, dropping any cast in progress.
+## Lays `new_spell` out on the circle. A cast in progress is given up
+## first, as abandon() gives it up, and is said to have been.
 func prepare(new_spell: Spell) -> void:
-	stop_demonstration()
+	# Choosing a spell part-way through a cast gives the cast up. Dropped
+	# without a word, a duel would go on taking it for the cast in progress,
+	# for a Flinch to break and for the foe to read; the beat it was keeping
+	# would go on as though it had been finished; and the other machine of a
+	# versus duel, which hears of it as given up, would judge the next cast
+	# otherwise than this one does. Between casts this only stops the
+	# demonstration.
+	abandon()
 	spell = new_spell
 	actual.clear_runes()
 	_reset_record()
