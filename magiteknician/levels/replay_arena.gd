@@ -5,6 +5,12 @@ extends Transitionable
 
 const PAUSE_TEXT := "Pause"
 const PLAY_TEXT := "Play"
+const AGAIN_TEXT := "Watch again"
+## The heading of the card at the end of a recording in which nobody won.
+const UNFINISHED_TEXT := "Not finished"
+## Said at the end of a recording that ends, as the duel did, before
+## anybody had won.
+const ENDS_UNFINISHED := "The recording ends before either of them had won."
 
 const MenuTones := preload("res://magiteknician/menus/menu_tones.gd")
 
@@ -49,7 +55,10 @@ func _ready() -> void:
 	MenuTones.give(self, [pause_button, [slower_button, faster_button], again_button, $HUD/Strip/Back])
 
 	if recording == null or not recording.problems().is_empty():
-		hud.overlay.show_notice("Nothing to watch", "", "There is no recording here that can be played.", true)
+		var why := "There is no recording here that can be played."
+		if recording != null:
+			why = "This recording cannot be played. %s" % [" ".join(recording.problems())]
+		hud.overlay.show_notice("Nothing to watch", "", why, true)
 		strip.hide()
 		player.set_process(false)
 		hud.fade_in()
@@ -102,12 +111,38 @@ func _name_players_spell(spell: Spell) -> void:
 
 
 func _on_finished() -> void:
-	var text := "The duel lasted %d seconds.\n%s ended with %d health of %d, and %s with %d of %d." % [
-		roundi(player.duel.elapsed_seconds),
-		player.duel.player.display_name, ceili(player.duel.player.health), roundi(player.duel.player.max_health),
-		player.duel.opponent.display_name, ceili(player.duel.opponent.health), roundi(player.duel.opponent.max_health),
-	]
-	hud.overlay.show_result(player.duel.player_won(), player.duel.opponent.display_name, text, "Watch again")
+	var duel := player.duel
+	var parts: PackedStringArray = []
+	var ending := ending_text()
+	if not ending.is_empty():
+		parts.append(ending)
+	parts.append("The duel lasted %d seconds.\n%s ended with %d health of %d, and %s with %d of %d." % [
+		roundi(duel.elapsed_seconds),
+		duel.player.display_name, ceili(duel.player.health), roundi(duel.player.max_health),
+		duel.opponent.display_name, ceili(duel.opponent.health), roundi(duel.opponent.max_health),
+	])
+	var text := "\n\n".join(parts)
+	if duel.is_over():
+		hud.overlay.show_result(duel.player_won(), duel.opponent.display_name, text, AGAIN_TEXT)
+	else:
+		# Nobody won. Defeat would say that the player lost.
+		hud.overlay.show_notice(UNFINISHED_TEXT, "against %s" % [duel.opponent.display_name], text, true, AGAIN_TEXT)
+
+
+## What is said of how the recording ended, above the figures: that
+## nobody had won, or, if it has ended otherwise than the duel did, how
+## that ended. Empty when it ended as the duel did, with a winner.
+func ending_text() -> String:
+	var duel := player.duel
+	var now := -1
+	if duel.is_over():
+		now = DuelRecording.PLAYER if duel.player_won() else DuelRecording.OPPONENT
+	if now == recording.winner:
+		return ENDS_UNFINISHED if now == -1 else ""
+	# It is played by the rules as they are now, and has not gone as it went.
+	if recording.winner == -1:
+		return "When it was fought, it was left before either of them had won."
+	return "When it was fought, %s won." % [recording.name_of(recording.winner)]
 
 
 func _on_pause_pressed() -> void:

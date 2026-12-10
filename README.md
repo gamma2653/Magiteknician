@@ -70,7 +70,9 @@ The guest of a duel cannot record it from what it saw. Its strokes reach the hos
 
 A recording is played by the rules as they are now. So it notes, for each spell that was brought, the rules it was cast by: its runes, its rhythm, where each rune sits, what it costs and what it does. Its name, its description, its school and its rank change nothing in a duel, and changing them is no change. When the list is opened each recording is held up against the spells as they are, and of one whose spells have changed it says which, beside the version it was fought in: *Fire Bolt has changed since this duel was fought, and is played as it is now.* Such a duel may not go as it went. It can still be watched, and while it plays the same is said above the buttons under it. The guest's copy of a versus duel notes the spells as the host had them, since the duel was decided by the host's. A recording made before spells were noted still plays, by the rules as they are now, and the list says that whether its spells have changed is not known.
 
-The recordings are files of JSON in `replays` in the game's user folder, and can be copied from one machine to another.
+If a recording ends differently from the duel, the card at its end says who won when the duel was fought. A recording that ends before either side has won says so, and does not call it a defeat.
+
+The recordings are files of JSON in `replays` in the game's user folder, and can be copied from one machine to another. Each is written whole or not at all, and never over another: two duels against the same foe begun in the same second are kept as two. A file there that cannot be read, because it is damaged or from a version of the game that writes recordings otherwise, is not listed, and the list says how many there are; it still counts among the thirty. A recording that can be read but not played, because it casts a spell the game no longer has, is listed, and says why it cannot be watched.
 
 ### What you bring
 
@@ -379,8 +381,8 @@ magiteknician/
   campaigns/      One .tres for each campaign
   session.gd      What one scene tells the next, and the player's progress
   settings.gd     What the player has chosen in the options
-  kept_file.gd    KeptFile, by which the options and the save are written
-                  whole or not at all
+  kept_file.gd    KeptFile, by which the options, the save and the
+                  recordings are written whole or not at all
   self_check.gd   Lets a build be asked whether it is whole
 tests/
 scripts/release/  Copies the version into project.godot; tags a release;

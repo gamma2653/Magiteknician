@@ -376,6 +376,28 @@ func test_a_file_that_is_not_a_recording_is_passed_over() -> void:
 	assert_eq(DuelRecording.all_in("user://no_such_directory").size(), 0)
 
 
+func test_two_duels_begun_in_the_same_second_against_the_same_foe_are_both_kept() -> void:
+	var first := _recording("2026-09-28T21:30:05").keep_in(Session.replay_dir)
+	var later := _recording("2026-09-28T21:30:05").keep_in(Session.replay_dir)
+	assert_ne(later, first, "the second is not written over the first")
+	assert_eq(later, Session.replay_dir.path_join("2026-09-28T21-30-05_rizzle_dram_2.json"))
+	assert_eq(DuelRecording.all_in(Session.replay_dir).size(), 2)
+	assert_eq(DuelRecording.paths_in(Session.replay_dir)[0], later, "and the later is listed first")
+
+
+func test_a_recording_is_kept_whole_and_nothing_is_left_beside_it() -> void:
+	var path := _recording("2026-09-28T21:30:05").keep_in(Session.replay_dir)
+	assert_not_null(DuelRecording.read(path))
+	assert_false(FileAccess.file_exists(path + KeptFile.WRITING), "what was written took its place")
+
+
+func _write_nonsense(file_name: String) -> void:
+	DirAccess.make_dir_recursive_absolute(Session.replay_dir)
+	var file := FileAccess.open(Session.replay_dir.path_join(file_name), FileAccess.WRITE)
+	file.store_string("nonsense")
+	file.close()
+
+
 # In the game
 
 func _win(arena: Node) -> void:
@@ -442,6 +464,37 @@ func test_the_replays_menu_lists_what_was_recorded() -> void:
 	assert_eq(menu.heading.text, "Victory against Mary Farwell")
 	menu._on_watch_pressed()
 	assert_eq(Session.replay.name_of(DuelRecording.OPPONENT), "Mary Farwell")
+
+
+func test_the_replays_menu_says_why_a_recording_cannot_be_watched() -> void:
+	var broken := _recording("2026-09-28T21:30:05")
+	broken.events[0]["spell"] = "fireball"
+	broken.keep_in(Session.replay_dir)
+	var menu: Node = add_managed(REPLAYS_MENU.instantiate())
+	assert_eq(menu.list.get_child_count(), 1, "it is listed")
+	assert_true(menu.watch_button.disabled)
+	assert_true(menu.changes.visible)
+	assert_true("There is no spell with the id 'fireball'." in menu.changes.text, menu.changes.text)
+
+
+func test_the_replays_menu_says_how_many_files_it_could_not_read() -> void:
+	_write_nonsense("2026-09-29T00-00-00_nonsense.json")
+	var menu: Node = add_managed(REPLAYS_MENU.instantiate())
+	assert_eq(menu.list.get_child_count(), 0)
+	assert_eq(menu.unreadable, 1)
+	assert_false(menu.NONE_YET in menu.explanation.text, "something was recorded")
+	assert_true(menu.NONE_READABLE in menu.explanation.text)
+	assert_true("could not be read" in menu.explanation.text)
+
+
+func test_the_replays_menu_lists_what_it_can_read_beside_what_it_cannot() -> void:
+	_recording("2026-09-28T21:30:05").keep_in(Session.replay_dir)
+	_write_nonsense("2026-09-29T00-00-00_nonsense.json")
+	var menu: Node = add_managed(REPLAYS_MENU.instantiate())
+	assert_eq(menu.list.get_child_count(), 1)
+	assert_eq(menu.unreadable, 1)
+	assert_true("The last %d duels are kept." % [DuelRecording.KEEP] in menu.explanation.text)
+	assert_true("One file there could not be read" in menu.explanation.text)
 
 
 func test_the_replays_menu_says_when_there_is_nothing_to_watch() -> void:
@@ -538,3 +591,53 @@ func test_the_replay_arena_with_nothing_to_watch_says_so() -> void:
 	assert_true(arena.hud.overlay.visible)
 	assert_eq(arena.hud.overlay.heading.text, "Nothing to watch")
 	assert_false(arena.strip.visible)
+
+
+func test_the_replay_arena_says_why_a_recording_cannot_be_played() -> void:
+	var broken := _recording("2026-09-28T21:30:05")
+	broken.events[0]["spell"] = "fireball"
+	Session.replay = broken
+	var arena: Node = add_managed(REPLAY_ARENA.instantiate())
+	assert_eq(arena.hud.overlay.heading.text, "Nothing to watch")
+	assert_true("There is no spell with the id 'fireball'." in arena.hud.overlay.body.text, arena.hud.overlay.body.text)
+
+
+## Plays the recording in the replay arena to its end, and returns the arena.
+func _watch_to_the_end(recording: DuelRecording) -> Node:
+	Session.replay = recording
+	var arena: Node = add_managed(REPLAY_ARENA.instantiate())
+	arena.player.set_process(false)
+	var turns := 0
+	while not arena.player.is_over() and turns < MOST_TURNS:
+		arena.player.advance(1.0 / 30.0)
+		turns += 1
+	return arena
+
+
+func test_a_recording_that_ends_before_anybody_won_is_not_called_a_defeat() -> void:
+	var fought: Array = await _fight(17, 6.0)
+	assert_eq(fought[1].winner, -1)
+	var arena := _watch_to_the_end(fought[1])
+	assert_true(arena.player.is_over())
+	assert_false(arena.player.duel.is_over(), "nobody won")
+	assert_eq(arena.hud.overlay.heading.text, arena.UNFINISHED_TEXT)
+	assert_true(arena.ENDS_UNFINISHED in arena.hud.overlay.body.text)
+	assert_true(arena.hud.overlay.confirm.visible)
+	assert_eq(arena.hud.overlay.confirm.text, "Watch again")
+
+
+func test_a_recording_that_ends_otherwise_than_the_duel_did_says_how_that_ended() -> void:
+	var fought: Array = await _fight(17, 6.0)
+	# As if it had been won when it was fought, and goes otherwise now.
+	fought[1].winner = DuelRecording.PLAYER
+	var arena := _watch_to_the_end(fought[1])
+	assert_eq(arena.hud.overlay.heading.text, arena.UNFINISHED_TEXT)
+	assert_true("When it was fought, Mary Farwell won." in arena.hud.overlay.body.text, arena.hud.overlay.body.text)
+
+
+func test_a_recording_that_ends_as_the_duel_did_says_nothing_more() -> void:
+	var fought: Array = await _fight(3)
+	var arena := _watch_to_the_end(fought[1])
+	assert_true(arena.player.duel.is_over())
+	assert_eq(arena.ending_text(), "")
+	assert_ne(arena.hud.overlay.heading.text, arena.UNFINISHED_TEXT)
