@@ -28,6 +28,9 @@ const KEEP := 30
 ## A recording begins its strokes' clocks here, in microseconds. Where
 ## they began in the duel is nobody's business.
 const CLOCK_STARTS := 1_000_000
+## What is said of a recording from before the rules of its spells were
+## noted.
+const UNKNOWN_CHANGES := "Whether its spells have changed since is not known: it was recorded before the game noted them."
 
 ## The version of the game the duel was fought in.
 var game_version: String = ""
@@ -58,6 +61,14 @@ var seconds: float = 0.0
 var winner: int = -1
 ## Mean quality of the casts the player finished.
 var mean_quality: float = 0.0
+## The rules of each spell either side brought, as they were when the duel
+## was fought: Spell.fingerprint(), by id. The recording is played by the
+## rules as they are now, so a spell whose fingerprint has changed since
+## may not go as it went.
+var fingerprints: Dictionary = {}
+## False for a recording from before the rules of its spells were noted.
+## Whether they have changed since is then not known.
+var knows_its_spells: bool = false
 
 
 ## Writes `duelist` down as the one on `side`.
@@ -132,6 +143,69 @@ func fought_in_another_version() -> bool:
 	return not game_version.is_empty() and not now.is_empty() and game_version != now
 
 
+## Notes the rules of every spell either side brought, as they are now.
+## Call it once both sides have been described.
+func note_spells() -> void:
+	fingerprints = {}
+	for id in brought():
+		var spell := SpellLibrary.find(StringName(id))
+		if spell != null:
+			fingerprints[id] = spell.fingerprint()
+	knows_its_spells = true
+
+
+## The ids of the spells either side brought, the player's first, each
+## once.
+func brought() -> PackedStringArray:
+	var ids: PackedStringArray = []
+	for side in [PLAYER, OPPONENT]:
+		var said: Variant = sides[side].get("spells", [])
+		if said is not Array:
+			continue
+		for id: Variant in said:
+			if not ids.has(str(id)):
+				ids.append(str(id))
+	return ids
+
+
+## The spells that have changed since the duel was fought, as they are
+## now, in the order they were brought. Empty if none has, or if it is not
+## known. A spell the game no longer has has not changed: it is gone, and
+## a recording that casts it cannot be played.
+func changed_spells() -> Array[Spell]:
+	var changed: Array[Spell] = []
+	if not knows_its_spells:
+		return changed
+	var ids := brought()
+	for id: Variant in fingerprints:
+		if not ids.has(str(id)):
+			ids.append(str(id))
+	for id in ids:
+		if not fingerprints.has(id):
+			continue
+		var spell := SpellLibrary.find(StringName(id))
+		if spell != null and spell.fingerprint() != str(fingerprints[id]):
+			changed.append(spell)
+	return changed
+
+
+## What there is to say of the recording's spells, e.g. "Fire Bolt and
+## Ward have changed since this duel was fought, and are played as they are
+## now." Empty when none of them has.
+func spell_changes() -> String:
+	if not knows_its_spells:
+		return UNKNOWN_CHANGES
+	var names: PackedStringArray = []
+	for spell in changed_spells():
+		names.append(spell.display_name)
+	if names.is_empty():
+		return ""
+	if names.size() == 1:
+		return "%s has changed since this duel was fought, and is played as it is now." % [names[0]]
+	var listed := "%s and %s" % [", ".join(names.slice(0, names.size() - 1)), names[names.size() - 1]]
+	return "%s have changed since this duel was fought, and are played as they are now." % [listed]
+
+
 ## Everything wrong with the recording. Empty when it can be played.
 func problems() -> PackedStringArray:
 	var found: PackedStringArray = []
@@ -153,7 +227,7 @@ func problems() -> PackedStringArray:
 
 
 func to_dict() -> Dictionary:
-	return {
+	var written := {
 		"version": VERSION,
 		"game_version": game_version,
 		"recorded_at": recorded_at,
@@ -165,6 +239,10 @@ func to_dict() -> Dictionary:
 		"winner": winner,
 		"mean_quality": mean_quality,
 	}
+	# A recording from before them does not pretend to know them.
+	if knows_its_spells:
+		written["fingerprints"] = fingerprints.duplicate()
+	return written
 
 
 ## The recording that to_dict() made, or null if `data` is not one that
@@ -185,6 +263,13 @@ static func from_dict(data: Dictionary) -> DuelRecording:
 	recording.seconds = float(data.get("seconds", 0.0))
 	recording.winner = clampi(int(data.get("winner", -1)), -1, OPPONENT)
 	recording.mean_quality = float(data.get("mean_quality", 0.0))
+	# A recording from before the rules of its spells were noted, or one that
+	# does not say them properly, is still a recording. Whether its spells
+	# have changed is not known.
+	var written_prints: Variant = fingerprints_from(data.get("fingerprints"))
+	if written_prints is Dictionary:
+		recording.fingerprints = written_prints
+		recording.knows_its_spells = true
 	for side in 2:
 		if written_sides[side] is not Dictionary:
 			return null
@@ -195,6 +280,21 @@ static func from_dict(data: Dictionary) -> DuelRecording:
 			return null
 		recording.events.append(event)
 	return recording
+
+
+## `written` as the fingerprints of a recording's spells, by id, or null if
+## it is not that. It is how a recording read from a file and the rules
+## sent by the host of a versus duel are both read.
+static func fingerprints_from(written: Variant) -> Variant:
+	if written is not Dictionary:
+		return null
+	var taken := {}
+	for id: Variant in written:
+		var value: Variant = written[id]
+		if id is not String or String(id).is_empty() or value is not String or String(value).is_empty():
+			return null
+		taken[id] = value
+	return taken
 
 
 ## `written` as one of the events of a recording, or {} if it is not one.

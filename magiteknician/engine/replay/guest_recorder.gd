@@ -22,6 +22,8 @@ var _has_finished: bool = false
 
 
 ## `me` is the player on this machine and `foe` the host, as they begin.
+## The rules of the spells they brought are the host's to say, since the
+## duel is decided by them, and until it says them they are not known.
 func _init(me: Duelist, foe: Duelist) -> void:
 	recording.game_version = SelfCheck.version()
 	recording.recorded_at = Time.get_datetime_string_from_system(false, false)
@@ -34,6 +36,7 @@ func _init(me: Duelist, foe: Duelist) -> void:
 ## Takes what the host writes down, and the end of the duel, from `mirror`.
 func watch(mirror: DuelMirror) -> void:
 	mirror.noted.connect(take)
+	mirror.told_rules.connect(take_fingerprints)
 	# A note the mirror would not pass on is a piece missing all the same.
 	mirror.note_refused.connect(func (): is_whole = false)
 	mirror.finished.connect(func (i_won: bool):
@@ -53,6 +56,19 @@ func take(event: Dictionary) -> bool:
 		return false
 	copy["side"] = DuelRecording.OPPONENT if int(copy["side"]) == DuelRecording.PLAYER else DuelRecording.PLAYER
 	recording.events.append(copy)
+	return true
+
+
+## Takes `written`, the fingerprints of the spells brought as the host's
+## game has them. A spell this game has differently is changed already, and
+## the recording will say so. Returns false if they could not be taken; the
+## recording is still whole, and does not know its spells.
+func take_fingerprints(written: Variant) -> bool:
+	var taken: Variant = DuelRecording.fingerprints_from(written)
+	if taken is not Dictionary or _has_finished:
+		return false
+	recording.fingerprints = taken
+	recording.knows_its_spells = true
 	return true
 
 

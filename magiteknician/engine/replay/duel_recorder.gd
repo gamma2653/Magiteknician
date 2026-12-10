@@ -29,6 +29,9 @@ func watch(duel_: Duel, occasion: String = "duel", opponent_title: String = "") 
 	recording.occasion = occasion
 	recording.describe_side(DuelRecording.PLAYER, duel.player)
 	recording.describe_side(DuelRecording.OPPONENT, duel.opponent, opponent_title)
+	# The rules of what they brought, so that the recording can say later
+	# whether any of them has changed.
+	recording.note_spells()
 	for side in [DuelRecording.PLAYER, DuelRecording.OPPONENT]:
 		var circle := _circle(side)
 		# A spell that was laid out before anybody was watching.

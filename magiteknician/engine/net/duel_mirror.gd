@@ -20,6 +20,9 @@ signal noted(event: Dictionary)
 ## The host wrote something down, and what arrived could not be taken. A
 ## copy of its recording now has a piece missing.
 signal note_refused
+## The host said what the rules of the spells brought are: the fingerprint
+## of each, by id, as its game has them.
+signal told_rules(fingerprints: Dictionary)
 
 ## The player on this machine, and the one on the host.
 var me: Duelist
@@ -70,6 +73,8 @@ func receive(contents: Variant) -> bool:
 				note_refused.emit()
 				return false
 			noted.emit(DuelRecording.event_from(contents["event"]))
+		DuelProtocol.RULES:
+			told_rules.emit(contents["spells"])
 		DuelProtocol.FINISHED:
 			is_over = true
 			i_won = not contents["host_won"]

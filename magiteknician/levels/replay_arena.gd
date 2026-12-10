@@ -19,6 +19,7 @@ const MenuTones := preload("res://magiteknician/menus/menu_tones.gd")
 @onready var faster_button: Button = %Faster
 @onready var again_button: Button = %Again
 @onready var progress: Label = %Progress
+@onready var changes: Label = %Changes
 
 var recording: DuelRecording
 var _destination: String = ""
@@ -53,6 +54,12 @@ func _ready() -> void:
 		player.set_process(false)
 		hud.fade_in()
 		return
+	# A spell that has changed since is played as it is now. That is said for
+	# as long as the recording plays. Not knowing is said in the list, and
+	# not here.
+	if not recording.changed_spells().is_empty():
+		changes.text = recording.spell_changes()
+		changes.show()
 	player.setup(recording, player_circle, opponent_circle)
 	_begin()
 	hud.fade_in()
