@@ -277,6 +277,12 @@ func test_a_ward_that_is_wasted_is_not_shown() -> void:
 	assert_eq(_only(SpellMark.Kind.GRADE).text, "S", "the cast was still made, and made well")
 
 
+func test_a_bulwark_that_is_wasted_is_not_shown() -> void:
+	me.raise_ward(50.0, 10.0)
+	_cast(&"bulwark", me)
+	assert_eq(show_.count_of(SpellMark.Kind.RAISE), 0, "neither the ward nor the ring that would turn blows back")
+
+
 func test_a_ward_that_turns_blows_back_has_a_second_ring() -> void:
 	_cast(&"bulwark", me)
 	var raises := show_.marks_of(SpellMark.Kind.RAISE)

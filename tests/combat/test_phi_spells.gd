@@ -147,6 +147,14 @@ func test_with_no_ward_there_is_nothing_to_make() -> void:
 	assert_eq(outcome.describe(), "You cast Transmute (S) to no effect.")
 
 
+func test_a_sliver_made_into_health_is_not_said_to_be_0() -> void:
+	me.health = 99.6
+	me.raise_ward(26.0, 10.0)
+	var outcome := _cast(&"transmute")
+	assert_almost_eq(outcome.total(SpellEffect.Kind.TRANSMUTE), 0.4, 1e-4)
+	assert_eq(outcome.describe(), "You cast Transmute (S): 1 of the ward made health.")
+
+
 func test_a_ward_that_turns_blows_back_still_does_with_what_is_left() -> void:
 	me.health = 50.0
 	me.raise_ward(26.0, 10.0)

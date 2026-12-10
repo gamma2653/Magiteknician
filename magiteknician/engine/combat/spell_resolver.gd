@@ -24,14 +24,41 @@ static func resolve(
 	if spell == null or outcome.fizzled:
 		return outcome
 
-	for effect in spell.effects:
+	_apply_all(spell.effects, result.potency, outcome, damage_scale, false)
+	return outcome
+
+
+# Applies `effects` at `potency`, as the outcome's caster's against its
+# target, and adds what each did to the outcome. `echoing` is true for the
+# effects of a spell that an echo casts again: each is marked as an echo's,
+# and an echo among them is left out, as an echo of nothing in particular.
+static func _apply_all(effects: Array[SpellEffect], potency: float, outcome: SpellOutcome, damage_scale: float, echoing: bool) -> void:
+	# A share turned back goes with the ward that is raised with it. When
+	# that ward is wasted on a stronger one, so is the share: set on the
+	# ward that was there, it would change what that ward turns back.
+	var ward_wasted := false
+	for effect in effects:
 		if effect == null:
 			continue
 		if effect.kind == SpellEffect.Kind.ECHO:
-			_echo(effect, outcome, damage_scale)
+			if not echoing:
+				_echo(effect, outcome, damage_scale)
+			continue
+		var entry: Dictionary
+		if effect.kind == SpellEffect.Kind.REFLECT and ward_wasted:
+			entry = {
+				"kind": effect.kind,
+				"on": outcome.caster if effect.is_on_self() else outcome.target,
+				"amount": effect.amount * potency,
+				"landed": false,
+			}
 		else:
-			outcome.entries.append(_apply(effect, result.potency, caster, target, damage_scale))
-	return outcome
+			entry = _apply(effect, potency, outcome.caster, outcome.target, damage_scale)
+		if effect.kind == SpellEffect.Kind.WARD and not entry["landed"]:
+			ward_wasted = true
+		if echoing:
+			entry["echo"] = true
+		outcome.entries.append(entry)
 
 
 # Casts again the last spell of the target's that took effect, as the
@@ -48,13 +75,9 @@ static func _echo(effect: SpellEffect, outcome: SpellOutcome, damage_scale: floa
 	})
 	if echoed == null:
 		return
-	for again in echoed.effects:
-		# An echo of an echo would be an echo of nothing in particular.
-		if again == null or again.kind == SpellEffect.Kind.ECHO:
-			continue
-		var entry := _apply(again, share, outcome.caster, outcome.target, damage_scale)
-		entry["echo"] = true
-		outcome.entries.append(entry)
+	# An echo of an echo would be an echo of nothing in particular, and is
+	# left out. A ward it raises is wasted on a stronger one as any is.
+	_apply_all(echoed.effects, share, outcome, damage_scale, true)
 
 
 # Applies one effect at `potency`, and says what it did.

@@ -79,7 +79,11 @@ static func from_dict(data: Dictionary) -> SaveGame:
 	var ids: Variant = data.get("spell_ids", [])
 	if ids is Array:
 		for id in ids:
-			save.spell_ids.append(StringName(str(id)))
+			# A save mended by hand can know a spell twice. It is known once,
+			# where it was first listed.
+			var spell_id := StringName(str(id))
+			if not save.spell_ids.has(spell_id):
+				save.spell_ids.append(spell_id)
 	# A save from before there were loadouts has none, and brings the
 	# first few spells that were learned.
 	var brought: Variant = data.get("loadout", [])
