@@ -229,3 +229,12 @@ func test_the_guest_judges_its_own_casts_at_normal_too() -> void:
 	var joining := _versus_arena(false)
 	assert_eq(joining.player_circle.tuning, CastScorer.default_tuning(), "as the host will judge them")
 	assert_true("Both of you are judged at Normal" in joining.hud.overlay.body.text)
+
+
+func test_at_normal_the_versus_card_says_nothing_of_it() -> void:
+	var hosting := _versus_arena(true)
+	assert_true("They bring" in hosting.hud.overlay.body.text)
+	assert_false("judged at" in hosting.hud.overlay.body.text, "the host's card")
+	var joining := _versus_arena(false)
+	assert_true("They bring" in joining.hud.overlay.body.text)
+	assert_false("judged at" in joining.hud.overlay.body.text, "and the guest's")
