@@ -32,7 +32,7 @@ func _spell(id: StringName) -> Spell:
 
 ## A duel between two NPCs, played out with nobody watching but a
 ## recorder. Returns the duel, which the caller frees, and the recording.
-func _fight(rng_seed: int, seconds: float = 240.0) -> Array:
+func _fight(rng_seed: int, seconds: float = 240.0, difficulty: CastTuning.Difficulty = CastTuning.Difficulty.NORMAL) -> Array:
 	var duel: Duel = add_managed(Duel.new())
 	duel.set_process(false)
 	var circles: Array[SpellCircle] = []
@@ -52,6 +52,7 @@ func _fight(rng_seed: int, seconds: float = 240.0) -> Array:
 		caster.profile = side.profile
 		caster.rng.seed = hash([rng_seed, casters.size()])
 		casters.append(caster)
+	duel.player_difficulty = difficulty
 	duel.setup(sides[0].make_duelist(), sides[1].make_duelist(), circles[0], circles[1], casters[1], casters[0])
 	var recorder := DuelRecorder.new()
 	recorder.watch(duel, "duel", sides[1].title)
@@ -324,6 +325,54 @@ func test_a_recording_has_a_title() -> void:
 	recording.winner = DuelRecording.OPPONENT
 	assert_eq(recording.title(), "Defeat against Rizzle Dram")
 	assert_eq(recording.subtitle(), "28 September 2026 at 21:30 · 48 s · 91% mean quality")
+
+
+func test_the_list_says_when_a_duel_was_not_judged_at_normal() -> void:
+	var recording := DuelRecording.new()
+	recording.sides[DuelRecording.OPPONENT] = {"name": "Rizzle Dram"}
+	recording.sides[DuelRecording.PLAYER] = {"name": "You", "difficulty": "easy"}
+	recording.recorded_at = "2026-09-28T21:30:05"
+	recording.seconds = 48.2
+	assert_eq(recording.subtitle(), "28 September 2026 at 21:30 · 48 s · judged at Easy")
+	recording.sides[DuelRecording.PLAYER]["difficulty"] = "normal"
+	assert_eq(recording.subtitle(), "28 September 2026 at 21:30 · 48 s")
+	recording.sides[DuelRecording.PLAYER]["difficulty"] = "brutal"
+	assert_eq(recording.difficulty_of(DuelRecording.PLAYER), CastTuning.Difficulty.NORMAL, "one this version does not have is played at Normal")
+	assert_eq(recording.subtitle(), "28 September 2026 at 21:30 · 48 s")
+
+
+# The difficulty a duel was fought at
+
+func test_a_recording_is_played_at_the_difficulty_it_was_fought_at() -> void:
+	var fought: Array = await _fight(11, 240.0, CastTuning.Difficulty.HARD)
+	var duel: Duel = fought[0]
+	var recording: DuelRecording = fought[1]
+	assert_eq(recording.difficulty_of(DuelRecording.PLAYER), CastTuning.Difficulty.HARD)
+	assert_eq(recording.difficulty_of(DuelRecording.OPPONENT), CastTuning.Difficulty.NORMAL)
+	var read := DuelRecording.from_dict(JSON.parse_string(JSON.stringify(recording.to_dict())))
+	assert_eq(read.difficulty_of(DuelRecording.PLAYER), CastTuning.Difficulty.HARD, "it is written down")
+
+	var player: ReplayPlayer = await _play(read)
+	assert_eq(player.duel.player_difficulty, CastTuning.Difficulty.HARD)
+	assert_eq(player.duel.opponent_difficulty, CastTuning.Difficulty.NORMAL)
+	assert_eq(_lines(player.duel), _lines(duel), "cast for cast")
+	assert_eq(player.duel.player_casts.size(), duel.player_casts.size())
+	for i in mini(player.duel.player_casts.size(), duel.player_casts.size()):
+		assert_almost_eq(player.duel.player_casts[i].quality, duel.player_casts[i].quality, 1e-6)
+
+
+func test_a_recording_played_at_another_difficulty_would_not_go_as_it_went() -> void:
+	var fought: Array = await _fight(11, 240.0, CastTuning.Difficulty.HARD)
+	var duel: Duel = fought[0]
+	var recording: DuelRecording = fought[1]
+	recording.sides[DuelRecording.PLAYER].erase("difficulty")
+	var player: ReplayPlayer = await _play(recording)
+	assert_eq(player.duel.player_difficulty, CastTuning.Difficulty.NORMAL, "a recording that does not say was judged at Normal")
+	var differs := false
+	for i in mini(player.duel.player_casts.size(), duel.player_casts.size()):
+		if not is_equal_approx(player.duel.player_casts[i].quality, duel.player_casts[i].quality):
+			differs = true
+	assert_true(differs, "so noting the difficulty is what keeps a replay true to the duel")
 
 
 # Keeping recordings

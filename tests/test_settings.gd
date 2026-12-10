@@ -278,6 +278,61 @@ func test_a_file_from_before_there_was_a_window_option_is_read() -> void:
 	assert_eq(Settings.cursor, Settings.Cursor.BRUSH)
 
 
+# How forgiving the timing is
+
+func test_the_game_comes_at_normal() -> void:
+	assert_eq(Settings.difficulty, CastTuning.Difficulty.NORMAL)
+	assert_eq(Settings.DEFAULT_DIFFICULTY, CastTuning.Difficulty.NORMAL)
+
+
+func test_the_difficulty_is_kept_by_name() -> void:
+	Settings.choose_difficulty(CastTuning.Difficulty.HARD)
+	assert_eq(_on_disk()["difficulty"], "hard")
+	Settings.reset()
+	assert_eq(Settings.difficulty, CastTuning.Difficulty.NORMAL)
+	assert_true(Settings.read())
+	assert_eq(Settings.difficulty, CastTuning.Difficulty.HARD, "from one run of the game to the next")
+	Settings.choose_difficulty(CastTuning.Difficulty.EASY)
+	assert_eq(_on_disk()["difficulty"], "easy")
+
+
+func test_choosing_the_difficulty_already_chosen_writes_nothing() -> void:
+	var heard := [0]
+	var listen := func () -> void: heard[0] += 1
+	Settings.changed.connect(listen)
+	Settings.choose_difficulty(CastTuning.Difficulty.NORMAL)
+	assert_false(FileAccess.file_exists(Settings.path))
+	assert_eq(heard[0], 0)
+	Settings.choose_difficulty(CastTuning.Difficulty.EASY)
+	assert_eq(heard[0], 1, "a choice says that it was made")
+	Settings.changed.disconnect(listen)
+
+
+func test_a_difficulty_the_game_does_not_know_is_normal() -> void:
+	for written in ['"brutal"', '"Hard"', '""', '2', '0', 'null', 'true', '["hard"]', '{"hard": true}']:
+		_write('{"version": 1, "cursor": "brush", "difficulty": %s}' % [written])
+		assert_true(Settings.read(), written)
+		assert_eq(Settings.difficulty, CastTuning.Difficulty.NORMAL, written)
+		assert_eq(Settings.cursor, Settings.Cursor.BRUSH, "the rest of the file is still read")
+
+
+func test_a_file_from_before_there_was_a_difficulty_is_read_at_normal() -> void:
+	Settings.difficulty = CastTuning.Difficulty.HARD
+	_write('{"version": 1, "cursor": "brush"}')
+	assert_true(Settings.read())
+	assert_eq(Settings.difficulty, CastTuning.Difficulty.NORMAL)
+	assert_eq(Settings.cursor, Settings.Cursor.BRUSH)
+
+
+func test_a_difficulty_is_written_at_once_and_keeping_is_as_it_was() -> void:
+	Settings.choose_volume(0.4, false)
+	Settings.choose_difficulty(CastTuning.Difficulty.EASY)
+	assert_eq(_on_disk()["difficulty"], "easy", "the difficulty is written when it is chosen")
+	assert_almost_eq(_on_disk()["volume"], 0.4, 1e-6, "and the options with it")
+	Settings.keep()
+	assert_eq(_on_disk()["difficulty"], "easy")
+
+
 func test_the_options_are_kept_apart_from_progress() -> void:
 	forget_progress()
 	Settings.choose_cursor(Settings.Cursor.BRUSH)

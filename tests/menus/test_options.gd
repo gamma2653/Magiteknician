@@ -217,6 +217,54 @@ func test_the_window_switch_changes_the_option_and_is_kept() -> void:
 	assert_false(Settings.full_screen)
 
 
+# How forgiving the timing is
+
+func test_the_difficulty_buttons_are_where_the_option_is() -> void:
+	var options := _open()
+	assert_true(options.normal.button_pressed)
+	assert_false(options.easy.button_pressed)
+	assert_false(options.hard.button_pressed)
+	assert_eq(options.difficulty_note.text, options.difficulty_note_of(CastTuning.Difficulty.NORMAL))
+	remove_child(options)
+	options.free()
+
+	Settings.choose_difficulty(CastTuning.Difficulty.HARD)
+	options = _open()
+	assert_true(options.hard.button_pressed)
+	assert_false(options.normal.button_pressed)
+	assert_true("30% narrower" in options.difficulty_note.text)
+
+
+func test_choosing_a_difficulty_changes_it_and_it_is_kept() -> void:
+	var options := _open()
+	options.easy.pressed.emit()
+	assert_eq(Settings.difficulty, CastTuning.Difficulty.EASY)
+	assert_true(options.easy.button_pressed)
+	assert_false(options.normal.button_pressed)
+	assert_true("50% wider" in options.difficulty_note.text)
+	Settings.reset()
+	Settings.read()
+	assert_eq(Settings.difficulty, CastTuning.Difficulty.EASY, "and it is on disk")
+
+
+func test_one_difficulty_is_always_chosen() -> void:
+	var options := _open()
+	assert_not_null(options.easy.button_group)
+	assert_eq(options.easy.button_group, options.normal.button_group)
+	assert_eq(options.hard.button_group, options.normal.button_group)
+	assert_false(options.normal.button_group.allow_unpress)
+	options.normal.pressed.emit()
+	assert_true(options.normal.button_pressed)
+	assert_eq(Settings.difficulty, CastTuning.Difficulty.NORMAL)
+
+
+func test_every_difficulty_says_that_versus_is_judged_at_normal() -> void:
+	var options := _open()
+	assert_eq(options.difficulty_note_of(CastTuning.Difficulty.NORMAL), "As the game was tuned. Versus is always judged at Normal.")
+	for which in CastTuning.Difficulty.values():
+		assert_true("Versus is always judged at Normal." in options.difficulty_note_of(which))
+
+
 func test_the_options_menu_itself_keeps_the_usual_pace() -> void:
 	_open()
 	assert_false(StrokePace.is_quick, "there is nothing in it to time")

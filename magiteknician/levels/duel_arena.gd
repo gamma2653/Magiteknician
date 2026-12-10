@@ -4,6 +4,9 @@ extends Transitionable
 
 const TRAINING_SPHERE := preload("res://magiteknician/opponents/training_sphere.tres")
 const PLAYER_NAME := Duelist.SECOND_PERSON
+## What the card before a duel says of how the player's strokes are judged,
+## when it is not as the game was tuned.
+const JUDGED_TEXT := "Your strokes are judged at %s, as the options have it."
 
 ## Who to duel when nobody has said. Session.opponent takes precedence.
 @export var default_opponent: Opponent = TRAINING_SPHERE
@@ -61,6 +64,9 @@ func _ready() -> void:
 		npc.rng.seed = opponent_seed
 	else:
 		npc.rng.randomize()
+	# The player is judged at the difficulty chosen in the options, and the
+	# opponent at Normal.
+	duel.player_difficulty = Settings.difficulty
 	duel.setup(player, foe, player_circle, opponent_circle, npc)
 	recorder.watch(duel, "campaign" if Session.stage_index >= 0 else "duel", opponent.title)
 	recorder.finished.connect(func (recording): recording.keep_in(Session.replay_dir))
@@ -87,8 +93,16 @@ func _ready() -> void:
 	overlay.confirmed.connect(_on_overlay_confirmed)
 	overlay.declined.connect(leave)
 	var stage := Session.campaign.stage(Session.stage_index)
-	overlay.show_introduction(opponent, stage.prologue if stage != null else "")
+	overlay.show_introduction(opponent, stage.prologue if stage != null else "", judged_text(duel.player_difficulty))
 	hud.fade_in()
+
+
+## What is said before a duel of how the player's strokes are judged at
+## `difficulty`. At Normal, which is the game as it was tuned, nothing.
+static func judged_text(difficulty: CastTuning.Difficulty) -> String:
+	if difficulty == CastTuning.Difficulty.NORMAL:
+		return ""
+	return JUDGED_TEXT % [CastTuning.difficulty_name(difficulty)]
 
 
 func _player_spellbook() -> Spellbook:

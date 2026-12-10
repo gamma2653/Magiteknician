@@ -26,7 +26,7 @@ text = "Options"
 offset_left = 32.0
 offset_top = 76.0
 offset_right = 636.0
-offset_bottom = 572.0
+offset_bottom = 588.0
 
 [node name="Margin" type="MarginContainer" parent="Card"]
 layout_mode = 2
@@ -181,11 +181,50 @@ layout_mode = 2
 theme_override_font_sizes/font_size = 14
 autowrap_mode = 3
 
+[node name="DifficultyRow" type="HBoxContainer" parent="Card/Margin/Rows"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="Label" type="Label" parent="Card/Margin/Rows/DifficultyRow"]
+custom_minimum_size = Vector2(90, 0)
+layout_mode = 2
+text = "Difficulty"
+
+[node name="Easy" type="Button" parent="Card/Margin/Rows/DifficultyRow"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+toggle_mode = true
+text = "Easy"
+
+[node name="Normal" type="Button" parent="Card/Margin/Rows/DifficultyRow"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+toggle_mode = true
+button_pressed = true
+text = "Normal"
+
+[node name="Hard" type="Button" parent="Card/Margin/Rows/DifficultyRow"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+toggle_mode = true
+text = "Hard"
+
+[node name="DifficultyNote" type="Label" parent="Card/Margin/Rows"]
+unique_name_in_owner = true
+modulate = Color(1, 1, 1, 0.8)
+custom_minimum_size = Vector2(540, 20)
+layout_mode = 2
+theme_override_font_sizes/font_size = 14
+autowrap_mode = 3
+
 [node name="KeyCard" type="PanelContainer" parent="."]
 offset_left = 660.0
 offset_top = 76.0
 offset_right = 1120.0
-offset_bottom = 572.0
+offset_bottom = 588.0
 
 [node name="Margin" type="MarginContainer" parent="KeyCard"]
 layout_mode = 2
@@ -264,9 +303,9 @@ mouse_filter = 2
 [node name="Back" type="Button" parent="ButtonManager"]
 layout_mode = 0
 offset_left = 32.0
-offset_top = 588.0
+offset_top = 596.0
 offset_right = 192.0
-offset_bottom = 632.0
+offset_bottom = 640.0
 text = "Back"
 
 [node name="FadeTransition" parent="." instance=ExtResource("1_7jnsb")]

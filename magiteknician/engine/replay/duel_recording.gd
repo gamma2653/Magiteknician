@@ -44,7 +44,9 @@ var occasion: String = "duel"
 var as_guest: bool = false
 ## The two duelists as they began: the player, and then the opponent.
 ## Each is a dictionary with "name", "title", "max_health", "max_chi",
-## "chi_per_second" and "spells", which is the ids of what they brought.
+## "chi_per_second", "spells", which is the ids of what they brought, and
+## "difficulty", the name of the difficulty their casts were judged at.
+## A recording from before there was a difficulty has none: it was Normal.
 var sides: Array[Dictionary] = [{}, {}]
 ## Everything that was done, in order. Each is a dictionary:
 ##   "t": seconds into the duel
@@ -71,8 +73,9 @@ var fingerprints: Dictionary = {}
 var knows_its_spells: bool = false
 
 
-## Writes `duelist` down as the one on `side`.
-func describe_side(side: int, duelist: Duelist, title: String = "") -> void:
+## Writes `duelist` down as the one on `side`, whose casts are judged at
+## `difficulty`.
+func describe_side(side: int, duelist: Duelist, title: String = "", difficulty: CastTuning.Difficulty = CastTuning.Difficulty.NORMAL) -> void:
 	sides[side] = {
 		"name": duelist.display_name,
 		"title": title,
@@ -80,7 +83,16 @@ func describe_side(side: int, duelist: Duelist, title: String = "") -> void:
 		"max_chi": duelist.max_chi,
 		"chi_per_second": duelist.chi_per_second,
 		"spells": duelist.spellbook.ids().map(func (id): return String(id)),
+		"difficulty": CastTuning.DIFFICULTY_NAMES[difficulty],
 	}
+
+
+## The difficulty the casts of `side` were judged at, which they are judged
+## at again when the recording is played. A recording from before there was
+## a choice says none, and was judged at Normal. One that names a difficulty
+## this version of the game does not have is played at Normal.
+func difficulty_of(side: int) -> CastTuning.Difficulty:
+	return CastTuning.difficulty_named(sides[side].get("difficulty"))
 
 
 ## The duelist on `side`, as they began.
@@ -129,6 +141,9 @@ func subtitle() -> String:
 	parts.append("%d s" % [roundi(seconds)])
 	if mean_quality > 0.0:
 		parts.append("%d%% mean quality" % [roundi(mean_quality * 100.0)])
+	var difficulty := difficulty_of(PLAYER)
+	if difficulty != CastTuning.Difficulty.NORMAL:
+		parts.append("judged at %s" % [CastTuning.difficulty_name(difficulty)])
 	if fought_in_another_version():
 		parts.append("fought in %s, played by the rules of %s" % [game_version, SelfCheck.version()])
 	return " · ".join(parts)

@@ -1,7 +1,8 @@
 extends Node2D
 ## The options: which cursor to play with, which colours the runes are,
 ## how loud the game is and each kind of sound in it, how closely the keys
-## are read, whether the game is on the whole screen, and which keys they
+## are read, whether the game is on the whole screen, how forgiving the
+## timing of a cast is, and which keys they
 ## are: those of the runes and of a cast on one page, and on another those
 ## that choose a spell, which can be buttons of the mouse.
 ##
@@ -21,6 +22,10 @@ const PRECISE_NOTE := "Reads the keys %d times a second while there is a rune to
 const FRAME_NOTE := "Reads the keys once a frame. It is easy on the machine, and a fast cast is judged as less steady than it was."
 const PAINTED_NOTE := "The runes as they were painted. Two are green and two are blue."
 const DISTINCT_NOTE := "Seven colours that can be told apart by an eye that does not see red, or green, or blue."
+const TUNED_NOTE := "As the game was tuned."
+const WIDER_NOTE := "Every timing window is %d%% wider."
+const NARROWER_NOTE := "Every timing window is %d%% narrower."
+const VERSUS_NOTE := "Versus is always judged at %s."
 const PRESS_A_KEY := "Press a key"
 const KEYS_NOTE := "Press a key's button and then the key it is to be. A key that is in use changes places with it. Escape leaves it as it was."
 const SPELL_KEYS_NOTE := "Press a spell's button, then a key or a button of the mouse. One in use changes places with it. Escape leaves it as it was."
@@ -47,6 +52,10 @@ var showing_spells: bool = false
 @onready var precise: CheckButton = %Precise
 @onready var timing_note: Label = %TimingNote
 @onready var full_screen: CheckButton = %FullScreen
+@onready var easy: Button = %Easy
+@onready var normal: Button = %Normal
+@onready var hard: Button = %Hard
+@onready var difficulty_note: Label = %DifficultyNote
 @onready var keys: GridContainer = %Keys
 @onready var spell_keys: GridContainer = %SpellKeys
 @onready var rune_page: Button = %RunePage
@@ -59,6 +68,8 @@ var showing_spells: bool = false
 var sound_sliders: Dictionary[int, HSlider] = {}
 var sound_texts: Dictionary[int, Label] = {}
 var sound_samples: Dictionary[int, AudioStreamPlayer] = {}
+## The button of each difficulty, by the difficulty.
+var difficulty_buttons: Dictionary[CastTuning.Difficulty, Button] = {}
 
 var _is_dragging: bool = false
 # The kinds of sound whose sliders are being dragged.
@@ -93,6 +104,17 @@ func _ready() -> void:
 	precise.toggled.connect(Settings.choose_precise_timing)
 	full_screen.toggled.connect(Settings.choose_full_screen)
 
+	difficulty_buttons = {
+		CastTuning.Difficulty.EASY: easy,
+		CastTuning.Difficulty.NORMAL: normal,
+		CastTuning.Difficulty.HARD: hard,
+	}
+	var difficulties := ButtonGroup.new()
+	for which in difficulty_buttons:
+		var button: Button = difficulty_buttons[which]
+		button.button_group = difficulties
+		button.pressed.connect(Settings.choose_difficulty.bind(which))
+
 	for action in KeyBindings.REBINDABLE:
 		# The spells have a page of their own: the card has room for nine
 		# keys, and not for eighteen.
@@ -116,9 +138,10 @@ func _ready() -> void:
 
 	# Down the card on the left, a tone a row, and then down the keys on
 	# the right. The buttons of a row share its tone, and so do the keys,
-	# with the two that turn their pages.
+	# with the two that turn their pages. The difficulties share the tone
+	# of how closely the keys are read: both are of the timing.
 	MenuTones.give(self, [
-		[ring, brush], [painted, distinct], precise, full_screen,
+		[ring, brush], [painted, distinct], [precise, easy, normal, hard], full_screen,
 		[rune_page, spell_page] + _key_buttons.values(), reset_keys, $ButtonManager/Back,
 	])
 
@@ -182,6 +205,18 @@ func _sample_of(kind: int) -> AudioStream:
 	return SAMPLE
 
 
+## What is said under the difficulties of `which`: how much wider or
+## narrower its windows are, and that versus is judged at Normal.
+static func difficulty_note_of(which: CastTuning.Difficulty) -> String:
+	var share: float = CastTuning.DIFFICULTY_TIMING.get(which, 1.0)
+	var said := TUNED_NOTE
+	if share > 1.0 and not is_equal_approx(share, 1.0):
+		said = WIDER_NOTE % [roundi((share - 1.0) * 100.0)]
+	elif share < 1.0 and not is_equal_approx(share, 1.0):
+		said = NARROWER_NOTE % [roundi((1.0 - share) * 100.0)]
+	return "%s %s" % [said, VERSUS_NOTE % [CastTuning.difficulty_name(CastTuning.Difficulty.NORMAL)]]
+
+
 ## How loud `how_loud`, from 0 to 1, is said beside a slider.
 static func _loudness_text(how_loud: float) -> String:
 	return "Off" if how_loud <= 0.0 else "%d%%" % [roundi(how_loud * 100.0)]
@@ -209,6 +244,9 @@ func _show_choices() -> void:
 	precise.set_pressed_no_signal(Settings.precise_timing)
 	timing_note.text = PRECISE_NOTE % [StrokePace.QUICK_PER_SECOND] if Settings.precise_timing else FRAME_NOTE
 	full_screen.set_pressed_no_signal(Settings.full_screen)
+	for which in difficulty_buttons:
+		difficulty_buttons[which].set_pressed_no_signal(which == Settings.difficulty)
+	difficulty_note.text = difficulty_note_of(Settings.difficulty)
 	keys.visible = not showing_spells
 	spell_keys.visible = showing_spells
 	rune_page.set_pressed_no_signal(not showing_spells)
