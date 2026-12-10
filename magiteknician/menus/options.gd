@@ -2,9 +2,9 @@ extends Node2D
 ## The options: which cursor to play with, which colours the runes are,
 ## how loud the game is and each kind of sound in it, how closely the keys
 ## are read, whether the game is on the whole screen, how forgiving the
-## timing of a cast is, and which keys they
-## are: those of the runes and of a cast on one page, and on another those
-## that choose a spell, which can be buttons of the mouse.
+## timing of a cast is, and which keys they are: those of the runes and of
+## a cast on one page, and on another those that choose a spell, which can
+## be buttons of the mouse.
 ##
 ## A choice takes hold as it is made, and is kept. There is nothing to
 ## confirm. The cursor in the player's hand is the preview of the one,

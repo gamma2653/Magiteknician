@@ -38,7 +38,7 @@ When a cast is over its beat goes on: the ring on the first rune of the next spe
 
 A rune is known by its letter and by its colour. As they were painted, two of the runes are green and two are blue, and to an eye that does not see red the green of ╧ü and the yellow of ╧â are all but one colour. **Colours** in the options has seven that can be told apart by any eye.
 
-While there is a rune to strike, the cursor is a ring that aims with its centre. It draws in when you strike, and trails ink in the colour of the rune that is next. The brush the game began with can be had back in the options, which is also where the game is made louder or quieter, as a whole or the runes, the spells and the menus each by themselves, and put on the whole screen. **Difficulty** there makes the timing of a cast more or less forgiving: see *Difficulty* under *How a cast is judged*. **Difficulty** there makes the timing of a cast more or less forgiving: see *Difficulty* below.
+While there is a rune to strike, the cursor is a ring that aims with its centre. It draws in when you strike, and trails ink in the colour of the rune that is next. The brush the game began with can be had back in the options, which is also where the game is made louder or quieter, as a whole or the runes, the spells and the menus each by themselves, and put on the whole screen. **Difficulty** there makes the timing of a cast more or less forgiving: see *Difficulty* under *How a cast is judged*.
 
 The options and the campaign's progress are kept in the game's user folder, as `settings.json` and `save.json`. Each is JSON, and can be mended in a text editor. Each is written whole or not at all, so a game that stops while it writes one leaves the last one as it was, or, where the last one had already been removed to make way, the new one beside it as `settings.json.writing` or `save.json.writing`, which is taken up the next time it is read. One that cannot be read is put aside beside it, as `settings.json.unreadable` or `save.json.unreadable`, rather than written over, and the game goes on as if there were none.
 
@@ -202,12 +202,6 @@ Quality gives a grade (S, A, B, C, D or Fizzle) and the **potency** the spell ta
 In spike-train terms this is an edit distance in the manner of Victor and Purpura, taken after rescaling time to the caster's own tempo. Moving a spike costs more the further it moved, an extra spike has a fixed cost, and a missing spike costs the whole cast.
 
 Rushing or dragging the *whole* cast is a tempo, not a mistake. Speed is harder only because the same error in milliseconds is a larger share of a shorter beat.
-
-### Difficulty
-
-**Difficulty** in the options decides how wide the timing windows are. On **Easy** every one is half as wide again, on **Hard** it is 30% narrower, and **Normal** is the game as it was tuned. The windows are the spread a stroke is scored on, the windows for Perfect, Great, Good and Poor, and the window for beginning a cast in cadence. Aim, strays, grades, potency, the tempo a cast in cadence keeps and the longest rest are the same at every difficulty.
-
-It holds in the practice range, which says *Judged at Hard* under **Back** when it is not Normal, and in duels against NPCs, the campaign's included, where the card before the duel says so. An NPC is always judged at Normal: how well it casts follows from its hands, so a gentler judge would only make it stronger. In versus both players are judged at Normal, whatever their options say, because the host judges both sides' casts. A chill narrows the windows from wherever the difficulty put them. A recording notes the difficulty each side was judged at and is played back at it, and the list of recordings says when it was not Normal.
 
 ### Difficulty
 
