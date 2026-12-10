@@ -381,6 +381,26 @@ func test_choosing_another_spell_ends_the_drill() -> void:
 	assert_eq(practice.drill_again.text, RangeScript.AGAIN_TEXT % [lightning.display_name], "drilling again is of the spell now chosen")
 
 
+func test_choosing_the_drilled_spell_again_keeps_the_drill() -> void:
+	_open()
+	practice.spell_bar.choose_spell(_fire_bolt())
+	practice.start_drill()
+	_cast(START)
+	_begin(START + APART, 2)
+	practice.spell_bar.choose_spell(_fire_bolt())
+	var drill: PracticeDrill = practice.drill
+	assert_not_null(drill, "choosing the same spell is not choosing another")
+	if drill == null:
+		return
+	assert_eq(drill.given_up, 1, "the cast part-way through is given up and counted, as Esc gives it up")
+	assert_eq(drill.casts_done(), 2)
+	assert_eq(drill.streak, 0)
+	assert_false(practice.drill_summary.visible)
+	assert_eq(practice.circle.state, SpellCircle.State.READY)
+	assert_true("cast 3 of 10" in practice.drill_status.text)
+	assert_eq(practice.drill_button.text, RangeScript.STOP_TEXT)
+
+
 func test_choosing_a_spell_closes_the_summary() -> void:
 	_open()
 	practice.spell_bar.choose_spell(_fire_bolt())
@@ -430,6 +450,17 @@ func test_leaving_drops_the_drill() -> void:
 	assert_false(practice.drill_summary.visible)
 	assert_true(practice.drill_button.disabled)
 	assert_false(practice.start_drill())
+
+
+func test_leaving_closes_the_summary() -> void:
+	_open()
+	practice.spell_bar.choose_spell(_fire_bolt())
+	practice.start_drill(1)
+	_cast(START)
+	assert_true(practice.drill_summary.visible)
+	practice._on_back_pressed()
+	assert_false(practice.drill_summary.visible)
+	assert_false(practice.circle.accepts_input, "and the circle stays deaf on the way out")
 
 
 func test_drill_has_the_tone_under_back() -> void:

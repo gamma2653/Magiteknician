@@ -78,6 +78,13 @@ func _ready() -> void:
 
 
 func _on_spell_chosen(spell: Spell) -> void:
+	# The bar says a spell was chosen even when it is the one on the circle.
+	# Choosing the drilled spell again is not choosing another: the drill
+	# goes on, and a cast part-way through is given up and counted, as Esc
+	# gives it up, so that it is no free way to begin a bad cast again.
+	if drill != null and spell == drill.spell:
+		circle.prepare(spell)
+		return
 	# A drill is of one spell, so choosing another ends it. It is let go
 	# first, so that the cast the circle gives up is not counted.
 	var ended := drill
@@ -241,7 +248,8 @@ func _on_back_pressed() -> void:
 	_leaving = true
 	# A drill is dropped on the way out, and nothing is said of it.
 	drill = null
-	circle.accepts_input = false
+	# The summary goes too. On the way out the circle stays deaf.
+	_close_summary()
 	_show_drill()
 	$HUD/FadeTransition.start_transition()
 
