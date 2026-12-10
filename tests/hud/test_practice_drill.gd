@@ -268,6 +268,15 @@ func test_each_cast_of_a_drill_is_counted_and_still_lands() -> void:
 	assert_eq(practice.result_panel.grade.text, "S", "and the last is on the panel")
 
 
+func test_a_drill_begins_with_no_beat_to_follow() -> void:
+	_open()
+	practice.spell_bar.choose_spell(_fire_bolt())
+	_cast(START)
+	assert_true(practice.circle.cadence.is_alive(), "a free cast leaves a beat to follow")
+	practice.start_drill()
+	assert_false(practice.circle.cadence.is_alive(), "and the drill's first cast does not follow it")
+
+
 func test_a_fizzle_in_a_drill_scores_nothing_and_ends_the_streak() -> void:
 	_open()
 	practice.spell_bar.choose_spell(_fire_bolt())

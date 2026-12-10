@@ -131,6 +131,8 @@ func land(spell: Spell, result: CastResult) -> SpellOutcome:
 
 ## Begins a drill of `rounds` casts of the spell on the circle, and plays
 ## its rhythm once. A cast in progress is given up first, and not counted.
+## The drill keeps a beat of its own: its first cast follows nothing in
+## cadence, however well it would follow a cast made before the drill.
 ## Returns false if there is no spell to drill or the range is being left.
 func start_drill(rounds: int = PracticeDrill.ROUNDS) -> bool:
 	if _leaving or circle.spell == null:
@@ -138,6 +140,10 @@ func start_drill(rounds: int = PracticeDrill.ROUNDS) -> bool:
 	_close_summary()
 	drill = null
 	circle.abandon()
+	# abandon() drops the beat only of a cast in progress. Between casts the
+	# last one's beat is still alive, and would lend its cadence bonus to a
+	# cast that is not the drill's.
+	circle.cadence.drop()
 	drill = PracticeDrill.new(circle.spell, rounds)
 	result_panel.clear()
 	circle.demonstrate()

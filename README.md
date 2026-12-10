@@ -102,7 +102,7 @@ A cast that fizzles puffs grey where it was cast and goes no further, and a cast
 | **Streak** | Casts in a row graded B or better. A worse cast, a fizzle or a cast given up ends it |
 | **On the beat** | The share of the strokes judged Perfect or Great. A spell too short to have its rhythm judged counts none |
 
-A cast given up counts as one of the ten. After the tenth a summary says what the drill came to: the score, the grades, the best streak, how much was on the beat and the mean quality. The button under it drills the spell on the circle again, and **Close** goes back to casting freely. The casts land on the sphere while drilling, as they always do.
+A drill begins with no beat to follow: its first cast is never in cadence with a cast made before it, so only the drill's own casts earn each other the cadence bonus. A cast given up counts as one of the ten. After the tenth a summary says what the drill came to: the score, the grades, the best streak, how much was on the beat and the mean quality. The button under it drills the spell on the circle again, and **Close** goes back to casting freely. The casts land on the sphere while drilling, as they always do.
 
 **Stop drill** ends a drill early, and so does choosing another spell. Either way a cast part-way through is given up without counting, and the summary says what was done before it, if anything was. Choosing the drilled spell again does not end the drill: it lays the spell out again, and a cast part-way through counts as given up, as `Esc` gives it up. Leaving the range drops the drill.
 
