@@ -274,6 +274,25 @@ func test_a_duel_that_could_not_be_kept_says_why() -> void:
 	assert_eq(DuelRecording.all_in(Session.replay_dir).size(), 1)
 
 
+func test_a_duel_is_not_recorded_over_one_left_under_its_writing_name() -> void:
+	var stem := Session.replay_dir.path_join("2026-09-28T21-30-05_rizzle_dram")
+	# A recording written whole that never took its own name, as a game that
+	# stopped while it wrote it leaves. It is taken up when the recordings are
+	# listed.
+	var left := _recording("2026-09-28T21:30:05")
+	left.given_name = "Left behind"
+	_write(stem + ".json" + KeptFile.WRITING, JSON.stringify(left.to_dict()))
+	var recording := _recording("2026-09-28T21:30:05")
+	var path := recording.keep_in(Session.replay_dir)
+	assert_eq(path, stem + "_2.json", "the new one takes another name")
+	assert_eq(recording.keep_error, OK)
+	var kept := DuelRecording.read(stem + ".json")
+	assert_not_null(kept, "the one left is taken up whole")
+	if kept != null:
+		assert_eq(kept.given_name, "Left behind", "and is not written over")
+	assert_eq(DuelRecording.all_in(Session.replay_dir).size(), 2)
+
+
 func test_a_duel_in_the_arena_that_could_not_be_recorded_says_so() -> void:
 	allow_errors = true
 	_write(NOT_A_FOLDER, "in the way")

@@ -557,10 +557,20 @@ func keep_in(directory: String) -> String:
 	# Two duels begun in the same second against the same foe, as the two
 	# sides of a versus duel played on one machine can be, are two recordings.
 	var copy := 2
-	while FileAccess.file_exists(path):
+	# Nor over one left under its writing name: that is a recording written
+	# whole, taken up under this name the next time the recordings are
+	# listed. See KeptFile.
+	while FileAccess.file_exists(path) or FileAccess.file_exists(path + KeptFile.WRITING):
 		path = "%s_%d.json" % [stem, copy]
 		copy += 1
 	var error := write(path)
+	# A recording written whole that could not then be moved to its own name,
+	# as when another program holds the new file for a moment, is left under
+	# its writing name. Nothing was there before, so it is this one. It is
+	# taken up as the recordings are listed below, or the next time they are,
+	# so it was recorded, and the player is not told otherwise.
+	if error != OK and FileAccess.file_exists(path + KeptFile.WRITING):
+		error = OK
 	if error != OK:
 		# The folder is made before the file is opened. One that is not there
 		# then could not be made.
