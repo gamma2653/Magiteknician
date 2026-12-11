@@ -4,6 +4,9 @@ extends Transitionable
 
 const TRAINING_SPHERE := preload("res://magiteknician/opponents/training_sphere.tres")
 const PLAYER_NAME := Duelist.SECOND_PERSON
+## What is said after a campaign duel that was won, when the progress could
+## not be saved, and why.
+const UNSAVED_TEXT := "Your progress could not be saved (%s). It is kept while the game is open, and saved again when you next win a duel or choose your spells. If the game is closed before then, it is lost."
 
 ## Who to duel when nobody has said. Session.opponent takes precedence.
 @export var default_opponent: Opponent = TRAINING_SPHERE
@@ -128,6 +131,8 @@ func _on_duel_finished(_winner: Duelist, _loser: Duelist) -> void:
 	var learned := Session.report_duel(duel)
 	if not learned.is_empty():
 		remarks.append("You have learned %s." % [list_of(learned.map(func (spell): return spell.display_name))])
+	if Session.save_error != OK:
+		remarks.append(UNSAVED_TEXT % [error_string(Session.save_error)])
 	overlay.show_verdict(duel, "Continue", remarks)
 
 

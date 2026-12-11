@@ -42,6 +42,10 @@ var campaign: Campaign = DEFAULT_CAMPAIGN
 var save_path: String = DEFAULT_SAVE_PATH
 ## The player's progress, once a game has been started or continued.
 var save: SaveGame
+## Why the progress could not be saved the last time it was written, or
+## OK if it was. What could not be saved is still kept in `save`, and
+## written again the next time anything is.
+var save_error: Error = OK
 ## Where duels are recorded. Tests point this somewhere of their own.
 var replay_dir: String = DEFAULT_REPLAY_DIR
 ## The recording to watch next.
@@ -59,10 +63,20 @@ func clear() -> void:
 	stage_index = -1
 
 
-## True if there is progress on disk to continue from.
+## True if there is progress to continue from: on disk, or made while the
+## game has been open and not yet saved.
 func has_save() -> bool:
+	if _has_unsaved_progress():
+		return true
 	var found := SaveGame.read(save_path)
 	return found != null and found.campaign_id == campaign.id
+
+
+# True if the progress in `save` could not be saved the last time it was
+# written. It is newer than what is on disk, if anything is, and is what
+# the player goes on with while the game is open.
+func _has_unsaved_progress() -> bool:
+	return save != null and save_error != OK and save.campaign_id == campaign.id
 
 
 ## Starts the campaign afresh, replacing any progress on disk.
@@ -75,10 +89,11 @@ func new_game() -> void:
 	write_save()
 
 
-## Picks the campaign up from the progress on disk. Returns false, and
-## changes nothing, if there is none.
+## Picks the campaign up from the progress on disk, or from progress that
+## could not be saved, which is newer. Returns false, and changes nothing,
+## if there is none.
 func continue_game() -> bool:
-	var found := SaveGame.read(save_path)
+	var found := save if _has_unsaved_progress() else SaveGame.read(save_path)
 	if found == null or found.campaign_id != campaign.id:
 		return false
 	clear()
@@ -115,10 +130,10 @@ func known_spells() -> Array[Spell]:
 func write_save() -> Error:
 	if save == null:
 		return ERR_UNCONFIGURED
-	var error := save.write(save_path)
-	if error != OK:
-		push_warning("Progress could not be saved to %s: %s" % [save_path, error_string(error)])
-	return error
+	save_error = save.write(save_path)
+	if save_error != OK:
+		push_warning("Progress could not be saved to %s: %s" % [save_path, error_string(save_error)])
+	return save_error
 
 
 ## True if the player may fight the stage at `index`: it exists, and every

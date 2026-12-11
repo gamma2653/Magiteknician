@@ -135,6 +135,43 @@ func test_winning_a_stage_again_teaches_nothing_new() -> void:
 	assert_eq(Session.save.stages_cleared, 1, "and does not open a second stage")
 
 
+func test_progress_that_could_not_be_saved_is_kept_and_saved_with_the_next_win() -> void:
+	allow_errors = true
+	Session.new_game()
+	assert_eq(Session.save_error, OK, "a new game is saved")
+	var kept_at := Session.save_path
+	Session.save_path = "user://there_is_no_such_folder/test_save.json"
+	Session.enter_stage(0)
+	Session.report_duel(_finished_duel())
+	assert_ne(Session.save_error, OK, "the win could not be saved, and the session knows")
+	assert_eq(Session.save.stages_cleared, 1, "it is kept while the game is open")
+	Session.save_path = kept_at
+	assert_eq(SaveGame.read(Session.save_path).stages_cleared, 0, "what is on disk is the new game")
+
+	Session.enter_stage(0)
+	Session.report_duel(_finished_duel())
+	assert_eq(Session.save_error, OK)
+	assert_eq(SaveGame.read(Session.save_path).stages_cleared, 1, "and the next win saves it")
+
+
+func test_progress_that_could_not_be_saved_is_continued_while_the_game_is_open() -> void:
+	allow_errors = true
+	Session.new_game()
+	var kept_at := Session.save_path
+	Session.save_path = "user://there_is_no_such_folder/test_save.json"
+	Session.enter_stage(0)
+	Session.report_duel(_finished_duel())
+	Session.save_path = kept_at
+	assert_ne(Session.save_error, OK)
+	assert_eq(SaveGame.read(Session.save_path).stages_cleared, 0, "what is on disk is the new game")
+
+	# Back to the main menu, and Continue.
+	Session.clear()
+	assert_true(Session.has_save(), "there is progress to continue, and New Game asks before throwing it away")
+	assert_true(Session.continue_game())
+	assert_eq(Session.save.stages_cleared, 1, "the win, not the older save on disk")
+
+
 func test_the_spells_learned_are_brought_to_the_next_duel() -> void:
 	Session.new_game()
 	Session.enter_stage(0)
