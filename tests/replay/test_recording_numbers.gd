@@ -139,17 +139,26 @@ func test_a_stroke_that_does_not_say_what_it_was_or_whose_makes_the_file_unreada
 	assert_eq(DuelRecording.why_unreadable(path), DuelRecording.DAMAGED_IN_PART)
 
 
-func test_a_time_or_place_that_is_not_a_number_is_read_as_if_it_were_not_there() -> void:
+## Read as 0, they would be a stroke made at the centre of the circle, at
+## the start of the duel or on a clock that never ran: not the stroke that
+## was made, and the replay would go otherwise than the duel did.
+func test_a_time_or_place_that_is_not_a_number_makes_the_file_unreadable() -> void:
 	for field in ["t", "x", "y", "usec"]:
 		for odd: Variant in NOT_NUMBERS:
-			var stroke: Dictionary = _written()["events"][1]
-			stroke[field] = odd
-			var read := DuelRecording.event_from(stroke)
-			assert_false(read.is_empty(), "a %s of %s is no reason to refuse it" % [field, str(odd)])
-			if read.is_empty():
-				continue
-			assert_eq(float(read[field]), 0.0, "a %s of %s" % [field, str(odd)])
-			assert_eq(typeof(read["usec"]), TYPE_INT, "the time of a stroke is whole")
+			var spoiled := _written()
+			spoiled["events"][1][field] = odd
+			assert_null(DuelRecording.from_dict(spoiled), "a %s of %s" % [field, str(odd)])
+		var missing := _written()
+		missing["events"][1].erase(field)
+		assert_null(DuelRecording.from_dict(missing), "a stroke without a %s" % [field])
+	var untimed := _written()
+	untimed["events"][0]["t"] = null
+	assert_null(DuelRecording.from_dict(untimed), "a spell laid out at no time")
+	var written := _written()
+	written["events"][1]["usec"] = "soon"
+	var path := _write("2026-09-28T21-30-05_rizzle_dram.json", JSON.stringify(written))
+	assert_null(DuelRecording.read(path))
+	assert_eq(DuelRecording.why_unreadable(path), DuelRecording.DAMAGED_IN_PART)
 
 
 # The two duelists

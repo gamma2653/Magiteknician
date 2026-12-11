@@ -349,8 +349,15 @@ static func event_from(written: Variant) -> Dictionary:
 	var side := int(_number(written.get("side"), -1.0))
 	if kind not in Kind.values() or side not in [PLAYER, OPPONENT]:
 		return {}
+	# When it was done, and for a stroke where and by what clock, decide how
+	# the duel goes when it is played again. One that is not a number is not
+	# taken as 0: that would be something done at another time, or a stroke
+	# made somewhere else, than it was. NAN is what _number() gives for none.
+	var t := _number(written.get("t"), NAN)
+	if is_nan(t):
+		return {}
 	# JSON has one kind of number. What has to be whole is made whole.
-	var event := {"t": _number(written.get("t"), 0.0), "side": side, "kind": kind}
+	var event := {"t": t, "side": side, "kind": kind}
 	match kind:
 		Kind.PREPARE:
 			# str() of null is "<null>", an id nobody wrote. event_problems()
@@ -360,10 +367,15 @@ static func event_from(written: Variant) -> Dictionary:
 			var rune := int(_number(written.get("rune"), -1.0))
 			if rune not in Rune.Type.values():
 				return {}
+			var x := _number(written.get("x"), NAN)
+			var y := _number(written.get("y"), NAN)
+			var usec := _number(written.get("usec"), NAN)
+			if is_nan(x) or is_nan(y) or is_nan(usec):
+				return {}
 			event["rune"] = rune
-			event["x"] = _number(written.get("x"), 0.0)
-			event["y"] = _number(written.get("y"), 0.0)
-			event["usec"] = int(_number(written.get("usec"), 0.0))
+			event["x"] = x
+			event["y"] = y
+			event["usec"] = int(usec)
 	return event
 
 
@@ -390,21 +402,23 @@ static func event_problems(written: Variant) -> PackedStringArray:
 		return found
 	if not is_finite(float(written["t"])) or float(written["t"]) < 0.0:
 		found.append("The event is of something done before the duel began.")
-	if event_from(written).is_empty():
+	# A stroke's own figures are named here. event_from() refuses a stroke
+	# whose place or clock is not a number, and would only say it is not of
+	# anything.
+	if int(written["kind"]) == Kind.STRIKE:
+		for field in ["rune", "x", "y", "usec"]:
+			if not _is_number(written.get(field)) or not is_finite(float(written[field])):
+				found.append("The event's '%s' is not a number." % [field])
+			elif field in ["rune", "usec"] and not _is_whole(written[field]):
+				found.append("The event's '%s' is not a whole number." % [field])
+		if _is_number(written.get("usec")) and float(written["usec"]) < 0.0:
+			found.append("The stroke was made before its caster's clock began.")
+	if found.is_empty() and event_from(written).is_empty():
 		found.append("The event is not of anything that can be done in a duel.")
 		return found
-	match int(written["kind"]):
-		Kind.PREPARE:
-			if written.get("spell") is not String or not SpellLibrary.has_spell(StringName(written["spell"])):
-				found.append("There is no spell with the id '%s'." % [written.get("spell", "")])
-		Kind.STRIKE:
-			for field in ["rune", "x", "y", "usec"]:
-				if not _is_number(written.get(field)) or not is_finite(float(written[field])):
-					found.append("The event's '%s' is not a number." % [field])
-				elif field in ["rune", "usec"] and not _is_whole(written[field]):
-					found.append("The event's '%s' is not a whole number." % [field])
-			if _is_number(written.get("usec")) and float(written["usec"]) < 0.0:
-				found.append("The stroke was made before its caster's clock began.")
+	if int(written["kind"]) == Kind.PREPARE:
+		if written.get("spell") is not String or not SpellLibrary.has_spell(StringName(written["spell"])):
+			found.append("There is no spell with the id '%s'." % [written.get("spell", "")])
 	return found
 
 
