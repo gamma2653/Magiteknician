@@ -229,6 +229,44 @@ func test_an_interruption_is_reported() -> void:
 	assert_false(remote.interrupt(), "there is nothing left to break")
 
 
+func test_a_beat_is_let_go_once_no_cast_on_its_way_could_follow() -> void:
+	var lapses := [0]
+	there.cadence_lapsed.connect(func (): lapses[0] += 1)
+	remote.watch_the_beat(START)
+	assert_eq(lapses[0], 0, "there is no beat yet")
+	_cast_here(&"spark")
+	assert_true(there.cadence.is_alive())
+	# The cast began there when word of it arrived. Eight beats can go by
+	# before the next, and that may be a while in arriving.
+	var last := START + 80_000 + SpellLibrary.find(&"spark").strokes[-1].tick * BEAT
+	remote.watch_the_beat(last + 9 * BEAT)
+	assert_eq(lapses[0], 0, "a cast begun in time could still be on its way")
+	remote.watch_the_beat(last + 9 * BEAT + DuelProtocol.ARRIVAL_SLACK_USEC)
+	remote.watch_the_beat(last + 20 * BEAT)
+	assert_eq(lapses[0], 1, "and then it is said, once")
+
+
+func test_a_beat_is_let_go_as_the_duel_goes_on() -> void:
+	# By the clock on the wall, which has to have run long enough for a cast
+	# to have been made that far back.
+	while Time.get_ticks_usec() < 3_000_000:
+		await get_tree().process_frame
+	var lapses := [0]
+	there.cadence_lapsed.connect(func (): lapses[0] += 1)
+	var spark := SpellLibrary.find(&"spark")
+	var quick := 30_000
+	var first := Time.get_ticks_usec() - 2_500_000
+	remote.receive(DuelProtocol.begin(spark), first)
+	for stroke in spark.strokes:
+		var offset := stroke.tick * quick
+		remote.receive(DuelProtocol.stroke(stroke.rune, stroke.position, offset), first + offset)
+	assert_eq(rejections, [])
+	assert_true(there.cadence.is_alive())
+	assert_eq(lapses[0], 0)
+	remote.advance(1.0 / 60.0)
+	assert_eq(lapses[0], 1)
+
+
 func test_a_sender_can_be_moved_to_another_circle() -> void:
 	var other: SpellCircle = add_managed(SpellCircle.new())
 	other.accepts_input = false

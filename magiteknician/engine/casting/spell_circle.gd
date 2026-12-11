@@ -30,8 +30,8 @@ signal cast_finished(spell: Spell, result: CastResult)
 signal cast_abandoned(spell: Spell)
 ## So long has gone by since the last cast that the next cannot follow
 ## it. A circle that the player casts on keeps the time of day, and says
-## this by itself; one that is cast on by an NPC keeps the NPC's time, and
-## the NPC has it said. See tell_if_lapsed().
+## this by itself; one that a Caster casts on, such as an NPC, keeps that
+## caster's time, and the caster has it said. See tell_if_lapsed().
 signal cadence_lapsed
 ## The demonstration sounded the rune at `index`.
 signal demonstrated(index: int)
