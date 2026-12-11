@@ -74,6 +74,12 @@ func test_the_player_brings_the_novice_spells_by_default() -> void:
 	assert_eq(arena.player_circle.spell, book.spells[0], "the first is laid out ready")
 
 
+func test_the_player_brings_no_more_spells_than_a_duel_allows_by_default() -> void:
+	var book: Spellbook = arena.duel.player.spellbook
+	assert_true(book.spells.size() <= Loadout.SIZE, "%d spells" % [book.spells.size()])
+	assert_eq(book.ids(), Loadout.STANDARD, "the standard six, as in versus")
+
+
 func test_the_session_decides_who_is_fought_and_with_what() -> void:
 	var rival := Opponent.new()
 	rival.id = &"rival"

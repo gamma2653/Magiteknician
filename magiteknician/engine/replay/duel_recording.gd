@@ -37,6 +37,11 @@ const DAMAGED := "It is damaged: what is in it is not a recording."
 ## What is said of one that is a recording of this version's shape, in
 ## part.
 const DAMAGED_IN_PART := "It is damaged: parts of it are missing, or are not what a recording holds."
+## The longest name the player can give a recording.
+const MAX_NAME_LENGTH := 60
+## What is said after a duel that could not be recorded, with what stopped
+## it.
+const NOT_RECORDED := "This duel could not be recorded, so it cannot be watched again. %s"
 
 ## The version of the game the duel was fought in.
 var game_version: String = ""
@@ -80,9 +85,15 @@ var knows_its_spells: bool = false
 ## True if the player has starred it. A starred recording is listed before
 ## the others, and is kept however many recordings there are.
 var starred: bool = false
+## The name the player has given it, or "" for none. It is listed by it in
+## place of its title. Like the star, it is written into its file, so it
+## goes with the file when the file is copied.
+var given_name: String = ""
 ## Where the recording was read from or kept. Empty for one in no file.
 ## It is not written down.
 var kept_at: String = ""
+## Why keep_in() could not keep it, or OK if it could, or has not tried.
+var keep_error: Error = OK
 
 
 ## Writes `duelist` down as the one on `side`, whose casts are judged at
@@ -145,6 +156,12 @@ func title() -> String:
 		OPPONENT:
 			return "Defeat against %s" % [against]
 	return "A duel against %s, not finished" % [against]
+
+
+## What the recording is listed as: the name the player gave it, or else
+## its title().
+func display_title() -> String:
+	return given_name if not given_name.is_empty() else title()
 
 
 ## What else there is to say of it, e.g. "28 September 2026 at 21:30 · 48 s".
@@ -287,6 +304,9 @@ func to_dict() -> Dictionary:
 	# One that is not starred is written as it was before stars.
 	if starred:
 		written["starred"] = true
+	# Nor is one with no name of its own.
+	if not given_name.is_empty():
+		written["given_name"] = given_name
 	return written
 
 
@@ -311,6 +331,7 @@ static func from_dict(data: Dictionary) -> DuelRecording:
 	recording.as_guest = written_as_guest is bool and written_as_guest
 	var written_star: Variant = data.get("starred", false)
 	recording.starred = written_star is bool and written_star
+	recording.given_name = tidy_name(_text(data.get("given_name"), ""))
 	recording.seconds = maxf(_number(data.get("seconds"), 0.0), 0.0)
 	# A winner that is neither side, as 5, 0.5 or a word, says nobody won. It
 	# is not taken for the nearest side: that would call the duel a defeat.
@@ -498,15 +519,44 @@ static func is_starred_at(path: String) -> bool:
 ## file it is kept in. If it cannot be written there, nothing changes and
 ## the error is returned.
 func set_starred(on: bool) -> Error:
-	if kept_at.is_empty():
-		return ERR_FILE_BAD_PATH
 	var was := starred
 	starred = on
-	var error := write(kept_at)
+	var error := _write_again()
 	if error != OK:
 		starred = was
 		push_warning("The star could not be kept at %s: %s" % [kept_at, error_string(error)])
 	return error
+
+
+## Gives the recording a name, tidied as tidy_name() tidies it, or takes
+## its name away with "", and writes it back to the file it is kept in. If
+## it cannot be written there, nothing changes and the error is returned.
+func set_given_name(text: String) -> Error:
+	var tidy := tidy_name(text)
+	if tidy == given_name:
+		return OK
+	var was := given_name
+	given_name = tidy
+	var error := _write_again()
+	if error != OK:
+		given_name = was
+		push_warning("The name could not be kept at %s: %s" % [kept_at, error_string(error)])
+	return error
+
+
+## Writes the recording again in place of the file it is kept in, whole or
+## not at all. A recording in no file, one whose file is no longer there
+## and one whose file is read-only are not written, and the error says
+## which: a file that was taken away is not made again, and one that was
+## made read-only is not written round.
+func _write_again() -> Error:
+	if kept_at.is_empty():
+		return ERR_FILE_BAD_PATH
+	if not FileAccess.file_exists(kept_at):
+		return ERR_FILE_NOT_FOUND
+	if is_read_only(kept_at):
+		return ERR_FILE_NO_PERMISSION
+	return write(kept_at)
 
 
 ## Writes the recording into `directory` under a name made of when it was
@@ -522,12 +572,27 @@ func keep_in(directory: String) -> String:
 	# Two duels begun in the same second against the same foe, as the two
 	# sides of a versus duel played on one machine can be, are two recordings.
 	var copy := 2
-	while FileAccess.file_exists(path):
+	# Nor over one left under its writing name: that is a recording written
+	# whole, taken up under this name the next time the recordings are
+	# listed. See KeptFile.
+	while FileAccess.file_exists(path) or FileAccess.file_exists(path + KeptFile.WRITING):
 		path = "%s_%d.json" % [stem, copy]
 		copy += 1
-	if write(path) != OK:
-		push_warning("The duel could not be recorded at %s." % [path])
+	var error := write(path)
+	# A recording written whole that could not then be moved to its own name,
+	# as when another program holds the new file for a moment, is left under
+	# its writing name. Nothing was there before, so it is this one. It is
+	# taken up as the recordings are listed below, or the next time they are,
+	# so it was recorded, and the player is not told otherwise.
+	if error != OK and FileAccess.file_exists(path + KeptFile.WRITING):
+		error = OK
+	if error != OK:
+		# The folder is made before the file is opened. One that is not there
+		# then could not be made.
+		keep_error = ERR_CANT_CREATE if error == ERR_FILE_NOT_FOUND else error
+		push_warning("The duel could not be recorded at %s: %s" % [path, error_string(error)])
 		return ""
+	keep_error = OK
 	kept_at = path
 	var unstarred: Array[String] = []
 	for kept in paths_in(directory):
@@ -553,10 +618,36 @@ static func paths_in(directory: String) -> Array[String]:
 	for file in dir.get_files():
 		if file.ends_with(".json"):
 			found.append(directory.path_join(file))
-	# They are named by when they were fought, so this is by age.
-	found.sort()
-	found.reverse()
+	# They are named by when they were fought, so this is by age. Two begun
+	# in the same second against the same foe are told apart by a number,
+	# the later the higher, and it is compared as a number: as text, _10
+	# would come before _2.
+	found.sort_custom(func (a: String, b: String): return kept_later(a, b))
 	return found
+
+
+## Whether the recording at `a` was kept after the one at `b`, by their
+## names as keep_in() gives them. It is the order paths_in() lists them in,
+## and the replays menu too.
+static func kept_later(a: String, b: String) -> bool:
+	var first := _stem_and_copy(a)
+	var second := _stem_and_copy(b)
+	if first[0] != second[0]:
+		return first[0] > second[0]
+	return first[1] > second[1]
+
+
+# The name keep_in() began from for the file at `path`, and which copy of
+# it the file is: 1 for the first, 2 for "_2" and so on. A foe whose name
+# ends in a number is read as a copy of a name without it. Its own copies
+# begin with its whole name, which sorts above that, so they are still
+# listed before it.
+static func _stem_and_copy(path: String) -> Array:
+	var stem := path.get_file().trim_suffix(".json")
+	var number := stem.get_slice("_", stem.get_slice_count("_") - 1)
+	if stem.get_slice_count("_") > 1 and number.is_valid_int() and str(int(number)) == number and int(number) >= 2:
+		return [stem.trim_suffix("_" + number), int(number)]
+	return [stem, 1]
 
 
 ## The recordings in `directory` that can be read, the newest first.
@@ -567,6 +658,121 @@ static func all_in(directory: String) -> Array[DuelRecording]:
 		if recording != null:
 			found.append(recording)
 	return found
+
+
+## Keeps the recording in `directory`, as keep_in() does. Returns "" if it
+## was kept, and otherwise what to tell the player: that it was not, and
+## what stopped it.
+func keep_or_say_why(directory: String) -> String:
+	if not keep_in(directory).is_empty():
+		return ""
+	return NOT_RECORDED % [what_stopped(keep_error)]
+
+
+## `text` as the name of a recording: on one line, without space around
+## it, and no longer than MAX_NAME_LENGTH.
+static func tidy_name(text: String) -> String:
+	var one_line := text.replace("\r", " ").replace("\n", " ").replace("\t", " ")
+	return one_line.strip_edges().left(MAX_NAME_LENGTH).strip_edges()
+
+
+## Whether the file at `path` is there and may not be written: it is
+## read-only, or the game is not let change it. It is opened to be written
+## and not written, which changes nothing in it.
+static func is_read_only(path: String) -> bool:
+	if not FileAccess.file_exists(path):
+		return false
+	if FileAccess.get_read_only_attribute(path):
+		return true
+	return FileAccess.open(path, FileAccess.READ_WRITE) == null
+
+
+## Deletes the recording, or the file that could not be read as one, at
+## `path`, and what was left of writing it again, if anything: that would
+## otherwise be taken up in its place the next time the recordings are
+## listed. A read-only file is not deleted. Returns ERR_FILE_NOT_FOUND if
+## it was no longer there.
+static func delete_at(path: String) -> Error:
+	var leftover := path + KeptFile.WRITING
+	if not FileAccess.file_exists(path):
+		if FileAccess.file_exists(leftover):
+			DirAccess.remove_absolute(leftover)
+		return ERR_FILE_NOT_FOUND
+	if is_read_only(path):
+		return ERR_FILE_NO_PERMISSION
+	var error := DirAccess.remove_absolute(path)
+	if error == OK and FileAccess.file_exists(leftover):
+		DirAccess.remove_absolute(leftover)
+	return error
+
+
+## Copies the file at `from` to `to` as it is, whole or not at all, as a
+## recording is exported. A file that could not be read as a recording is
+## copied all the same, to be mended elsewhere. It is not copied over
+## itself. A recording that is there but cannot be read is
+## ERR_FILE_CANT_READ, so that it is not taken for the folder the copy
+## goes to.
+static func copy_file(from: String, to: String) -> Error:
+	if not FileAccess.file_exists(from):
+		return ERR_FILE_NOT_FOUND
+	if _same_place(from, to):
+		return ERR_ALREADY_IN_USE
+	var bytes := FileAccess.get_file_as_bytes(from)
+	var read_error := FileAccess.get_open_error()
+	if bytes.is_empty() and read_error != OK:
+		# It is the recording that could not be read, not the folder the copy
+		# goes to that could not be written.
+		return read_error if read_error == ERR_FILE_NOT_FOUND else ERR_FILE_CANT_READ
+	var error := KeptFile.write_bytes(to, bytes)
+	# A copy that could not be moved into place is kept under its writing
+	# name, for recover(). Nothing recovers what is in the folder a copy goes
+	# to, and the recording is still where it was, so it is not left there.
+	if error != OK and not FileAccess.file_exists(to) and FileAccess.file_exists(to + KeptFile.WRITING):
+		DirAccess.remove_absolute(to + KeptFile.WRITING)
+	# The copy is new, so what was not found is the folder it goes in.
+	return ERR_CANT_CREATE if error == ERR_FILE_NOT_FOUND else error
+
+
+## What stopped a recording's file being written or copied, in a
+## sentence, from the error that was returned. For a delete, see
+## what_stopped_deleting().
+static func what_stopped(error: Error) -> String:
+	match error:
+		ERR_FILE_NOT_FOUND:
+			return "Its file is no longer there."
+		ERR_FILE_BAD_PATH:
+			return "It is kept in no file."
+		ERR_FILE_NO_PERMISSION, ERR_UNAUTHORIZED:
+			return "The file, or the folder it is in, is read-only."
+		ERR_FILE_CANT_OPEN, ERR_CANT_CREATE:
+			return "The folder could not be written to: it may be read-only, or have been removed."
+		ERR_FILE_CANT_WRITE, ERR_OUT_OF_MEMORY:
+			return "Not all of it could be written: the disk may be full."
+		ERR_ALREADY_IN_USE:
+			return "That is where it is kept already."
+		ERR_FILE_CANT_READ:
+			return "Its file could not be read: another program may be using it, or the game may not be let read it."
+	return "Something stopped it (%s): the file may be in use, or the disk full." % [error_string(error)]
+
+
+## What stopped a recording's file being deleted, in a sentence, from the
+## error delete_at() returned. Nothing is written by a delete, so it is
+## never a full disk. A file the system would not remove is FAILED: it is
+## in use, or its folder may not be changed.
+static func what_stopped_deleting(error: Error) -> String:
+	match error:
+		ERR_FILE_NOT_FOUND, ERR_FILE_BAD_PATH, ERR_FILE_NO_PERMISSION, ERR_UNAUTHORIZED:
+			return what_stopped(error)
+	return "Something stopped it (%s): the file may be in use, or the folder it is in read-only." % [error_string(error)]
+
+
+# Whether `a` and `b` are the same file, however each is written.
+static func _same_place(a: String, b: String) -> bool:
+	var first := ProjectSettings.globalize_path(a).simplify_path()
+	var second := ProjectSettings.globalize_path(b).simplify_path()
+	if OS.get_name() == "Windows":
+		return first.replace("\\", "/").to_lower() == second.replace("\\", "/").to_lower()
+	return first == second
 
 
 static func _is_number(value: Variant) -> bool:

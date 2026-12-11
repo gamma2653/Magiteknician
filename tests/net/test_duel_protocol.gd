@@ -245,10 +245,72 @@ func test_an_outcome_that_makes_no_sense_is_rebuilt_as_far_as_it_does() -> void:
 		"spell": "spark", "grade": 99, "quality": 1.0, "potency": 1.0,
 		"entries": [{"kind": 99}, "nonsense", {"kind": 0, "through": 5.0}],
 	}, me, foe)
-	assert_eq(rebuilt.result.grade, CastResult.Grade.FIZZLE, "a grade there is none of is the last there is")
+	assert_eq(rebuilt.result.grade, CastResult.Grade.FIZZLE, "a grade there is none of is a fizzle")
 	assert_eq(rebuilt.entries.size(), 1)
 	assert_eq(rebuilt.entries[0]["on"], foe)
 	assert_eq(SpellOutcome.from_dict({}, me, foe).entries.size(), 0)
+
+
+func test_an_outcome_reads_its_cast_as_a_cast_result_is_read() -> void:
+	var me := Duelist.new("Gil")
+	var foe := Duelist.new("Hana")
+	# The protocol takes any number for a grade: 2.5 is not B, and -1 is not S.
+	for written: Variant in [2.5, -1, INF, NAN]:
+		var rebuilt := SpellOutcome.from_dict({
+			"spell": "spark", "grade": written, "quality": 1.0, "potency": 1.0, "entries": [],
+		}, me, foe)
+		assert_eq(rebuilt.result.grade, CastResult.Grade.FIZZLE, str(written))
+		assert_almost_eq(rebuilt.result.potency, 0.0, 1e-6, "a fizzle has no potency: %s" % [written])
+		assert_eq(rebuilt.describe(), "Gil's Spark fizzled.", str(written))
+	# Nor does the protocol look at cadence_links.
+	var odd := SpellOutcome.from_dict({
+		"spell": "spark", "grade": 0, "quality": 3.0, "potency": 1.0, "cadence_links": [2], "entries": [],
+	}, me, foe)
+	assert_eq(odd.result.grade, CastResult.Grade.S)
+	assert_almost_eq(odd.result.quality, 1.0)
+	assert_eq(odd.result.cadence_links, 0)
+	assert_false(odd.describe().is_empty())
+
+
+func test_an_effect_whose_figures_are_not_numbers_is_read_as_far_as_it_can_be() -> void:
+	var outcome := SpellResolver.resolve(_spark(), CastScorer.score([0, 1, 2], [0, 300_000, 600_000]), Duelist.new("Hana"), Duelist.new("Gil"))
+	var figures := ["amount", "absorbed", "through", "reflected", "gave"]
+	var flags := ["on_caster", "landed", "broke_ward", "echo", "took_ward"]
+	for written: Variant in [null, [5], {"a": 1}, "lots", INF, NAN]:
+		var spoiled := DuelProtocol.resolved(outcome, true).duplicate(true)
+		var entry: Dictionary = spoiled["entries"][0]
+		for field in figures + flags + ["broke", "echoed"]:
+			entry[field] = written
+		# The protocol looks at an effect's kind and nothing more of it.
+		assert_eq(DuelProtocol.problems(spoiled), PackedStringArray(), str(written))
+		var rebuilt := SpellOutcome.from_dict(spoiled, Duelist.new("Hana"), Duelist.new("Gil"))
+		assert_eq(rebuilt.entries.size(), 1, str(written))
+		var now: Dictionary = rebuilt.entries[0]
+		for field in figures:
+			assert_almost_eq(now[field], 0.0, 1e-6, "%s of %s" % [field, written])
+		assert_eq(now["on"], rebuilt.target, "it is not taken to be on the caster: %s" % [written])
+		assert_true(now["landed"], "an effect that does not say otherwise landed: %s" % [written])
+		assert_false(now["broke_ward"])
+		assert_false(now["echo"])
+		assert_false(now["took_ward"])
+		assert_null(now["broke"])
+		assert_null(now["echoed"])
+		assert_true(rebuilt.describe().ends_with(": 0 damage."), rebuilt.describe())
+
+	var as_text := DuelProtocol.resolved(outcome, true).duplicate(true)
+	as_text["entries"][0]["through"] = "5"
+	as_text["entries"][0]["on_caster"] = "false"
+	var read := SpellOutcome.from_dict(as_text, Duelist.new("Hana"), Duelist.new("Gil"))
+	assert_almost_eq(read.entries[0]["through"], 5.0, 1e-6, "a number written as text is the number")
+	assert_eq(read.entries[0]["on"], read.target, "the text false is not true either")
+
+
+func test_an_effect_of_no_whole_kind_is_left_out() -> void:
+	var outcome := SpellResolver.resolve(_spark(), CastScorer.score([0, 1, 2], [0, 300_000, 600_000]), Duelist.new("Hana"), Duelist.new("Gil"))
+	for written: Variant in [0.5, "damage", null]:
+		var odd := DuelProtocol.resolved(outcome, true).duplicate(true)
+		odd["entries"][0]["kind"] = written
+		assert_eq(SpellOutcome.from_dict(odd, Duelist.new("Hana"), Duelist.new("Gil")).entries.size(), 0, str(written))
 
 
 func _on_the_beat(spell: Spell) -> Array[int]:

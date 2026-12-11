@@ -28,6 +28,9 @@ var guest: DuelGuest
 var recorder: DuelRecorder
 ## Keeps a copy of what the host writes down, on the machine that does not.
 var guest_recorder: GuestRecorder
+## Why the duel could not be recorded on this machine, or "" if it was, or
+## is not over. It is said on the card at its end.
+var unrecorded: String = ""
 
 var me: Duelist
 var foe: Duelist
@@ -112,7 +115,7 @@ func _set_up_as_host() -> void:
 	# sent what is written down here, as it is, and keeps a copy.
 	recorder = DuelRecorder.new()
 	recorder.watch(host.duel, "versus")
-	recorder.finished.connect(func (recording): recording.keep_in(Session.replay_dir))
+	recorder.finished.connect(func (recording): unrecorded = recording.keep_or_say_why(Session.replay_dir))
 	recorder.noted.connect(func (_event): _send_notes())
 	host.duel.finished.connect(func (winner, _loser): _finish(winner == me))
 
@@ -126,12 +129,13 @@ func _set_up_as_guest() -> void:
 	guest.mirror.resolved.connect(func (line, _by_me): hud.add_line(line))
 	# The host says what each cast did, and it is shown here as there.
 	guest.mirror.shown.connect(spell_show.show_outcome)
-	guest.mirror.finished.connect(_finish)
 	# What the guest saw is not quite what the host decided, since each
 	# side's strokes reach the other late. It keeps the host's recording.
 	guest_recorder = GuestRecorder.new(me, foe)
 	guest_recorder.watch(guest.mirror)
-	guest_recorder.finished.connect(func (recording): recording.keep_in(Session.replay_dir))
+	guest_recorder.finished.connect(func (recording): unrecorded = recording.keep_or_say_why(Session.replay_dir))
+	# After the copy has been kept, or not, so that the card can say which.
+	guest.mirror.finished.connect(_finish)
 
 
 func _process(delta: float) -> void:
@@ -252,6 +256,10 @@ func _finish(i_won: bool) -> void:
 		ceili(me.health), roundi(me.max_health),
 		foe.display_name, ceili(foe.health), roundi(foe.max_health),
 	]
+	if guest_recorder != null and not guest_recorder.is_whole:
+		unrecorded = GuestRecorder.NOT_WHOLE_TEXT
+	if not unrecorded.is_empty():
+		text += "\n\n" + unrecorded
 	_verdict = text
 	_i_won = i_won
 	hud.overlay.show_result(i_won, foe.display_name, text, REMATCH_TEXT)
