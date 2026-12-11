@@ -263,7 +263,8 @@ func to_dict() -> Dictionary:
 ## this version of the game can read.
 static func from_dict(data: Dictionary) -> DuelRecording:
 	var written_version: Variant = data.get("version")
-	if not _is_number(written_version) or int(written_version) != VERSION:
+	# int() would take 1.5 as 1: a version is a whole number, or none.
+	if not _is_whole(written_version) or int(written_version) != VERSION:
 		return null
 	var written_sides: Variant = data.get("sides")
 	var written_events: Variant = data.get("events")
@@ -414,7 +415,7 @@ static func why_unreadable(path: String) -> String:
 	if from_dict(data) != null:
 		return ""
 	var written_version: Variant = data.get("version")
-	if not _is_number(written_version) or int(written_version) <= 0:
+	if not _is_whole(written_version) or int(written_version) <= 0:
 		return DAMAGED
 	if int(written_version) > VERSION:
 		var fought_in: Variant = data.get("game_version", "")

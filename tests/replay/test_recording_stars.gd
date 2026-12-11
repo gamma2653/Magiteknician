@@ -153,6 +153,12 @@ func test_a_version_that_is_not_a_number_is_not_taken() -> void:
 	var written := _recording("2026-09-28T21:30:05").to_dict()
 	written["version"] = str(DuelRecording.VERSION)
 	assert_null(DuelRecording.from_dict(written))
+	# Nor one that is not whole, which int() would take as the version below it.
+	written["version"] = DuelRecording.VERSION + 0.5
+	assert_null(DuelRecording.from_dict(written))
+	var path := _write("a.json", JSON.stringify(written))
+	assert_null(DuelRecording.read(path))
+	assert_eq(DuelRecording.why_unreadable(path), DuelRecording.DAMAGED)
 
 
 func test_a_recording_from_a_later_version_says_so() -> void:
@@ -227,6 +233,24 @@ func test_starring_in_the_replays_menu_lists_it_first_and_keeps_it() -> void:
 	assert_eq(again.heading.text, "Victory against Mary Farwell", "and is still the one shown")
 	assert_eq(again.selected, 1)
 	assert_false(DuelRecording.all_in(Session.replay_dir).any(func (recording): return recording.starred))
+
+
+func test_a_star_that_cannot_be_written_changes_nothing_and_says_so() -> void:
+	var path := _recording("2026-09-28T21:30:05").keep_in(Session.replay_dir)
+	var menu: Node = add_managed(REPLAYS_MENU.instantiate())
+	# Said to be kept under its own file, where nothing can be written.
+	menu.recordings[0].kept_at = path.path_join("elsewhere.json")
+	menu._on_star_pressed()
+	assert_true(menu.STAR_NOT_KEPT in menu.explanation.text, menu.explanation.text)
+	assert_false(menu.recordings[0].starred, "nothing changed")
+	assert_eq(menu.star_button.text, menu.STAR_TEXT)
+	assert_false((menu.list.get_child(0) as Button).text.begins_with(menu.STARRED))
+	assert_false(DuelRecording.is_starred_at(path))
+	# A star that is kept takes the word that one was not away.
+	menu.recordings[0].kept_at = path
+	menu._on_star_pressed()
+	assert_false(menu.STAR_NOT_KEPT in menu.explanation.text)
+	assert_true(DuelRecording.is_starred_at(path))
 
 
 func test_star_sounds_as_watch() -> void:
