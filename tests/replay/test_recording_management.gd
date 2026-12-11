@@ -221,12 +221,32 @@ func test_a_copy_that_cannot_be_written_says_so() -> void:
 	assert_eq(DuelRecording.copy_file(Session.replay_dir.path_join("no_such_file.json"), EXPORT_DIR.path_join("x.json")), ERR_FILE_NOT_FOUND)
 
 
+func test_a_recording_that_cannot_be_read_is_not_blamed_on_the_folder() -> void:
+	allow_errors = true
+	DirAccess.make_dir_recursive_absolute(EXPORT_DIR)
+	var path := _recording("2026-09-28T21:30:05").keep_in(Session.replay_dir)
+	var readable := FileAccess.UNIX_READ_OWNER | FileAccess.UNIX_WRITE_OWNER | FileAccess.UNIX_READ_GROUP | FileAccess.UNIX_READ_OTHER
+	FileAccess.set_unix_permissions(path, 0)
+	if FileAccess.open(path, FileAccess.READ) != null:
+		# Windows has no such permission, and root reads the file all the same.
+		FileAccess.set_unix_permissions(path, readable)
+		assert_true(FileAccess.file_exists(path))
+		return
+	var to := EXPORT_DIR.path_join("copy.json")
+	var error := DuelRecording.copy_file(path, to)
+	FileAccess.set_unix_permissions(path, readable)
+	assert_eq(error, ERR_FILE_CANT_READ)
+	assert_false("folder" in DuelRecording.what_stopped(error), DuelRecording.what_stopped(error))
+	assert_false(FileAccess.file_exists(to), "nothing is written")
+
+
 func test_what_stopped_it_is_said_in_a_sentence() -> void:
-	for error in [ERR_FILE_NOT_FOUND, ERR_FILE_BAD_PATH, ERR_FILE_NO_PERMISSION, ERR_FILE_CANT_OPEN, ERR_CANT_CREATE, ERR_FILE_CANT_WRITE, ERR_ALREADY_IN_USE, FAILED]:
+	for error in [ERR_FILE_NOT_FOUND, ERR_FILE_BAD_PATH, ERR_FILE_NO_PERMISSION, ERR_FILE_CANT_OPEN, ERR_CANT_CREATE, ERR_FILE_CANT_WRITE, ERR_ALREADY_IN_USE, ERR_FILE_CANT_READ, FAILED]:
 		var said := DuelRecording.what_stopped(error)
 		assert_false(said.is_empty(), error_string(error))
 		assert_true(said.ends_with("."), said)
 	assert_true("disk may be full" in DuelRecording.what_stopped(ERR_FILE_CANT_WRITE))
+	assert_false("folder" in DuelRecording.what_stopped(ERR_FILE_CANT_READ), "a recording that cannot be read is not the folder's fault")
 
 
 func test_what_stopped_a_delete_is_not_a_full_disk() -> void:

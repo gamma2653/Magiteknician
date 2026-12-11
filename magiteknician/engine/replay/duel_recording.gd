@@ -658,15 +658,20 @@ static func delete_at(path: String) -> Error:
 ## Copies the file at `from` to `to` as it is, whole or not at all, as a
 ## recording is exported. A file that could not be read as a recording is
 ## copied all the same, to be mended elsewhere. It is not copied over
-## itself.
+## itself. A recording that is there but cannot be read is
+## ERR_FILE_CANT_READ, so that it is not taken for the folder the copy
+## goes to.
 static func copy_file(from: String, to: String) -> Error:
 	if not FileAccess.file_exists(from):
 		return ERR_FILE_NOT_FOUND
 	if _same_place(from, to):
 		return ERR_ALREADY_IN_USE
 	var bytes := FileAccess.get_file_as_bytes(from)
-	if bytes.is_empty() and FileAccess.get_open_error() != OK:
-		return FileAccess.get_open_error()
+	var read_error := FileAccess.get_open_error()
+	if bytes.is_empty() and read_error != OK:
+		# It is the recording that could not be read, not the folder the copy
+		# goes to that could not be written.
+		return read_error if read_error == ERR_FILE_NOT_FOUND else ERR_FILE_CANT_READ
 	var error := KeptFile.write_bytes(to, bytes)
 	# A copy that could not be moved into place is kept under its writing
 	# name, for recover(). Nothing recovers what is in the folder a copy goes
@@ -694,6 +699,8 @@ static func what_stopped(error: Error) -> String:
 			return "Not all of it could be written: the disk may be full."
 		ERR_ALREADY_IN_USE:
 			return "That is where it is kept already."
+		ERR_FILE_CANT_READ:
+			return "Its file could not be read: another program may be using it, or the game may not be let read it."
 	return "Something stopped it (%s): the file may be in use, or the disk full." % [error_string(error)]
 
 
