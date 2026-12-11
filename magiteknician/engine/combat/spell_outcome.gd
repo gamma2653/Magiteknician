@@ -124,27 +124,64 @@ static func from_dict(data: Dictionary, caster_: Duelist, target_: Duelist) -> S
 	for entry: Variant in plain:
 		if entry is not Dictionary:
 			continue
-		var kind := int(entry.get("kind", -1))
-		if kind not in SpellEffect.Kind.values():
+		# The protocol checks an effect's kind and nothing else of it, so the
+		# rest is read by the same rule as the cast: a number, or text that is
+		# one, is taken, and anything else is read as if it were not written.
+		# float() and bool() of null, a list or text would stop the read, and
+		# the show with it. 0.5 is no kind, as 2.5 is no grade.
+		var kind := _number(entry.get("kind"), NAN)
+		if is_nan(kind) or kind != floorf(kind) or int(kind) not in SpellEffect.Kind.values():
 			continue
-		var broke := str(entry.get("broke", ""))
-		var echoed := str(entry.get("echoed", ""))
 		outcome.entries.append({
-			"kind": kind as SpellEffect.Kind,
-			"on": caster_ if entry.get("on_caster", false) else target_,
-			"amount": float(entry.get("amount", 0.0)),
-			"absorbed": float(entry.get("absorbed", 0.0)),
-			"through": float(entry.get("through", 0.0)),
-			"reflected": float(entry.get("reflected", 0.0)),
-			"landed": bool(entry.get("landed", true)),
-			"broke": null if broke.is_empty() else SpellLibrary.find(StringName(broke)),
-			"broke_ward": bool(entry.get("broke_ward", false)),
-			"echoed": null if echoed.is_empty() else SpellLibrary.find(StringName(echoed)),
-			"echo": bool(entry.get("echo", false)),
-			"gave": float(entry.get("gave", 0.0)),
-			"took_ward": bool(entry.get("took_ward", false)),
+			"kind": int(kind) as SpellEffect.Kind,
+			"on": caster_ if _flag(entry.get("on_caster"), false) else target_,
+			"amount": _figure(entry.get("amount")),
+			"absorbed": _figure(entry.get("absorbed")),
+			"through": _figure(entry.get("through")),
+			"reflected": _figure(entry.get("reflected")),
+			"landed": _flag(entry.get("landed"), true),
+			"broke": _spell(entry.get("broke")),
+			"broke_ward": _flag(entry.get("broke_ward"), false),
+			"echoed": _spell(entry.get("echoed")),
+			"echo": _flag(entry.get("echo"), false),
+			"gave": _figure(entry.get("gave")),
+			"took_ward": _flag(entry.get("took_ward"), false),
 		})
 	return outcome
+
+
+# `value` as a number: one that is a number, or text that is one. Anything
+# else, or a number too large to be one, is `otherwise`. It is the rule
+# CastResult reads by.
+static func _number(value: Variant, otherwise: float) -> float:
+	var number := otherwise
+	if value is float or value is int:
+		number = float(value)
+	elif value is String and (value as String).is_valid_float():
+		number = (value as String).to_float()
+	return number if is_finite(number) else otherwise
+
+
+# What an effect delivered, as `value` says: never below 0, as nothing the
+# resolver writes is, and 0 when it says nothing that is a number.
+static func _figure(value: Variant) -> float:
+	return maxf(_number(value, 0.0), 0.0)
+
+
+# `value` if it is true or false, and otherwise `otherwise`. Text such as
+# "false" is not false.
+static func _flag(value: Variant, otherwise: bool) -> bool:
+	if value is bool:
+		return value
+	return otherwise
+
+
+# The spell whose id `value` is, or null. str() of what is not text is a
+# name nobody wrote: of null, it is "<null>".
+static func _spell(value: Variant) -> Spell:
+	if value is not String or (value as String).is_empty():
+		return null
+	return SpellLibrary.find(StringName(value as String))
 
 
 ## The outcome in a line, for a combat log.

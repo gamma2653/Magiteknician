@@ -272,6 +272,47 @@ func test_an_outcome_reads_its_cast_as_a_cast_result_is_read() -> void:
 	assert_false(odd.describe().is_empty())
 
 
+func test_an_effect_whose_figures_are_not_numbers_is_read_as_far_as_it_can_be() -> void:
+	var outcome := SpellResolver.resolve(_spark(), CastScorer.score([0, 1, 2], [0, 300_000, 600_000]), Duelist.new("Hana"), Duelist.new("Gil"))
+	var figures := ["amount", "absorbed", "through", "reflected", "gave"]
+	var flags := ["on_caster", "landed", "broke_ward", "echo", "took_ward"]
+	for written: Variant in [null, [5], {"a": 1}, "lots", INF, NAN]:
+		var spoiled := DuelProtocol.resolved(outcome, true).duplicate(true)
+		var entry: Dictionary = spoiled["entries"][0]
+		for field in figures + flags + ["broke", "echoed"]:
+			entry[field] = written
+		# The protocol looks at an effect's kind and nothing more of it.
+		assert_eq(DuelProtocol.problems(spoiled), PackedStringArray(), str(written))
+		var rebuilt := SpellOutcome.from_dict(spoiled, Duelist.new("Hana"), Duelist.new("Gil"))
+		assert_eq(rebuilt.entries.size(), 1, str(written))
+		var now: Dictionary = rebuilt.entries[0]
+		for field in figures:
+			assert_almost_eq(now[field], 0.0, 1e-6, "%s of %s" % [field, written])
+		assert_eq(now["on"], rebuilt.target, "it is not taken to be on the caster: %s" % [written])
+		assert_true(now["landed"], "an effect that does not say otherwise landed: %s" % [written])
+		assert_false(now["broke_ward"])
+		assert_false(now["echo"])
+		assert_false(now["took_ward"])
+		assert_null(now["broke"])
+		assert_null(now["echoed"])
+		assert_true(rebuilt.describe().ends_with(": 0 damage."), rebuilt.describe())
+
+	var as_text := DuelProtocol.resolved(outcome, true).duplicate(true)
+	as_text["entries"][0]["through"] = "5"
+	as_text["entries"][0]["on_caster"] = "false"
+	var read := SpellOutcome.from_dict(as_text, Duelist.new("Hana"), Duelist.new("Gil"))
+	assert_almost_eq(read.entries[0]["through"], 5.0, 1e-6, "a number written as text is the number")
+	assert_eq(read.entries[0]["on"], read.target, "the text false is not true either")
+
+
+func test_an_effect_of_no_whole_kind_is_left_out() -> void:
+	var outcome := SpellResolver.resolve(_spark(), CastScorer.score([0, 1, 2], [0, 300_000, 600_000]), Duelist.new("Hana"), Duelist.new("Gil"))
+	for written: Variant in [0.5, "damage", null]:
+		var odd := DuelProtocol.resolved(outcome, true).duplicate(true)
+		odd["entries"][0]["kind"] = written
+		assert_eq(SpellOutcome.from_dict(odd, Duelist.new("Hana"), Duelist.new("Gil")).entries.size(), 0, str(written))
+
+
 func _on_the_beat(spell: Spell) -> Array[int]:
 	var times: Array[int] = []
 	for stroke in spell.strokes:
