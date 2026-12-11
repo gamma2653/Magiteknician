@@ -149,8 +149,11 @@ func _show_unreadable(file: Dictionary) -> void:
 	star_button.text = STAR_TEXT
 
 
-## Puts the starred recordings first. Each part stays the newest first.
+## Puts the starred recordings first, each part the newest first, so one
+## whose star is taken away goes back among the rest by its age.
 func _order() -> void:
+	# Files are named by when the duel was fought, as in DuelRecording.paths_in.
+	recordings.sort_custom(func (a: DuelRecording, b: DuelRecording) -> bool: return a.kept_at > b.kept_at)
 	var ordered: Array[DuelRecording] = []
 	for recording in recordings:
 		if recording.starred:
