@@ -346,10 +346,12 @@ func test_delete_asks_first() -> void:
 	menu._on_delete_pressed()
 	assert_true(menu.confirming.visible)
 	assert_false(menu.manage.visible)
+	assert_true(menu.cancel_delete_button.has_focus(), "a stray Enter keeps it")
 	assert_true("Victory against Rizzle Dram" in menu.question.text, menu.question.text)
 	assert_true(FileAccess.file_exists(paths[0]), "nothing is deleted yet")
 	menu._on_cancel_delete_pressed()
 	assert_false(menu.confirming.visible)
+	assert_true(menu.delete_button.has_focus(), "focus goes back to Delete")
 	assert_true(FileAccess.file_exists(paths[0]), "nor once it is kept")
 	assert_eq(menu.list.get_child_count(), 2)
 	menu._on_delete_confirmed()
@@ -368,6 +370,7 @@ func test_deleting_in_the_replays_menu() -> void:
 	assert_eq(menu.heading.text, "Victory against Mary Farwell", "the next is shown")
 	assert_true(menu.DELETED % ["Victory against Rizzle Dram"] in menu.explanation.text, menu.explanation.text)
 	assert_false(menu.confirming.visible)
+	assert_true(menu.delete_button.has_focus(), "focus is not lost with the question")
 	menu._on_delete_confirmed()
 	assert_eq(menu.list.get_child_count(), 1, "once asked, once deleted")
 
@@ -383,6 +386,7 @@ func test_deleting_the_last_leaves_nothing_chosen() -> void:
 	assert_true(menu.explanation.text.begins_with(menu.NONE_YET), menu.explanation.text)
 	for button: Button in [menu.rename_button, menu.export_button, menu.delete_button, menu.star_button, menu.watch_button]:
 		assert_true(button.disabled, button.name)
+	assert_true((menu.get_node("Back") as Button).has_focus(), "with nothing left, focus goes to Back")
 
 
 func test_a_file_that_cannot_be_read_can_be_deleted_but_not_named() -> void:
@@ -425,7 +429,9 @@ func test_a_read_only_recording_is_not_deleted_from_the_menu() -> void:
 	menu._on_delete_pressed()
 	menu._on_delete_confirmed()
 	var said: String = menu.explanation.text
+	var focused_on_delete: bool = menu.delete_button.has_focus()
 	_make_read_only(path, false)
+	assert_true(focused_on_delete, "focus goes back to Delete")
 	assert_true(menu.NOT_DELETED in said, said)
 	assert_true("read-only" in said, "and why")
 	assert_true(FileAccess.file_exists(path))

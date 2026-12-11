@@ -399,9 +399,22 @@ func _on_delete_confirmed() -> void:
 	var error := DuelRecording.delete_at(_path_of(selected))
 	if error != OK and error != ERR_FILE_NOT_FOUND:
 		_say("%s %s" % [NOT_DELETED, DuelRecording.what_stopped(error)])
+		# The question, and the button that had focus, have been put away.
+		delete_button.grab_focus()
 		return
 	_forget(selected)
 	_say(ALREADY_GONE if error == ERR_FILE_NOT_FOUND else DELETED % [label])
+	_focus_after_delete()
+
+
+## Gives focus to Delete again, for the entry now shown, or to Back when
+## nothing is left to delete. The button that had it was put away with the
+## question.
+func _focus_after_delete() -> void:
+	if delete_button.disabled:
+		($Back as Button).grab_focus()
+	else:
+		delete_button.grab_focus()
 
 
 ## Takes the entry at `index` off the list, and shows the one that takes
