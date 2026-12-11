@@ -47,7 +47,7 @@ The options and the campaign's progress are kept in the game's user folder, as `
 - **New Game / Continue**: the campaign. Nine duels, from the academy's training sphere to the Arch-Magus. You start with three spells and learn the rest by winning.
 - **Practice**: cast any spell with nothing at stake, see how each stroke was judged, and watch the spell land on a training sphere. There are more spells than number keys, so the last slot turns the page. **Drill** casts one spell ten times over and keeps score, to learn it before a duel.
 - **Versus**: duel another player. One of you hosts, and the other joins: from the list of hosts nearby, or by address.
-- **Replays**: watch a duel again. Every duel you finish is recorded, and the last thirty are kept.
+- **Replays**: watch a duel again. Every duel you finish is recorded, and the last thirty are kept, along with every one you star.
 
 ### Versus
 
@@ -62,7 +62,9 @@ A host further off has to be reachable: on most home networks that means the hos
 
 ### Replays
 
-A duel you finish is recorded, against an NPC or against another player, whether you hosted it or joined it. **Replays** in the main menu lists the recordings, newest first, and says of a duel against another player which side of it you were on: *Victory against Hana, as the guest*. A recording can be paused, played at a quarter of its speed or at four times it, and begun again.
+A duel you finish is recorded, against an NPC or against another player, whether you hosted it or joined it. **Replays** in the main menu lists the recordings, the starred ones first and then the rest, each newest first, and says of a duel against another player which side of it you were on: *Victory against Hana, as the guest*. A recording can be paused, played at a quarter of its speed or at four times it, and begun again. The slider under it goes to any moment of it: click where to go, or drag it and let it go there. **-10 s** and **+10 s** beside it go ten seconds back or on. Going to a moment fights the duel again up to it at once. Nothing cast on the way is heard, the log says what it would say had the duel been watched to there, and what had only just been cast is still shown, as far through as it would be. A recording that is paused stays paused.
+
+**Star** beside **Watch** stars the recording shown. A starred recording is listed before the rest, keeps its star from one session to the next, and is never thrown away to make room for newer ones: the last thirty are kept, and every starred one besides. The star is written into the recording's file, so it goes with the file when the file is copied. **Unstar** takes it away.
 
 A recording is of what was done, and not of what came of it: the two duelists as they began, and each spell laid out, stroke made and cast given up, with its time. Watching one is fighting the duel again with the same strokes. So it is also the record of how well each stroke was timed, which the duel itself only showed for a moment.
 
@@ -72,7 +74,7 @@ A recording is played by the rules as they are now. So it notes, for each spell 
 
 If a recording ends differently from the duel, the card at its end says who won when the duel was fought. A recording that ends before either side has won says so, and does not call it a defeat.
 
-The recordings are files of JSON in `replays` in the game's user folder, and can be copied from one machine to another. Each is written whole or not at all, and never over another: two duels against the same foe begun in the same second are kept as two. A file there that cannot be read, because it is damaged or from a version of the game that writes recordings otherwise, is not listed, and the list says how many there are; it still counts among the thirty. A recording that can be read but not played, because it casts a spell the game no longer has, is listed, and says why it cannot be watched.
+The recordings are files of JSON in `replays` in the game's user folder, and can be copied from one machine to another. Each is written whole or not at all, and never over another: two duels against the same foe begun in the same second are kept as two. A recording is written again when it is starred or unstarred, whole or not at all as well; one left only as `.json.writing` by a game that stopped as it wrote it is taken up the next time the recordings are listed. A file there that cannot be read is listed last, as *Cannot be read*, and says why: it is damaged, or it was written by a later or an earlier version of the game, which writes recordings otherwise. A later version names itself when the file says which it was. Such a file cannot be watched or starred, and still counts among the thirty, unless a version that could read it starred it. A recording that can be read but not played, because it casts a spell the game no longer has, is listed as *Cannot be watched*, and says why.
 
 ### What you bring
 

@@ -23,7 +23,8 @@ enum Kind {
 const VERSION := 1
 const PLAYER := 0
 const OPPONENT := 1
-## No more than this many recordings are kept. The oldest go first.
+## No more than this many recordings that are not starred are kept. The
+## oldest go first. Starred recordings are kept besides, however many.
 const KEEP := 30
 ## A recording begins its strokes' clocks here, in microseconds. Where
 ## they began in the duel is nobody's business.
@@ -31,6 +32,11 @@ const CLOCK_STARTS := 1_000_000
 ## What is said of a recording from before the rules of its spells were
 ## noted.
 const UNKNOWN_CHANGES := "Whether its spells have changed since is not known: it was recorded before the game noted them."
+## What is said of a file among the recordings that is not one.
+const DAMAGED := "It is damaged: what is in it is not a recording."
+## What is said of one that is a recording of this version's shape, in
+## part.
+const DAMAGED_IN_PART := "It is damaged: parts of it are missing, or are not what a recording holds."
 
 ## The version of the game the duel was fought in.
 var game_version: String = ""
@@ -69,6 +75,12 @@ var fingerprints: Dictionary = {}
 ## False for a recording from before the rules of its spells were noted.
 ## Whether they have changed since is then not known.
 var knows_its_spells: bool = false
+## True if the player has starred it. A starred recording is listed before
+## the others, and is kept however many recordings there are.
+var starred: bool = false
+## Where the recording was read from or kept. Empty for one in no file.
+## It is not written down.
+var kept_at: String = ""
 
 
 ## Writes `duelist` down as the one on `side`.
@@ -242,13 +254,18 @@ func to_dict() -> Dictionary:
 	# A recording from before them does not pretend to know them.
 	if knows_its_spells:
 		written["fingerprints"] = fingerprints.duplicate()
+	# One that is not starred is written as it was before stars.
+	if starred:
+		written["starred"] = true
 	return written
 
 
 ## The recording that to_dict() made, or null if `data` is not one that
 ## this version of the game can read.
 static func from_dict(data: Dictionary) -> DuelRecording:
-	if int(data.get("version", 0)) != VERSION:
+	var written_version: Variant = data.get("version")
+	# int() would take 1.5 as 1: a version is a whole number, or none.
+	if not _is_whole(written_version) or int(written_version) != VERSION:
 		return null
 	var written_sides: Variant = data.get("sides")
 	var written_events: Variant = data.get("events")
@@ -260,6 +277,8 @@ static func from_dict(data: Dictionary) -> DuelRecording:
 	recording.occasion = str(data.get("occasion", "duel"))
 	var written_as_guest: Variant = data.get("as_guest", false)
 	recording.as_guest = written_as_guest is bool and written_as_guest
+	var written_star: Variant = data.get("starred", false)
+	recording.starred = written_star is bool and written_star
 	recording.seconds = float(data.get("seconds", 0.0))
 	recording.winner = clampi(int(data.get("winner", -1)), -1, OPPONENT)
 	recording.mean_quality = float(data.get("mean_quality", 0.0))
@@ -379,12 +398,66 @@ static func read(path: String) -> DuelRecording:
 	var json := JSON.new()
 	if json.parse(FileAccess.get_file_as_string(path)) != OK or json.data is not Dictionary:
 		return null
-	return from_dict(json.data)
+	var recording := from_dict(json.data)
+	if recording != null:
+		recording.kept_at = path
+	return recording
+
+
+## Why the file at `path` cannot be read as a recording, in a sentence.
+## Empty when read() can read it.
+static func why_unreadable(path: String) -> String:
+	if not FileAccess.file_exists(path):
+		return "The file is no longer there."
+	var json := JSON.new()
+	if json.parse(FileAccess.get_file_as_string(path)) != OK or json.data is not Dictionary:
+		return DAMAGED
+	var data: Dictionary = json.data
+	if from_dict(data) != null:
+		return ""
+	var written_version: Variant = data.get("version")
+	if not _is_whole(written_version) or int(written_version) <= 0:
+		return DAMAGED
+	if int(written_version) > VERSION:
+		var fought_in: Variant = data.get("game_version", "")
+		var which := " (%s)" % [fought_in] if fought_in is String and not String(fought_in).is_empty() else ""
+		return "It was recorded by a later version of the game%s, which writes recordings in a way this one cannot read." % [which]
+	if int(written_version) < VERSION:
+		return "It was recorded by an earlier version of the game, which wrote recordings in a way this one no longer reads."
+	return DAMAGED_IN_PART
+
+
+## Whether the file at `path` says it is starred. Only the star is read,
+## so a star is kept on a recording this version cannot read.
+static func is_starred_at(path: String) -> bool:
+	if not FileAccess.file_exists(path):
+		return false
+	var json := JSON.new()
+	if json.parse(FileAccess.get_file_as_string(path)) != OK or json.data is not Dictionary:
+		return false
+	var said: Variant = json.data.get("starred", false)
+	return said is bool and said
+
+
+## Stars the recording, or takes its star away, and writes it back to the
+## file it is kept in. If it cannot be written there, nothing changes and
+## the error is returned.
+func set_starred(on: bool) -> Error:
+	if kept_at.is_empty():
+		return ERR_FILE_BAD_PATH
+	var was := starred
+	starred = on
+	var error := write(kept_at)
+	if error != OK:
+		starred = was
+		push_warning("The star could not be kept at %s: %s" % [kept_at, error_string(error)])
+	return error
 
 
 ## Writes the recording into `directory` under a name made of when it was
 ## fought and against whom, and throws away the oldest recordings there
-## if there are now too many. Returns where it was written, or "".
+## if there are now too many. Starred ones are never thrown away, and are
+## not counted. Returns where it was written, or "".
 ## It never writes over another recording: one with the same name has a
 ## number added to it, so the later of the two is listed first.
 func keep_in(directory: String) -> String:
@@ -400,8 +473,12 @@ func keep_in(directory: String) -> String:
 	if write(path) != OK:
 		push_warning("The duel could not be recorded at %s." % [path])
 		return ""
-	var kept := paths_in(directory)
-	for old in kept.slice(KEEP):
+	kept_at = path
+	var unstarred: Array[String] = []
+	for kept in paths_in(directory):
+		if not is_starred_at(kept):
+			unstarred.append(kept)
+	for old in unstarred.slice(KEEP):
 		DirAccess.remove_absolute(old)
 	return path
 
@@ -412,6 +489,12 @@ static func paths_in(directory: String) -> Array[String]:
 	var dir := DirAccess.open(directory)
 	if dir == null:
 		return found
+	# A recording written again, as a star is, whose old file was removed
+	# before the new one could take its place, is only under its writing
+	# name. It is taken up, so that it is not lost from the list. See KeptFile.
+	for file in dir.get_files():
+		if file.ends_with(".json" + KeptFile.WRITING):
+			KeptFile.recover(directory.path_join(file.trim_suffix(KeptFile.WRITING)))
 	for file in dir.get_files():
 		if file.ends_with(".json"):
 			found.append(directory.path_join(file))
