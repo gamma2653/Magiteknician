@@ -104,13 +104,16 @@ static func from_dict(data: Dictionary) -> SaveGame:
 # else, as a save mended by hand can have where a number belongs, is
 # `otherwise`. int() and float() of null, a list or a dictionary give no
 # number: they stop the read part-way, the save is taken for none, and a
-# new game writes over it without asking.
+# new game writes over it without asking. A number too large to be one,
+# as 1e999 is read, is `otherwise` too: int() of it is no number anyone
+# wrote, and a best of it cannot be shown.
 static func _number(value: Variant, otherwise: float) -> float:
+	var number := otherwise
 	if value is float or value is int:
-		return float(value)
-	if value is String and (value as String).is_valid_float():
-		return (value as String).to_float()
-	return otherwise
+		number = float(value)
+	elif value is String and (value as String).is_valid_float():
+		number = (value as String).to_float()
+	return number if is_finite(number) else otherwise
 
 
 ## Writes the save to `path`, whole or not at all: if it cannot all be

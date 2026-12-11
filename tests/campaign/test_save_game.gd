@@ -157,6 +157,21 @@ func test_a_best_out_of_range_is_brought_into_it() -> void:
 	assert_almost_eq(save.best_against(&"student")["seconds"], 30.0)
 
 
+func test_a_number_too_large_to_be_one_is_read_as_missing() -> void:
+	var save := SaveGame.from_dict({
+		"stages_cleared": INF,
+		"best": {
+			"sphere": {"quality": NAN, "seconds": INF},
+			"student": {"quality": INF, "seconds": -INF},
+		},
+	})
+	assert_eq(save.stages_cleared, 0)
+	assert_almost_eq(save.best_against(&"sphere")["quality"], 0.0)
+	assert_almost_eq(save.best_against(&"sphere")["seconds"], 0.0, 1e-6, "a best that can be shown")
+	assert_almost_eq(save.best_against(&"student")["quality"], 0.0)
+	assert_almost_eq(save.best_against(&"student")["seconds"], 0.0)
+
+
 func test_a_spell_known_twice_in_a_mended_save_is_known_once() -> void:
 	var save := SaveGame.from_dict({"spell_ids": ["spark", "ward", "spark", "mend", "ward"]})
 	assert_eq(save.spell_ids, [&"spark", &"ward", &"mend"], "where it was first listed")
