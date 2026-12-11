@@ -108,24 +108,82 @@ func to_dict() -> Dictionary:
 	}
 
 
+## The result that to_dict() made, read back from a save or a message.
+## What is not written, or is not what belongs there, is read as a cast
+## that came to nothing has it: a figure as 0, a grade as a fizzle. int(),
+## float() and bool() of null, a list or text stop the read part-way, and
+## a grade or judgement that is none of them stops whatever shows it. It
+## is the rule SaveGame and DuelRecording read by.
 static func from_dict(data: Dictionary) -> CastResult:
 	var result := CastResult.new()
-	result.deviations.assign(data.get("deviations", []))
-	result.judgements.assign(data.get("judgements", []))
-	result.aim_errors.assign(data.get("aim_errors", []))
-	result.strays = int(data.get("strays", 0))
-	result.usec_per_tick = float(data.get("usec_per_tick", 0.0))
-	result.origin_usec = float(data.get("origin_usec", 0.0))
-	result.duration_usec = int(data.get("duration_usec", 0))
-	result.rhythm_was_measured = bool(data.get("rhythm_was_measured", false))
-	result.rhythm_score = float(data.get("rhythm_score", 0.0))
-	result.aim_score = float(data.get("aim_score", 0.0))
-	result.quality = float(data.get("quality", 0.0))
-	result.grade = int(data.get("grade", Grade.FIZZLE)) as Grade
-	result.potency = float(data.get("potency", 0.0))
-	result.cadence_links = int(data.get("cadence_links", 0))
-	result.cadence_bonus = float(data.get("cadence_bonus", 0.0))
+	# A list of strokes with something in it that is not one is read as none:
+	# a stroke is not made up. A stroke is its deviation, its judgement and
+	# its aim together, and they are shown together, so only the strokes that
+	# all three lists speak of are read.
+	var deviations_ := _numbers(data.get("deviations"))
+	var aim_errors_ := _numbers(data.get("aim_errors"))
+	var judgements_: Array[Judgement] = []
+	for written in _numbers(data.get("judgements")):
+		var judgement := _one_of(written, Judgement.size(), -1)
+		if judgement < 0:
+			judgements_.clear()
+			break
+		judgements_.append(judgement as Judgement)
+	var strokes := mini(deviations_.size(), mini(judgements_.size(), aim_errors_.size()))
+	result.deviations.assign(deviations_.slice(0, strokes))
+	result.judgements.assign(judgements_.slice(0, strokes))
+	result.aim_errors.assign(aim_errors_.slice(0, strokes))
+	result.strays = maxi(int(_number(data.get("strays"), 0.0)), 0)
+	result.usec_per_tick = maxf(_number(data.get("usec_per_tick"), 0.0), 0.0)
+	result.origin_usec = _number(data.get("origin_usec"), 0.0)
+	result.duration_usec = maxi(int(_number(data.get("duration_usec"), 0.0)), 0)
+	var measured: Variant = data.get("rhythm_was_measured", false)
+	result.rhythm_was_measured = measured is bool and measured
+	result.rhythm_score = clampf(_number(data.get("rhythm_score"), 0.0), 0.0, 1.0)
+	result.aim_score = clampf(_number(data.get("aim_score"), 0.0), 0.0, 1.0)
+	result.quality = clampf(_number(data.get("quality"), 0.0), 0.0, 1.0)
+	# 9 is no grade, and 2.5 is not B.
+	result.grade = _one_of(data.get("grade"), Grade.size(), Grade.FIZZLE) as Grade
+	# A cast that fizzled did nothing, whatever potency is written beside it.
+	result.potency = 0.0 if result.fizzled else maxf(_number(data.get("potency"), 0.0), 0.0)
+	result.cadence_links = maxi(int(_number(data.get("cadence_links"), 0.0)), 0)
+	result.cadence_bonus = maxf(_number(data.get("cadence_bonus"), 0.0), 0.0)
 	return result
+
+
+# `value` as a number: one that is a number, or text that is one. Anything
+# else, or a number too large to be one, is `otherwise`.
+static func _number(value: Variant, otherwise: float) -> float:
+	var number := otherwise
+	if value is float or value is int:
+		number = float(value)
+	elif value is String and (value as String).is_valid_float():
+		number = (value as String).to_float()
+	return number if is_finite(number) else otherwise
+
+
+# `value` as a list of numbers, or an empty list if it is not a list or
+# has anything in it that is not a number.
+static func _numbers(value: Variant) -> Array[float]:
+	var numbers: Array[float] = []
+	if value is not Array:
+		return numbers
+	for item: Variant in value:
+		var number := _number(item, NAN)
+		if is_nan(number):
+			numbers.clear()
+			return numbers
+		numbers.append(number)
+	return numbers
+
+
+# `value` as one of the `count` values of an enum, 0 to count - 1, or
+# `otherwise` if it is not a whole number among them.
+static func _one_of(value: Variant, count: int, otherwise: int) -> int:
+	var number := _number(value, NAN)
+	if is_nan(number) or number != floorf(number) or number < 0.0 or number >= count:
+		return otherwise
+	return int(number)
 
 
 func _to_string() -> String:

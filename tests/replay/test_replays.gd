@@ -385,6 +385,28 @@ func test_two_duels_begun_in_the_same_second_against_the_same_foe_are_both_kept(
 	assert_eq(DuelRecording.paths_in(Session.replay_dir)[0], later, "and the later is listed first")
 
 
+func test_the_tenth_duel_begun_in_the_same_second_is_listed_before_the_ninth() -> void:
+	var earlier := _recording("2026-09-28T21:30:04").keep_in(Session.replay_dir)
+	var kept: Array[String] = []
+	for i in 11:
+		kept.append(_recording("2026-09-28T21:30:05").keep_in(Session.replay_dir))
+	var later := _recording("2026-09-28T21:30:06").keep_in(Session.replay_dir)
+	assert_eq(kept[9], Session.replay_dir.path_join("2026-09-28T21-30-05_rizzle_dram_10.json"))
+	var expected: Array[String] = [later]
+	for i in range(kept.size() - 1, -1, -1):
+		expected.append(kept[i])
+	expected.append(earlier)
+	assert_eq(DuelRecording.paths_in(Session.replay_dir), expected)
+
+
+func test_a_foe_whose_name_ends_in_a_number_is_not_taken_for_a_copy() -> void:
+	var first := _recording("2026-09-28T21:30:05", "Automaton 7").keep_in(Session.replay_dir)
+	var later := _recording("2026-09-28T21:30:05", "Automaton 7").keep_in(Session.replay_dir)
+	var earlier := _recording("2026-09-28T21:30:04", "Automaton 7").keep_in(Session.replay_dir)
+	var expected: Array[String] = [later, first, earlier]
+	assert_eq(DuelRecording.paths_in(Session.replay_dir), expected)
+
+
 func test_a_recording_is_kept_whole_and_nothing_is_left_beside_it() -> void:
 	var path := _recording("2026-09-28T21:30:05").keep_in(Session.replay_dir)
 	assert_not_null(DuelRecording.read(path))
@@ -464,6 +486,18 @@ func test_the_replays_menu_lists_what_was_recorded() -> void:
 	assert_eq(menu.heading.text, "Victory against Mary Farwell")
 	menu._on_watch_pressed()
 	assert_eq(Session.replay.name_of(DuelRecording.OPPONENT), "Mary Farwell")
+
+
+func test_the_replays_menu_lists_the_tenth_duel_begun_in_the_same_second_before_the_ninth() -> void:
+	var kept: Array[String] = []
+	for i in 10:
+		kept.append(_recording("2026-09-28T21:30:05").keep_in(Session.replay_dir))
+	var menu: Node = add_managed(REPLAYS_MENU.instantiate())
+	var listed: Array[String] = []
+	for recording: DuelRecording in menu.recordings:
+		listed.append(recording.kept_at)
+	kept.reverse()
+	assert_eq(listed, kept, "the newest first, as paths_in lists them")
 
 
 func test_the_replays_menu_says_why_a_recording_cannot_be_watched() -> void:

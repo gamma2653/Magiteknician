@@ -98,14 +98,14 @@ func _ready() -> void:
 	hud.fade_in()
 
 
+## The spells the player brings: those the session says, or, when it says
+## none, the standard six that a player in versus brings who has not
+## chosen. No duel is fought with more than Loadout.SIZE, and there are
+## more novice spells than that.
 func _player_spellbook() -> Spellbook:
 	if not Session.spell_ids.is_empty():
 		return Spellbook.of(Session.spell_ids)
-	var book := Spellbook.new()
-	for spell in SpellLibrary.all():
-		if spell.rank == Spell.Rank.NOVICE:
-			book.learn(spell)
-	return book
+	return Spellbook.of(Loadout.STANDARD)
 
 
 func _on_cast_refused(caster: Duelist, spell: Spell) -> void:
