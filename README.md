@@ -38,7 +38,7 @@ When a cast is over its beat goes on: the ring on the first rune of the next spe
 
 A rune is known by its letter and by its colour. As they were painted, two of the runes are green and two are blue, and to an eye that does not see red the green of ╧ü and the yellow of ╧â are all but one colour. **Colours** in the options has seven that can be told apart by any eye.
 
-While there is a rune to strike, the cursor is a ring that aims with its centre. It draws in when you strike, and trails ink in the colour of the rune that is next. The brush the game began with can be had back in the options, which is also where the game is made louder or quieter, as a whole or the runes, the spells and the menus each by themselves, and put on the whole screen.
+While there is a rune to strike, the cursor is a ring that aims with its centre. It draws in when you strike, and trails ink in the colour of the rune that is next. The brush the game began with can be had back in the options, which is also where the game is made louder or quieter, as a whole or the runes, the spells and the menus each by themselves, and put on the whole screen. **Difficulty** there makes the timing of a cast more or less forgiving: see *Difficulty* under *How a cast is judged*.
 
 The options and the campaign's progress are kept in the game's user folder, as `settings.json` and `save.json`. Each is JSON, and can be mended in a text editor. Each is written whole or not at all, so a game that stops while it writes one leaves the last one as it was, or, where the last one had already been removed to make way, the new one beside it as `settings.json.writing` or `save.json.writing`, which is taken up the next time it is read. One that cannot be read is put aside beside it, as `settings.json.unreadable` or `save.json.unreadable`, rather than written over, and the game goes on as if there were none. Something in `save.json` that is not what belongs there, such as a word where a number belongs, is read as if it were not there, and a best win is read as no better than 100% quality and no faster than 0 seconds. If a campaign win cannot be saved, the duel's verdict says so. The progress is kept while the game is open and saved again with the next win or choice of spells.
 
@@ -220,6 +220,12 @@ In spike-train terms this is an edit distance in the manner of Victor and Purpur
 
 Rushing or dragging the *whole* cast is a tempo, not a mistake. Speed is harder only because the same error in milliseconds is a larger share of a shorter beat.
 
+### Difficulty
+
+**Difficulty** in the options decides how forgiving the timing is. On **Easy** every timing window is half as wide again: the gaussian a stroke is scored on, the windows for Perfect, Great, Good and Poor, and the window for beginning a cast in cadence. On **Hard** each is 30% narrower. **Normal** is the game as it was tuned, and the numbers in this README are Normal's. Aim, strays, the grades, potency, the tempo a cadence allows and the longest rest are the same at every difficulty. A chill narrows the windows from wherever the difficulty put them.
+
+It holds in the practice range, which says so under **Back**, and for you in duels against NPCs, the campaign's included, where the card before the duel says so. An NPC is always judged at Normal: how well it casts follows from the hands it is given, and a gentler judge would only make it stronger. In versus both players are judged at Normal whatever their options say, since the host judges both sides. A recording notes the difficulty each side was judged at and is played back at it, and the list of recordings says when yours was not Normal.
+
 ### Cadence
 
 A cast is judged on its own. Cadence is what joins one cast to the next.
@@ -228,7 +234,7 @@ A cast follows the one before it if it goes on in the same beat:
 
 | | It follows if |
 | :- | :- |
-| **It begins on a beat** | within 0.15 of a tick of one |
+| **It begins on a beat** | within 0.15 of a tick of one, at Normal (see *Difficulty*) |
 | **At the same tempo** | within a tenth of it |
 | **Without too long a rest** | at most 8 beats after the last stroke of the cast before |
 

@@ -6,6 +6,12 @@ extends Transitionable
 ## Seconds between the arena opening and the duel beginning.
 const COUNTDOWN_SECONDS := 3.0
 const REMATCH_TEXT := "Rematch"
+## What the card before the duel says of how casts are judged, to a player
+## whose options have another difficulty. The host judges both sides'
+## casts, so one difficulty has to hold for both, and it is the one every
+## version of the game has: Normal. At Normal nothing is said of it, as in
+## the duel arena.
+const JUDGED_TEXT := "Both of you are judged at %s, whatever the options say."
 
 @onready var player_circle: SpellCircle = $PlayerCircle
 @onready var opponent_circle: SpellCircle = $OpponentCircle
@@ -190,6 +196,8 @@ func _send_notes() -> void:
 
 func _show_countdown() -> void:
 	var brought := "They bring %s." % [_names_of(foe.spellbook)]
+	if Settings.difficulty != CastTuning.Difficulty.NORMAL:
+		brought += "\n" + (JUDGED_TEXT % [CastTuning.difficulty_name(CastTuning.Difficulty.NORMAL)])
 	var text := "%s\nWaiting for the host." % [brought]
 	if host != null:
 		text = "%s\nThe duel begins in %d." % [brought, ceili(maxf(_countdown, 0.0))]

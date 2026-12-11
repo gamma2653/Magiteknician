@@ -54,6 +54,8 @@ const SOUND_BUSES: Dictionary[Sound, StringName] = {
 const DEFAULT_PRECISE_TIMING := true
 ## The game comes in a window.
 const DEFAULT_FULL_SCREEN := false
+## Casts are judged as the game was tuned.
+const DEFAULT_DIFFICULTY := CastTuning.Difficulty.NORMAL
 const CURSOR_NAMES: Dictionary[Cursor, String] = {
 	Cursor.DRAWN: "drawn",
 	Cursor.BRUSH: "brush",
@@ -79,6 +81,10 @@ var versus_spells: Array[StringName] = Loadout.STANDARD.duplicate()
 var versus_port: int = NetLink.DEFAULT_PORT
 ## Which colours the runes are. See RunePalette.
 var palette: RunePalette.Choice = RunePalette.Choice.PAINTED
+## How forgiving the timing of the player's casts is, in the practice range
+## and in duels against NPCs. A duel against another player is judged at
+## Normal on both sides whatever this is. See CastTuning.Difficulty.
+var difficulty: CastTuning.Difficulty = DEFAULT_DIFFICULTY
 ## Which key does what, as where the key is on the keyboard by action,
 ## and for a spell that is chosen with the mouse, the button made
 ## negative. See KeyBindings.
@@ -139,6 +145,16 @@ func choose_palette(which: RunePalette.Choice) -> void:
 	if palette == which:
 		return
 	palette = which
+	changed.emit()
+	write()
+
+
+## Chooses how forgiving the timing of the player's casts is, and keeps the
+## choice. A difficulty the game does not have changes nothing.
+func choose_difficulty(which: CastTuning.Difficulty) -> void:
+	if difficulty == which or not CastTuning.DIFFICULTY_NAMES.has(which):
+		return
+	difficulty = which
 	changed.emit()
 	write()
 
@@ -298,6 +314,7 @@ func to_dict() -> Dictionary:
 		"versus_spells": versus_spells.map(func (id): return String(id)),
 		"versus_port": versus_port,
 		"palette": RunePalette.NAMES[palette],
+		"difficulty": CastTuning.DIFFICULTY_NAMES[difficulty],
 		"keys": _keys_by_name(),
 	}
 
@@ -344,6 +361,7 @@ func take(data: Dictionary) -> void:
 	versus_port = tidy_port(int(port)) if port is float or port is int else NetLink.DEFAULT_PORT
 	var colours: Variant = RunePalette.NAMES.find_key(str(data.get("palette", "")))
 	palette = RunePalette.Choice.PAINTED if colours == null else colours
+	difficulty = CastTuning.difficulty_named(data.get("difficulty"))
 	var chosen: Variant = data.get("keys")
 	keys = KeyBindings.tidy(chosen if chosen is Dictionary else {})
 	KeyBindings.apply(keys)

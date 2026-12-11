@@ -47,13 +47,14 @@ func _centre() -> void:
 
 
 ## Introduces `opponent` and waits for the player to begin. `prologue`
-## is what happens first, and is told above the rest.
-func show_introduction(opponent: Opponent, prologue: String = "") -> void:
+## is what happens first, and is told above the rest. `footnote` is told
+## after the rest.
+func show_introduction(opponent: Opponent, prologue: String = "", footnote: String = "") -> void:
 	heading.text = opponent.display_name
 	heading.modulate = Color.WHITE
 	subheading.text = opponent.title
 	var parts: PackedStringArray = []
-	for part in [prologue, opponent.introduction, opponent.quoted(opponent.greeting)]:
+	for part in [prologue, opponent.introduction, opponent.quoted(opponent.greeting), footnote]:
 		if not part.strip_edges().is_empty():
 			parts.append(part.strip_edges())
 	body.text = "\n\n".join(parts)

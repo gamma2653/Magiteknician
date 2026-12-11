@@ -458,10 +458,13 @@ func test_everything_in_the_options_is_on_the_screen() -> void:
 	var options := _open()
 	await get_tree().process_frame
 	await get_tree().process_frame
+	var back: Control = options.get_node("ButtonManager/Back")
+	var back_top := back.get_global_rect().position.y
+	assert_lt(back.get_global_rect().end.y, 648.0, "Back is on the screen")
 	for card_name in ["Card", "KeyCard"]:
 		var card: Control = options.get_node(card_name)
 		var rect := card.get_global_rect()
 		assert_gt(rect.position.x, 0.0, card_name)
 		assert_lt(rect.end.x, 1152.0, card_name)
-		assert_lt(rect.end.y, 584.0, "%s is clear of the button under it" % [card_name])
+		assert_lt(rect.end.y, back_top - 4.0, "%s is clear of the button under it" % [card_name])
 	assert_lt(options.get_node("Card").get_global_rect().end.x, options.get_node("KeyCard").get_global_rect().position.x, "and the two are clear of each other")

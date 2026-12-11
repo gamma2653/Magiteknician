@@ -169,6 +169,9 @@ func _make_duel() -> void:
 		var caster := ReplayCaster.new()
 		duel.add_child(caster)
 		casters.append(caster)
+	# Each side is judged as strictly as it was when the duel was fought.
+	duel.player_difficulty = recording.difficulty_of(DuelRecording.PLAYER)
+	duel.opponent_difficulty = recording.difficulty_of(DuelRecording.OPPONENT)
 	duel.setup(
 		recording.duelist(DuelRecording.PLAYER), recording.duelist(DuelRecording.OPPONENT),
 		player_circle, opponent_circle, casters[1], casters[0]
