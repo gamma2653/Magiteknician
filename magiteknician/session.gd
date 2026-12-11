@@ -42,6 +42,10 @@ var campaign: Campaign = DEFAULT_CAMPAIGN
 var save_path: String = DEFAULT_SAVE_PATH
 ## The player's progress, once a game has been started or continued.
 var save: SaveGame
+## Why the progress could not be saved the last time it was written, or
+## OK if it was. What could not be saved is still kept in `save`, and
+## written again the next time anything is.
+var save_error: Error = OK
 ## Where duels are recorded. Tests point this somewhere of their own.
 var replay_dir: String = DEFAULT_REPLAY_DIR
 ## The recording to watch next.
@@ -115,10 +119,10 @@ func known_spells() -> Array[Spell]:
 func write_save() -> Error:
 	if save == null:
 		return ERR_UNCONFIGURED
-	var error := save.write(save_path)
-	if error != OK:
-		push_warning("Progress could not be saved to %s: %s" % [save_path, error_string(error)])
-	return error
+	save_error = save.write(save_path)
+	if save_error != OK:
+		push_warning("Progress could not be saved to %s: %s" % [save_path, error_string(save_error)])
+	return save_error
 
 
 ## True if the player may fight the stage at `index`: it exists, and every

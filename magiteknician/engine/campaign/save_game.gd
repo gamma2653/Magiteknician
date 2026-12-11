@@ -75,7 +75,7 @@ func to_dict() -> Dictionary:
 static func from_dict(data: Dictionary) -> SaveGame:
 	var save := SaveGame.new()
 	save.campaign_id = StringName(str(data.get("campaign_id", "")))
-	save.stages_cleared = maxi(int(data.get("stages_cleared", 0)), 0)
+	save.stages_cleared = maxi(int(_number(data.get("stages_cleared"), 0.0)), 0)
 	var ids: Variant = data.get("spell_ids", [])
 	if ids is Array:
 		for id in ids:
@@ -94,10 +94,23 @@ static func from_dict(data: Dictionary) -> SaveGame:
 			var entry: Variant = best_[key]
 			if entry is Dictionary:
 				save.best[str(key)] = {
-					"quality": float(entry.get("quality", 0.0)),
-					"seconds": float(entry.get("seconds", 0.0)),
+					"quality": clampf(_number(entry.get("quality"), 0.0), 0.0, 1.0),
+					"seconds": maxf(_number(entry.get("seconds"), 0.0), 0.0),
 				}
 	return save
+
+
+# `value` as a number: one that is a number, or text that is one. Anything
+# else, as a save mended by hand can have where a number belongs, is
+# `otherwise`. int() and float() of null, a list or a dictionary give no
+# number: they stop the read part-way, the save is taken for none, and a
+# new game writes over it without asking.
+static func _number(value: Variant, otherwise: float) -> float:
+	if value is float or value is int:
+		return float(value)
+	if value is String and (value as String).is_valid_float():
+		return (value as String).to_float()
+	return otherwise
 
 
 ## Writes the save to `path`, whole or not at all: if it cannot all be

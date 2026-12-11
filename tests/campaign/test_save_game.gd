@@ -116,6 +116,47 @@ func test_a_save_with_nonsense_in_it_is_tidied() -> void:
 	assert_almost_eq(save.best_against(&"student")["seconds"], 0.0)
 
 
+func test_a_save_mended_with_the_wrong_kinds_of_thing_is_read() -> void:
+	var file := FileAccess.open(PATH, FileAccess.WRITE)
+	file.store_string(JSON.stringify({
+		"campaign_id": "a_campaign",
+		"stages_cleared": null,
+		"spell_ids": ["spark"],
+		"best": {
+			"sphere": {"quality": [0.9], "seconds": {"about": 30}},
+			"student": {"quality": null, "seconds": "41.5"},
+			"senior": {"quality": "0.8", "seconds": 20},
+		},
+	}))
+	file.close()
+	var read := SaveGame.read(PATH)
+	assert_not_null(read, "rather than stopping part-way and being taken for no save")
+	assert_true(FileAccess.file_exists(PATH), "and it is not put aside")
+	assert_eq(read.campaign_id, &"a_campaign")
+	assert_eq(read.stages_cleared, 0)
+	assert_eq(read.spell_ids, [&"spark"])
+	assert_almost_eq(read.best_against(&"sphere")["quality"], 0.0)
+	assert_almost_eq(read.best_against(&"sphere")["seconds"], 0.0)
+	assert_almost_eq(read.best_against(&"student")["quality"], 0.0)
+	assert_almost_eq(read.best_against(&"student")["seconds"], 41.5, 1e-6, "a number written as text is the number")
+	assert_almost_eq(read.best_against(&"senior")["quality"], 0.8)
+
+	assert_eq(SaveGame.from_dict({"stages_cleared": "3"}).stages_cleared, 3, "stages written as text")
+	assert_eq(SaveGame.from_dict({"stages_cleared": [3]}).stages_cleared, 0)
+	assert_eq(SaveGame.from_dict({"stages_cleared": "three"}).stages_cleared, 0)
+
+
+func test_a_best_out_of_range_is_brought_into_it() -> void:
+	var save := SaveGame.from_dict({"best": {
+		"sphere": {"quality": 1.7, "seconds": -5},
+		"student": {"quality": -0.2, "seconds": 30},
+	}})
+	assert_almost_eq(save.best_against(&"sphere")["quality"], 1.0, 1e-6, "no cast is better than perfect")
+	assert_almost_eq(save.best_against(&"sphere")["seconds"], 0.0, 1e-6, "nor over before it began")
+	assert_almost_eq(save.best_against(&"student")["quality"], 0.0)
+	assert_almost_eq(save.best_against(&"student")["seconds"], 30.0)
+
+
 func test_a_spell_known_twice_in_a_mended_save_is_known_once() -> void:
 	var save := SaveGame.from_dict({"spell_ids": ["spark", "ward", "spark", "mend", "ward"]})
 	assert_eq(save.spell_ids, [&"spark", &"ward", &"mend"], "where it was first listed")
