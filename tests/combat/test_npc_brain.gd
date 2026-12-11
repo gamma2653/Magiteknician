@@ -116,6 +116,17 @@ func test_it_does_not_echo_a_ward_that_would_be_wasted() -> void:
 	assert_almost_eq(_weight(&"echo", SpellLibrary.find(&"fire_bolt")), 0.0, 1e-6, "nor for what it would turn back")
 
 
+func test_it_does_not_echo_an_exchange_it_would_be_the_worse_for() -> void:
+	# Echoed, an Exchange keeps 19.5 of a ward of 26.
+	foe.last_spell = SpellLibrary.find(&"exchange")
+	foe.have_ward(26.0, 9.0)
+	me.have_ward(20.0, 9.0)
+	assert_almost_eq(_weight(&"echo"), 0.0)
+	assert_gt(_weight(&"exchange"), 0.0, "cast outright it would keep the whole")
+	me.have_ward(5.0, 9.0)
+	assert_gt(_weight(&"echo"), 0.0, "and with less to give, the echo is worth something")
+
+
 func test_it_heals_when_badly_hurt() -> void:
 	me.take_damage(75.0)
 	assert_gt(_share(_tally(), &"mend"), 0.5)

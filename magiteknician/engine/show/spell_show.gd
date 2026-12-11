@@ -113,6 +113,10 @@ class Stand:
 	## How long the ward was to last when it was raised, in seconds.
 	var ward_span: float = 0.0
 	var ward_seconds_left: float = 0.0
+	## True from when a ward is shown to be raised or exchanged until the
+	## duelist is next looked at: the ward they have then is another one,
+	## however little time it has.
+	var ward_is_new: bool = false
 	## How long the chill was to last when it took hold.
 	var chill_span: float = 0.0
 	var chill_seconds_left: float = 0.0
@@ -296,6 +300,8 @@ func show_outcome(outcome: SpellOutcome, now_usec: int = Time.get_ticks_usec()) 
 				frost.strength = strength
 			SpellEffect.Kind.WARD, SpellEffect.Kind.REFLECT:
 				if entry.get("landed", false):
+					if kind == SpellEffect.Kind.WARD:
+						on.ward_is_new = true
 					var raise := _add(SpellMark.Kind.RAISE, on.centre, now_usec, RAISE_SECONDS)
 					raise.colour = colour
 					raise.radius = on.radius + WARD_GAP * on.scale
@@ -326,6 +332,8 @@ func show_outcome(outcome: SpellOutcome, now_usec: int = Time.get_ticks_usec()) 
 						lost.colour = KIND_COLOURS[SpellEffect.Kind.WARD]
 						lost.radius = other.radius + WARD_GAP * other.scale
 						lost.size = 46.0 * other.drawn_scale()
+					on.ward_is_new = true
+					other.ward_is_new = true
 					_number(on, other, written, "wards exchanged", colour, 0.0, arrives_usec)
 			SpellEffect.Kind.HEAL, SpellEffect.Kind.TRANSMUTE:
 				if amount > 0.0:
@@ -404,12 +412,14 @@ func observe() -> void:
 		var duelist := stand.duelist
 		var ward_left := duelist.ward_seconds_left if duelist.is_warded() else 0.0
 		# More time left than there was means the ward has been raised
-		# again, and that is what it now has to run down from.
-		if ward_left > stand.ward_seconds_left + 0.01 or ward_left > stand.ward_span:
+		# again, and that is what it now has to run down from. One that was
+		# shown to be new may have less, and runs down from that.
+		if stand.ward_is_new or ward_left > stand.ward_seconds_left + 0.01 or ward_left > stand.ward_span:
 			stand.ward_span = ward_left
 		if ward_left <= 0.0:
 			stand.ward_span = 0.0
 		stand.ward_seconds_left = ward_left
+		stand.ward_is_new = false
 
 		var chill_left := duelist.chill_seconds_left if duelist.is_chilled() else 0.0
 		if chill_left > stand.chill_seconds_left + 0.01 or chill_left > stand.chill_span:

@@ -430,6 +430,36 @@ func test_a_ward_raised_again_runs_down_from_the_top_again() -> void:
 	assert_almost_eq(show_.ward_left(me), 0.75)
 
 
+func test_a_shorter_ward_raised_over_a_worn_one_runs_down_from_the_top() -> void:
+	me.raise_ward(26.0, 10.0)
+	show_.observe()
+	me.advance(1.0)
+	me.take_damage(20.0)
+	show_.observe()
+	assert_almost_eq(show_.ward_left(me), 0.9)
+	# Eight seconds, where the one before it had nine left of ten.
+	_cast(&"ward", me)
+	show_.observe()
+	assert_almost_eq(show_.ward_left(me), 1.0, 1e-6, "it is another ward, and has all its time")
+	me.advance(2.0)
+	me.take_damage(3.0)
+	show_.observe()
+	assert_almost_eq(show_.ward_left(me), 0.75)
+
+
+func test_a_ward_had_by_an_exchange_runs_down_from_what_it_has_left() -> void:
+	me.raise_ward(5.0, 3.0)
+	foe.raise_ward(26.0, 10.0)
+	show_.observe()
+	_cast(&"exchange", me)
+	show_.observe()
+	assert_almost_eq(show_.ward_left(me), 1.0)
+	assert_almost_eq(show_.ward_left(foe), 1.0, 1e-6, "three seconds of three, not three of ten")
+	foe.advance(1.5)
+	show_.observe()
+	assert_almost_eq(show_.ward_left(foe), 0.5)
+
+
 func test_a_stronger_ward_is_a_thicker_ring() -> void:
 	assert_gt(SpellShow.ward_width(26.0), SpellShow.ward_width(12.0))
 	assert_gt(SpellShow.ward_width(12.0), SpellShow.ward_width(1.0))

@@ -62,7 +62,8 @@ static func choose(
 ## How much `me` wants to cast `spell` just now. Zero means not at all.
 ## `share` is how much of its strength the spell would have, which is less
 ## than all of it when it is an echo that would cast it. It decides whether
-## a ward would be wasted, and nothing else.
+## a ward would be wasted and how much of the foe's an exchange would keep,
+## and nothing else.
 static func weigh(spell: Spell, me: Duelist, foe: Duelist, foe_spell: Spell, profile: CasterProfile, share: float = 1.0) -> float:
 	var threat := threat_of(foe_spell, me)
 	var weight := 0.0
@@ -116,8 +117,11 @@ static func weigh(spell: Spell, me: Duelist, foe: Duelist, foe_spell: Spell, pro
 				if me.is_warded() and threat <= 0.0 and health_share < profile.heal_below:
 					weight += HEAL_URGENT_WEIGHT * (1.0 - health_share) * minf(me.ward / effect.amount, 1.0)
 			SpellEffect.Kind.EXCHANGE:
-				if foe.ward > me.ward:
-					weight += EXCHANGE_WEIGHT * minf((foe.ward - me.ward) / ATTACK_REFERENCE_DAMAGE, 1.0)
+				# What the caster would keep of the foe's ward, for the whole of
+				# their own.
+				var kept := foe.ward * clampf(effect.amount * share, 0.0, 1.0)
+				if kept > me.ward:
+					weight += EXCHANGE_WEIGHT * minf((kept - me.ward) / ATTACK_REFERENCE_DAMAGE, 1.0)
 	return weight
 
 
