@@ -95,21 +95,25 @@ func describe_side(side: int, duelist: Duelist, title: String = "") -> void:
 	}
 
 
-## The duelist on `side`, as they began.
+## The duelist on `side`, as they began. A figure that is not written, or
+## is not one a duelist can have, is taken as a duelist begins with it, so
+## that they can still be shown. problems() says which was not.
 func duelist(side: int) -> Duelist:
 	var written: Dictionary = sides[side]
-	var made := Duelist.new(str(written.get("name", "")), float(written.get("max_health", 100.0)), float(written.get("max_chi", 100.0)))
-	made.chi_per_second = float(written.get("chi_per_second", made.chi_per_second))
+	var made := Duelist.new(name_of(side), _positive(written.get("max_health"), 100.0), _positive(written.get("max_chi"), 100.0))
+	var regained := _number(written.get("chi_per_second"), -1.0)
+	if regained >= 0.0:
+		made.chi_per_second = regained
 	made.spellbook = Spellbook.of(_known(written.get("spells", [])))
 	return made
 
 
 func name_of(side: int) -> String:
-	return str(sides[side].get("name", ""))
+	return _text(sides[side].get("name"), "")
 
 
 func title_of(side: int) -> String:
-	return str(sides[side].get("title", ""))
+	return _text(sides[side].get("title"), "")
 
 
 func player_won() -> bool:
@@ -222,8 +226,19 @@ func spell_changes() -> String:
 func problems() -> PackedStringArray:
 	var found: PackedStringArray = []
 	for side in [PLAYER, OPPONENT]:
+		var who := "player" if side == PLAYER else "opponent"
 		if name_of(side).is_empty():
-			found.append("The recording does not say who the %s was." % ["player" if side == PLAYER else "opponent"])
+			found.append("The recording does not say who the %s was." % [who])
+		# A figure that is not written is taken as a duelist begins with it.
+		# One that is written as something no duelist can have would be a duel
+		# that was never fought: with no health, it is lost before it begins.
+		var written: Dictionary = sides[side]
+		if written.has("max_health") and _positive(written["max_health"], 0.0) <= 0.0:
+			found.append("The recording does not say how much health the %s began with." % [who])
+		if written.has("max_chi") and _positive(written["max_chi"], 0.0) <= 0.0:
+			found.append("The recording does not say how much chi the %s began with." % [who])
+		if written.has("chi_per_second") and _number(written["chi_per_second"], -1.0) < 0.0:
+			found.append("The recording does not say how fast the %s's chi came back." % [who])
 	if events.is_empty():
 		found.append("Nothing happened in the duel.")
 	var before := 0.0
@@ -272,16 +287,18 @@ static func from_dict(data: Dictionary) -> DuelRecording:
 	if written_sides is not Array or written_sides.size() != 2 or written_events is not Array:
 		return null
 	var recording := DuelRecording.new()
-	recording.game_version = str(data.get("game_version", ""))
-	recording.recorded_at = str(data.get("recorded_at", ""))
-	recording.occasion = str(data.get("occasion", "duel"))
+	# What is not text, or not a number, where one belongs is read as if it
+	# were not there. See _number().
+	recording.game_version = _text(data.get("game_version"), "")
+	recording.recorded_at = _text(data.get("recorded_at"), "")
+	recording.occasion = _text(data.get("occasion"), "duel")
 	var written_as_guest: Variant = data.get("as_guest", false)
 	recording.as_guest = written_as_guest is bool and written_as_guest
 	var written_star: Variant = data.get("starred", false)
 	recording.starred = written_star is bool and written_star
-	recording.seconds = float(data.get("seconds", 0.0))
-	recording.winner = clampi(int(data.get("winner", -1)), -1, OPPONENT)
-	recording.mean_quality = float(data.get("mean_quality", 0.0))
+	recording.seconds = maxf(_number(data.get("seconds"), 0.0), 0.0)
+	recording.winner = clampi(int(_number(data.get("winner"), -1.0)), -1, OPPONENT)
+	recording.mean_quality = clampf(_number(data.get("mean_quality"), 0.0), 0.0, 1.0)
 	# A recording from before the rules of its spells were noted, or one that
 	# does not say them properly, is still a recording. Whether its spells
 	# have changed is not known.
@@ -322,23 +339,26 @@ static func fingerprints_from(written: Variant) -> Variant:
 static func event_from(written: Variant) -> Dictionary:
 	if written is not Dictionary:
 		return {}
-	var kind := int(written.get("kind", -1))
-	var side := int(written.get("side", -1))
+	# What was done, and on whose circle, has to be said with a number. A
+	# word there is not taken as 0, which int() would make of it: that would
+	# be a spell laid out, on the player's circle.
+	var kind := int(_number(written.get("kind"), -1.0))
+	var side := int(_number(written.get("side"), -1.0))
 	if kind not in Kind.values() or side not in [PLAYER, OPPONENT]:
 		return {}
 	# JSON has one kind of number. What has to be whole is made whole.
-	var event := {"t": float(written.get("t", 0.0)), "side": side, "kind": kind}
+	var event := {"t": _number(written.get("t"), 0.0), "side": side, "kind": kind}
 	match kind:
 		Kind.PREPARE:
 			event["spell"] = str(written.get("spell", ""))
 		Kind.STRIKE:
-			var rune := int(written.get("rune", -1))
+			var rune := int(_number(written.get("rune"), -1.0))
 			if rune not in Rune.Type.values():
 				return {}
 			event["rune"] = rune
-			event["x"] = float(written.get("x", 0.0))
-			event["y"] = float(written.get("y", 0.0))
-			event["usec"] = int(written.get("usec", 0))
+			event["x"] = _number(written.get("x"), 0.0)
+			event["y"] = _number(written.get("y"), 0.0)
+			event["usec"] = int(_number(written.get("usec"), 0.0))
 	return event
 
 
@@ -516,6 +536,35 @@ static func all_in(directory: String) -> Array[DuelRecording]:
 
 static func _is_number(value: Variant) -> bool:
 	return value is int or value is float
+
+
+# `value` as a number: one that is a number, or text that is one. Anything
+# else, as a recording mended by hand can have where a number belongs, is
+# `otherwise`, as if it were not written. int() and float() of null, a list
+# or a dictionary give no number: they stop the read part-way, and the
+# replays menu and the replay arena with it. A number too large to be one,
+# as 1e999 is read, is `otherwise` too. It is the rule SaveGame reads by.
+static func _number(value: Variant, otherwise: float) -> float:
+	var number := otherwise
+	if value is float or value is int:
+		number = float(value)
+	elif value is String and (value as String).is_valid_float():
+		number = (value as String).to_float()
+	return number if is_finite(number) else otherwise
+
+
+# `value` as a number above 0, or `otherwise`.
+static func _positive(value: Variant, otherwise: float) -> float:
+	var number := _number(value, otherwise)
+	return number if number > 0.0 else otherwise
+
+
+# `value` if it is text, and otherwise `otherwise`. str() of anything else
+# is text nobody wrote: of null, it is "<null>".
+static func _text(value: Variant, otherwise: String) -> String:
+	if value is String:
+		return value
+	return otherwise
 
 
 # JSON has one kind of number, so a whole number may arrive as 2.0.
