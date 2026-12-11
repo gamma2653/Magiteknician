@@ -169,6 +169,20 @@ func test_a_ward_raised_over_a_worn_one_fills_the_bar() -> void:
 	assert_almost_eq(panel.ward_bar.max_value, 6.0, 0.001, "nor is another duelist's")
 
 
+func test_a_smaller_ward_had_in_place_of_another_fills_the_bar() -> void:
+	# As an Exchange leaves whoever had the better ward of the two.
+	var panel: DuelistPanel = add_managed(PANEL.instantiate())
+	var warded := Duelist.new("Warded")
+	panel.bind(warded)
+	warded.raise_ward(26.0, 10.0)
+	warded.have_ward(5.0, 3.0)
+	assert_almost_eq(panel.ward_bar.value, 5.0)
+	assert_almost_eq(panel.ward_bar.max_value, 5.0, 0.001, "it is another ward, and not what is left of the first")
+	assert_almost_eq(panel.ward_bar.modulate.a, 1.0)
+	warded.have_ward(0.0, 0.0)
+	assert_almost_eq(panel.ward_bar.modulate.a, 0.0, 0.001, "and with none there is no bar")
+
+
 func test_spells_that_cannot_be_afforded_are_dimmed() -> void:
 	arena.overlay.confirm.pressed.emit()
 	arena.duel.player.chi = 9.0

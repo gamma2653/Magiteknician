@@ -66,7 +66,8 @@ func _on_chi_changed(chi: float, max_chi: float) -> void:
 func _on_ward_changed(ward: float) -> void:
 	# The bar is as long as the ward was when it was raised. A ward only ever
 	# wears down, so one that is more than it was is a new one, though the
-	# bar may still be as long as the one before it.
+	# bar may still be as long as the one before it. One that is had by an
+	# exchange may be less, and is said to have gone to nothing first.
 	if ward > _ward:
 		ward_bar.max_value = maxf(ward, 1.0)
 	_ward = ward
