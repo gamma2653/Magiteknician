@@ -114,11 +114,10 @@ static func from_dict(data: Dictionary, caster_: Duelist, target_: Duelist) -> S
 	outcome.caster = caster_
 	outcome.target = target_
 	outcome.spell = SpellLibrary.find(StringName(str(data.get("spell", ""))))
-	outcome.result = CastResult.new()
-	outcome.result.grade = clampi(int(data.get("grade", CastResult.Grade.FIZZLE)), 0, CastResult.Grade.size() - 1) as CastResult.Grade
-	outcome.result.quality = float(data.get("quality", 0.0))
-	outcome.result.potency = float(data.get("potency", 0.0))
-	outcome.result.cadence_links = maxi(int(data.get("cadence_links", 0)), 0)
+	# The cast's figures have the names CastResult.to_dict() gives them, and
+	# are read by its rule: a grade that is none of them, or not a whole one,
+	# is a fizzle, and a fizzle has no potency.
+	outcome.result = CastResult.from_dict(data)
 	var plain: Variant = data.get("entries", [])
 	if plain is not Array:
 		return outcome

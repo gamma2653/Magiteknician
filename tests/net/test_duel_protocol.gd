@@ -245,10 +245,31 @@ func test_an_outcome_that_makes_no_sense_is_rebuilt_as_far_as_it_does() -> void:
 		"spell": "spark", "grade": 99, "quality": 1.0, "potency": 1.0,
 		"entries": [{"kind": 99}, "nonsense", {"kind": 0, "through": 5.0}],
 	}, me, foe)
-	assert_eq(rebuilt.result.grade, CastResult.Grade.FIZZLE, "a grade there is none of is the last there is")
+	assert_eq(rebuilt.result.grade, CastResult.Grade.FIZZLE, "a grade there is none of is a fizzle")
 	assert_eq(rebuilt.entries.size(), 1)
 	assert_eq(rebuilt.entries[0]["on"], foe)
 	assert_eq(SpellOutcome.from_dict({}, me, foe).entries.size(), 0)
+
+
+func test_an_outcome_reads_its_cast_as_a_cast_result_is_read() -> void:
+	var me := Duelist.new("Gil")
+	var foe := Duelist.new("Hana")
+	# The protocol takes any number for a grade: 2.5 is not B, and -1 is not S.
+	for written: Variant in [2.5, -1, INF, NAN]:
+		var rebuilt := SpellOutcome.from_dict({
+			"spell": "spark", "grade": written, "quality": 1.0, "potency": 1.0, "entries": [],
+		}, me, foe)
+		assert_eq(rebuilt.result.grade, CastResult.Grade.FIZZLE, str(written))
+		assert_almost_eq(rebuilt.result.potency, 0.0, 1e-6, "a fizzle has no potency: %s" % [written])
+		assert_eq(rebuilt.describe(), "Gil's Spark fizzled.", str(written))
+	# Nor does the protocol look at cadence_links.
+	var odd := SpellOutcome.from_dict({
+		"spell": "spark", "grade": 0, "quality": 3.0, "potency": 1.0, "cadence_links": [2], "entries": [],
+	}, me, foe)
+	assert_eq(odd.result.grade, CastResult.Grade.S)
+	assert_almost_eq(odd.result.quality, 1.0)
+	assert_eq(odd.result.cadence_links, 0)
+	assert_false(odd.describe().is_empty())
 
 
 func _on_the_beat(spell: Spell) -> Array[int]:
