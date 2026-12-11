@@ -683,7 +683,7 @@ static func what_stopped(error: Error) -> String:
 		ERR_FILE_NO_PERMISSION, ERR_UNAUTHORIZED:
 			return "The file, or the folder it is in, is read-only."
 		ERR_FILE_CANT_OPEN, ERR_CANT_CREATE:
-			return "The folder could not be written to: it may be read-only, or no longer there."
+			return "The folder could not be written to: it may be read-only, or have been removed."
 		ERR_FILE_CANT_WRITE, ERR_OUT_OF_MEMORY:
 			return "Not all of it could be written: the disk may be full."
 		ERR_ALREADY_IN_USE:
