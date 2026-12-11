@@ -86,6 +86,7 @@ func _ready() -> void:
 
 	npc.spell_chosen.connect(hud.name_opponent_spell)
 	opponent_circle.cast_finished.connect(func (_spell, _result): hud.name_opponent_spell(null))
+	opponent_circle.cast_abandoned.connect(func (_spell): hud.name_opponent_spell(null))
 	duel.spell_resolved.connect(func (outcome): hud.add_line(outcome.describe()))
 	duel.cast_refused.connect(_on_cast_refused)
 	duel.escalated.connect(func (): hud.add_line(DuelHud.ESCALATION_LINE))

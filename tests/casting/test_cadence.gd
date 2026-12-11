@@ -309,6 +309,26 @@ func test_a_circle_the_player_casts_on_says_when_the_cadence_has_lapsed() -> voi
 	assert_eq(lapses[0], 1, "once, and not every frame")
 
 
+func test_a_circle_can_be_asked_by_another_clock_whether_the_cadence_has_lapsed() -> void:
+	var lapses := [0]
+	circle.cadence_lapsed.connect(func (): lapses[0] += 1)
+	circle.tell_if_lapsed(START)
+	assert_eq(lapses[0], 0, "there is no cadence to lapse")
+	_cast(FIRE_BOLT, START)
+	var last := START + FIRE_BOLT.strokes[-1].tick * BEAT
+	circle.tell_if_lapsed(last + 3 * BEAT)
+	assert_eq(lapses[0], 0, "the next cast could still follow")
+	circle.tell_if_lapsed(last + 20 * BEAT)
+	circle.tell_if_lapsed(last + 21 * BEAT)
+	assert_eq(lapses[0], 1, "and it is said once")
+	# During a cast it is not said: that is settled when the cast is judged.
+	_cast(FIRE_BOLT, START + 100 * BEAT)
+	circle.prepare(FIRE_BOLT)
+	circle.strike(FIRE_BOLT.strokes[0].rune, FIRE_BOLT.strokes[0].position, START + 108 * BEAT)
+	circle.tell_if_lapsed(START + 200 * BEAT)
+	assert_eq(lapses[0], 1)
+
+
 func test_a_circle_an_npc_casts_on_does_not() -> void:
 	# It keeps the NPC's time, and the clock on the wall says nothing about it.
 	var lapses := [0]

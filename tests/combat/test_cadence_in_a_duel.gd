@@ -208,6 +208,27 @@ func test_an_npc_that_thinks_too_long_cannot_keep_a_cadence() -> void:
 	assert_eq(links.count(0), links.size(), "thirteen beats go by, and eight is the most")
 
 
+func test_an_npc_that_has_let_the_beat_go_is_not_said_to_be_in_cadence() -> void:
+	npc.profile.cadence = 1.0
+	# So that the duel is not over first.
+	player.max_health = 1000.0
+	player.health = 1000.0
+	duel.begin()
+	for step in 60 * 30:
+		if foe.cadence_links > 0:
+			break
+		duel.advance(1.0 / 60.0)
+	assert_gt(foe.cadence_links, 0)
+	assert_true("In cadence" in foe.status_text())
+	# With nothing to cast it goes on thinking. Eight beats are 2.4 seconds.
+	foe.spellbook = Spellbook.new()
+	_run(1.0)
+	assert_gt(foe.cadence_links, 0, "it could still go on in the beat")
+	_run(2.0)
+	assert_eq(foe.cadence_links, 0)
+	assert_false("In cadence" in foe.status_text())
+
+
 func test_an_npc_waits_for_the_beat() -> void:
 	npc.profile.cadence = 1.0
 	duel.begin()

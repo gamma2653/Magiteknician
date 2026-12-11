@@ -184,6 +184,13 @@ static func _spell(value: Variant) -> Spell:
 	return SpellLibrary.find(StringName(value as String))
 
 
+# `amount` as it is written: to the nearest whole number, but a sliver is 1
+# and never 0, as the show writes it. Amounts are scaled by potency, so a
+# ward or a blow is often a fraction.
+static func _whole(amount: float) -> int:
+	return 0 if amount <= 0.0 else maxi(roundi(amount), 1)
+
+
 ## The outcome in a line, for a combat log.
 func describe() -> String:
 	var who := caster.display_name if caster != null else "Someone"
@@ -195,16 +202,16 @@ func describe() -> String:
 	for entry in entries:
 		match entry["kind"]:
 			SpellEffect.Kind.DAMAGE:
-				var line := "%d damage" % [roundi(entry["through"])]
+				var line := "%d damage" % [_whole(entry["through"])]
 				if entry["absorbed"] > 0.0:
-					line += " (%d warded)" % [roundi(entry["absorbed"])]
+					line += " (%d warded)" % [_whole(entry["absorbed"])]
 				if entry.get("reflected", 0.0) > 0.0:
-					line += ", %d turned back" % [roundi(entry["reflected"])]
+					line += ", %d turned back" % [_whole(entry["reflected"])]
 				parts.append(line)
 			SpellEffect.Kind.WARD:
 				# A ward wasted on a stronger one was not raised.
 				if entry.get("landed", true):
-					parts.append("a ward of %d" % [roundi(entry["amount"])])
+					parts.append("a ward of %d" % [_whole(entry["amount"])])
 			SpellEffect.Kind.HEAL:
 				# Nor was anything healed at full health. A sliver healed is
 				# written as 1, as the show writes it, and never as 0.
@@ -212,7 +219,7 @@ func describe() -> String:
 					parts.append("%d healed" % [maxi(roundi(entry["amount"]), 1)])
 			SpellEffect.Kind.BATTER:
 				if entry["landed"]:
-					parts.append("%d off the ward" % [roundi(entry["amount"])])
+					parts.append("%d off the ward" % [_whole(entry["amount"])])
 			SpellEffect.Kind.INTERRUPT:
 				if entry["broke"] != null:
 					parts.append("broke %s" % [entry["broke"].display_name])
@@ -231,7 +238,7 @@ func describe() -> String:
 					parts.append("%d of the ward made health" % [maxi(roundi(entry["amount"]), 1)])
 			SpellEffect.Kind.EXCHANGE:
 				if entry["landed"]:
-					parts.append("wards exchanged, a ward of %d for one of %d" % [roundi(entry["amount"]), roundi(entry.get("gave", 0.0))])
+					parts.append("wards exchanged, a ward of %d for one of %d" % [_whole(entry["amount"]), _whole(entry.get("gave", 0.0))])
 	var how := result.grade_name
 	if result.cadence_links > 0:
 		how = "%s, %d in cadence" % [how, result.cadence_links + 1]

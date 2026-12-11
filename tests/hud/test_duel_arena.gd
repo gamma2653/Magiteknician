@@ -152,6 +152,37 @@ func test_a_ward_shows_on_the_panel() -> void:
 	assert_almost_eq(arena.player_panel.ward_bar.modulate.a, 0.0)
 
 
+func test_a_ward_raised_over_a_worn_one_fills_the_bar() -> void:
+	var panel: DuelistPanel = add_managed(PANEL.instantiate())
+	var warded := Duelist.new("Warded")
+	panel.bind(warded)
+	warded.raise_ward(40.0, 12.0)
+	warded.take_damage(35.0)
+	assert_almost_eq(panel.ward_bar.value, 5.0)
+	assert_almost_eq(panel.ward_bar.max_value, 40.0)
+	warded.raise_ward(12.0, 8.0)
+	assert_almost_eq(panel.ward_bar.value, 12.0)
+	assert_almost_eq(panel.ward_bar.max_value, 12.0, 0.001, "it is whole, and not a part of the one before")
+	var other := Duelist.new("Other")
+	other.raise_ward(6.0, 8.0)
+	panel.bind(other)
+	assert_almost_eq(panel.ward_bar.max_value, 6.0, 0.001, "nor is another duelist's")
+
+
+func test_a_smaller_ward_had_in_place_of_another_fills_the_bar() -> void:
+	# As an Exchange leaves whoever had the better ward of the two.
+	var panel: DuelistPanel = add_managed(PANEL.instantiate())
+	var warded := Duelist.new("Warded")
+	panel.bind(warded)
+	warded.raise_ward(26.0, 10.0)
+	warded.have_ward(5.0, 3.0)
+	assert_almost_eq(panel.ward_bar.value, 5.0)
+	assert_almost_eq(panel.ward_bar.max_value, 5.0, 0.001, "it is another ward, and not what is left of the first")
+	assert_almost_eq(panel.ward_bar.modulate.a, 1.0)
+	warded.have_ward(0.0, 0.0)
+	assert_almost_eq(panel.ward_bar.modulate.a, 0.0, 0.001, "and with none there is no bar")
+
+
 func test_spells_that_cannot_be_afforded_are_dimmed() -> void:
 	arena.overlay.confirm.pressed.emit()
 	arena.duel.player.chi = 9.0
@@ -179,6 +210,20 @@ func test_the_opponents_spell_is_named_while_it_is_cast() -> void:
 	assert_eq(arena.opponent_spell.text, arena.opponent_circle.spell.display_name)
 	_run(6.0)
 	assert_gt(arena.duel.outcomes.size(), 0)
+
+
+func test_the_opponents_spell_is_not_named_once_it_has_been_broken() -> void:
+	arena.overlay.confirm.pressed.emit()
+	var foe: Duelist = arena.duel.opponent
+	for step in 60 * 10:
+		if foe.casting != null:
+			break
+		arena.duel.advance(1.0 / 60.0)
+	assert_not_null(foe.casting)
+	assert_ne(arena.opponent_spell.text, "")
+	assert_not_null(foe.interrupt())
+	assert_eq(arena.npc.state, NpcCaster.State.THINKING)
+	assert_eq(arena.opponent_spell.text, "", "nothing is being cast")
 
 
 func test_winning_shows_the_verdict() -> void:

@@ -136,11 +136,14 @@ func advance(seconds: float) -> void:
 
 
 func _do(event: Dictionary) -> void:
-	var circle := player_circle if int(event["side"]) == DuelRecording.PLAYER else opponent_circle
+	var is_players := int(event["side"]) == DuelRecording.PLAYER
+	var circle := player_circle if is_players else opponent_circle
 	match int(event["kind"]):
 		DuelRecording.Kind.PREPARE:
 			circle.prepare(SpellLibrary.find(StringName(str(event["spell"]))))
 		DuelRecording.Kind.STRIKE:
+			var caster := (duel.player_caster if is_players else duel.opponent_caster) as ReplayCaster
+			caster.keep_time(int(event["usec"]))
 			circle.strike(int(event["rune"]) as Rune.Type, Vector2(float(event["x"]), float(event["y"])), int(event["usec"]))
 		DuelRecording.Kind.ABANDON:
 			circle.abandon()

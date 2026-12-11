@@ -60,7 +60,12 @@ static func choose(
 
 
 ## How much `me` wants to cast `spell` just now. Zero means not at all.
-static func weigh(spell: Spell, me: Duelist, foe: Duelist, foe_spell: Spell, profile: CasterProfile) -> float:
+## `share` is how much of its strength the spell would have, which is less
+## than all of it when it is an echo that would cast it. It decides whether
+## a ward would be wasted and how much of the foe's an exchange would keep,
+## and nothing else.
+static func weigh(spell: Spell, me: Duelist, foe: Duelist, foe_spell: Spell, profile: CasterProfile, share: float = 1.0) -> float:
+	var threat := threat_of(foe_spell, me)
 	var weight := 0.0
 	for effect in spell.effects:
 		if effect == null:
@@ -72,9 +77,8 @@ static func weigh(spell: Spell, me: Duelist, foe: Duelist, foe_spell: Spell, pro
 					attack *= ATTACK_INTO_WARD_FACTOR
 				weight += attack
 			SpellEffect.Kind.WARD:
-				if me.ward >= effect.amount:
+				if me.ward >= effect.amount * share:
 					continue
-				var threat := damage_of(foe_spell)
 				if threat > 0.0:
 					weight += WARD_THREAT_WEIGHT * profile.caution * (threat / ATTACK_REFERENCE_DAMAGE)
 				else:
@@ -92,38 +96,41 @@ static func weigh(spell: Spell, me: Duelist, foe: Duelist, foe_spell: Spell, pro
 				# There has to be a cast to break and no ward to keep the
 				# interruption out.
 				if foe_spell != null and not foe.is_warded():
-					weight += INTERRUPT_WEIGHT + damage_of(foe_spell) / ATTACK_REFERENCE_DAMAGE
+					weight += INTERRUPT_WEIGHT + threat / ATTACK_REFERENCE_DAMAGE
 			SpellEffect.Kind.CHILL:
 				if not foe.is_chilled():
 					weight += CHILL_WEIGHT
 			SpellEffect.Kind.REFLECT:
 				# It goes with the ward it is raised with, and is wasted with
 				# it: it would not change what the ward already up turns back.
-				if damage_of(foe_spell) > 0.0 and me.ward_reflect <= 0.0 and not _ward_is_wasted(spell, me):
+				if threat > 0.0 and me.ward_reflect <= 0.0 and not _ward_is_wasted(spell, me, share):
 					weight += REFLECT_WEIGHT * profile.caution
 			SpellEffect.Kind.ECHO:
 				# It is worth what the spell it would cast is worth, and
 				# an echo of an echo is worth nothing.
 				if foe.last_spell != null and not _echoes(foe.last_spell):
-					weight += ECHO_FACTOR * effect.amount * weigh(foe.last_spell, me, foe, foe_spell, profile)
+					weight += ECHO_FACTOR * effect.amount * weigh(foe.last_spell, me, foe, foe_spell, profile, effect.amount)
 			SpellEffect.Kind.TRANSMUTE:
 				# A ward is for a blow that is coming. With none coming,
 				# and health to win back, it is worth more as health.
 				var health_share := me.health / me.max_health
-				if me.is_warded() and damage_of(foe_spell) <= 0.0 and health_share < profile.heal_below:
+				if me.is_warded() and threat <= 0.0 and health_share < profile.heal_below:
 					weight += HEAL_URGENT_WEIGHT * (1.0 - health_share) * minf(me.ward / effect.amount, 1.0)
 			SpellEffect.Kind.EXCHANGE:
-				if foe.ward > me.ward:
-					weight += EXCHANGE_WEIGHT * minf((foe.ward - me.ward) / ATTACK_REFERENCE_DAMAGE, 1.0)
+				# What the caster would keep of the foe's ward, for the whole of
+				# their own.
+				var kept := foe.ward * clampf(effect.amount * share, 0.0, 1.0)
+				if kept > me.ward:
+					weight += EXCHANGE_WEIGHT * minf((kept - me.ward) / ATTACK_REFERENCE_DAMAGE, 1.0)
 	return weight
 
 
-## True if a ward `spell` raises would be wasted on the one `me` has. As
-## when the ward itself is weighed, one as strong is reason enough not to
-## raise another.
-static func _ward_is_wasted(spell: Spell, me: Duelist) -> bool:
+## True if a ward `spell` raises, at `share` of its strength, would be
+## wasted on the one `me` has. As when the ward itself is weighed, one as
+## strong is reason enough not to raise another.
+static func _ward_is_wasted(spell: Spell, me: Duelist, share: float) -> bool:
 	for effect in spell.effects:
-		if effect != null and effect.kind == SpellEffect.Kind.WARD and me.ward >= effect.amount:
+		if effect != null and effect.kind == SpellEffect.Kind.WARD and me.ward >= effect.amount * share:
 			return true
 	return false
 
@@ -135,7 +142,21 @@ static func _echoes(spell: Spell) -> bool:
 	return false
 
 
-## The damage `spell` would do at full potency. Zero for no spell.
+## The damage `spell` would do to `target`, cast at them just now at full
+## potency. It is what damage_of() says, and for an echo what it would cast
+## again: the last spell of the target's own, at the echo's share of it.
+static func threat_of(spell: Spell, target: Duelist) -> float:
+	var threat := damage_of(spell)
+	if spell == null or target.last_spell == null:
+		return threat
+	for effect in spell.effects:
+		if effect != null and effect.kind == SpellEffect.Kind.ECHO:
+			threat += clampf(effect.amount, 0.0, 1.0) * damage_of(target.last_spell)
+	return threat
+
+
+## The damage `spell` would do by itself at full potency. Zero for no spell,
+## and for an echo, which does none of its own.
 static func damage_of(spell: Spell) -> float:
 	if spell == null:
 		return 0.0

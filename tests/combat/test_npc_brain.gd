@@ -75,6 +75,58 @@ func test_a_foes_ward_is_not_a_threat() -> void:
 	assert_almost_eq(watching_a_ward, calm, 0.06)
 
 
+func _weight(id: StringName, foe_spell: Spell = null) -> float:
+	return NpcBrain.weigh(SpellLibrary.find(id), me, foe, foe_spell, profile)
+
+
+func test_an_echo_is_as_much_of_a_threat_as_what_it_would_echo() -> void:
+	var echo := SpellLibrary.find(&"echo")
+	assert_almost_eq(NpcBrain.threat_of(null, me), 0.0)
+	assert_almost_eq(NpcBrain.threat_of(echo, me), 0.0, 1e-6, "it has cast nothing to be echoed")
+	me.last_spell = SpellLibrary.find(&"mend")
+	assert_almost_eq(NpcBrain.threat_of(echo, me), 0.0, 1e-6, "a mending does no harm echoed either")
+	me.last_spell = SpellLibrary.find(&"lightning")
+	assert_almost_eq(NpcBrain.threat_of(echo, me), 32.0 * 0.75)
+	assert_almost_eq(NpcBrain.threat_of(SpellLibrary.find(&"spark"), me), 5.0, 1e-6, "any other spell is what it is")
+	assert_almost_eq(NpcBrain.damage_of(echo), 0.0, 1e-6, "and an echo does no harm by itself")
+
+
+func test_it_answers_an_echo_of_its_own_blow() -> void:
+	var echo := SpellLibrary.find(&"echo")
+	var calm := _weight(&"ward", echo)
+	var breaking := _weight(&"flinch", echo)
+	me.last_spell = SpellLibrary.find(&"lightning")
+	assert_gt(_weight(&"ward", echo), calm, "it wards")
+	assert_gt(_weight(&"flinch", echo), breaking, "or would sooner break it")
+	me.health = 25.0
+	me.raise_ward(26.0, 9.0)
+	assert_gt(_weight(&"transmute"), 0.0)
+	assert_almost_eq(_weight(&"transmute", echo), 0.0, 1e-6, "and it keeps the ward it has")
+
+
+func test_it_does_not_echo_a_ward_that_would_be_wasted() -> void:
+	# Echoed, a Ward of 12 is one of 9, and a Bulwark of 26 one of 19.5.
+	foe.last_spell = SpellLibrary.find(&"ward")
+	me.have_ward(10.0, 9.0)
+	assert_almost_eq(_weight(&"echo"), 0.0)
+	me.have_ward(8.0, 9.0)
+	assert_gt(_weight(&"echo"), 0.0, "over a weaker one it is worth something")
+	foe.last_spell = SpellLibrary.find(&"bulwark")
+	me.have_ward(20.0, 9.0)
+	assert_almost_eq(_weight(&"echo", SpellLibrary.find(&"fire_bolt")), 0.0, 1e-6, "nor for what it would turn back")
+
+
+func test_it_does_not_echo_an_exchange_it_would_be_the_worse_for() -> void:
+	# Echoed, an Exchange keeps 19.5 of a ward of 26.
+	foe.last_spell = SpellLibrary.find(&"exchange")
+	foe.have_ward(26.0, 9.0)
+	me.have_ward(20.0, 9.0)
+	assert_almost_eq(_weight(&"echo"), 0.0)
+	assert_gt(_weight(&"exchange"), 0.0, "cast outright it would keep the whole")
+	me.have_ward(5.0, 9.0)
+	assert_gt(_weight(&"echo"), 0.0, "and with less to give, the echo is worth something")
+
+
 func test_it_heals_when_badly_hurt() -> void:
 	me.take_damage(75.0)
 	assert_gt(_share(_tally(), &"mend"), 0.5)

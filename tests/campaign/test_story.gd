@@ -290,6 +290,32 @@ func test_an_opponent_remarks_on_what_happens_to_them() -> void:
 	assert_eq(arena.banter.spoken[-1], DuelBanter.ESCALATED)
 
 
+func test_mending_is_not_remarked_on_as_being_hurt() -> void:
+	var arena := _arena(_talker())
+	arena.overlay.confirm.pressed.emit()
+	arena.npc.halt()
+	var foe: Duelist = arena.duel.opponent
+	var player: Duelist = arena.duel.player
+
+	# Brought low a second after they last spoke, they say nothing of it.
+	arena.duel.advance(1.0)
+	foe.health = 30.0
+	assert_false(DuelBanter.HURT in arena.banter.spoken)
+	arena.duel.advance(10.0)
+	foe.heal(5.0)
+	assert_false(DuelBanter.HURT in arena.banter.spoken, "nor as they mend")
+	foe.take_damage(1.0)
+	assert_true(DuelBanter.HURT in arena.banter.spoken, "but the next blow brings it out")
+
+	arena.duel.advance(1.0)
+	player.health = 30.0
+	arena.duel.advance(10.0)
+	player.heal(5.0)
+	assert_false(DuelBanter.WINNING in arena.banter.spoken, "and the player mending is not their winning")
+	player.take_damage(1.0)
+	assert_true(DuelBanter.WINNING in arena.banter.spoken)
+
+
 func test_a_ward_that_lapses_is_not_remarked_on() -> void:
 	var arena := _arena(_talker())
 	arena.overlay.confirm.pressed.emit()
