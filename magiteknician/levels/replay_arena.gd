@@ -11,6 +11,8 @@ const UNFINISHED_TEXT := "Not finished"
 ## Said at the end of a recording that ends, as the duel did, before
 ## anybody had won.
 const ENDS_UNFINISHED := "The recording ends before either of them had won."
+## How far the buttons either side of the slider go back or on, in seconds.
+const SKIP_SECONDS := 10.0
 
 const MenuTones := preload("res://magiteknician/menus/menu_tones.gd")
 
@@ -24,11 +26,21 @@ const MenuTones := preload("res://magiteknician/menus/menu_tones.gd")
 @onready var slower_button: Button = %Slower
 @onready var faster_button: Button = %Faster
 @onready var again_button: Button = %Again
+@onready var earlier_button: Button = %Earlier
+@onready var later_button: Button = %Later
+@onready var seek_slider: HSlider = %Seek
 @onready var progress: Label = %Progress
 @onready var changes: Label = %Changes
 
 var recording: DuelRecording
 var _destination: String = ""
+# True while the slider is held. It goes where it is put when it is let go.
+var _dragging: bool = false
+# How far into the duel it was when it set off for another moment.
+var _sought_from: float = 0.0
+# What was resolved on the way to another moment, each as [outcome,
+# seconds into the duel], to be shown once it is there.
+var _passed: Array = []
 
 
 func _ready() -> void:
@@ -50,9 +62,14 @@ func _ready() -> void:
 	opponent_circle.cast_finished.connect(func (_spell, _result): hud.name_opponent_spell(null))
 	opponent_circle.cast_abandoned.connect(func (_spell): hud.name_opponent_spell(null))
 	player.finished.connect(_on_finished)
+	# Whenever a duel is made to play on, even on the way to a moment.
+	player.duel_made.connect(_follow)
+	player.seek_began.connect(_on_seek_began)
+	player.sought.connect(_on_sought)
 	# The tones go by what the buttons do, and Back is the lowest, as it
-	# is in every menu. Slower and Faster are one control and share one.
-	MenuTones.give(self, [pause_button, [slower_button, faster_button], again_button, $HUD/Strip/Back])
+	# is in every menu. Slower and Faster are one control and share one,
+	# and the buttons that go back and on say how it goes on too.
+	MenuTones.give(self, [pause_button, [slower_button, faster_button, earlier_button, later_button], again_button, $HUD/Strip/Back])
 
 	if recording == null or not recording.problems().is_empty():
 		var why := "There is no recording here that can be played."
@@ -69,6 +86,7 @@ func _ready() -> void:
 	if not recording.changed_spells().is_empty():
 		changes.text = recording.spell_changes()
 		changes.show()
+	seek_slider.max_value = maxf(recording.seconds, 0.0)
 	player.setup(recording, player_circle, opponent_circle)
 	_begin()
 	hud.fade_in()
@@ -77,33 +95,94 @@ func _ready() -> void:
 func _process(_delta: float) -> void:
 	if player.duel != null:
 		progress.text = progress_text()
+		if not _dragging:
+			seek_slider.set_value_no_signal(player.duel.elapsed_seconds)
 
 
 ## How fast it is being played and how far it has got, e.g. "1× · 0:12 of 0:48".
+## While the slider is held, how far it would get.
 func progress_text() -> String:
+	var at: float = seek_slider.value if _dragging else player.duel.elapsed_seconds
 	return "%s× · %s of %s" % [
 		String.num(player.speed, 2).trim_suffix(".0"),
-		_clock(player.duel.elapsed_seconds), _clock(recording.seconds),
+		_clock(at), _clock(recording.seconds),
 	]
 
 
+## Goes to `seconds` into the recording.
+func seek_to(seconds: float) -> void:
+	if player.duel == null or not _destination.is_empty():
+		return
+	player.seek(seconds)
+	seek_slider.set_value_no_signal(player.duel.elapsed_seconds)
+
+
 func _begin() -> void:
-	var duel := player.duel
+	player.is_paused = false
+	pause_button.text = PAUSE_TEXT
+	player.begin()
+
+
+## Shows `duel`, which the recording is now played on from its beginning.
+func _follow(duel: Duel) -> void:
 	hud.combat_log.clear()
 	hud.show_duelists(duel.player, duel.opponent, recording.title_of(DuelRecording.OPPONENT))
 	hud.spell_bar.hide()
 	hud.chosen_spell.text = ""
 	hud.name_opponent_spell(null)
 	hud.overlay.hide()
-	spell_show.marks.clear()
+	# The duelists of the duel before are shown no more, nor their wards.
+	spell_show.clear()
 	spell_show.place(duel.player, player_circle)
 	spell_show.place(duel.opponent, opponent_circle)
-	duel.spell_resolved.connect(spell_show.show_outcome)
+	duel.spell_resolved.connect(_on_spell_resolved)
 	duel.spell_resolved.connect(func (outcome): hud.add_line(outcome.describe()))
 	duel.escalated.connect(func (): hud.add_line(DuelHud.ESCALATION_LINE))
-	player.is_paused = false
-	pause_button.text = PAUSE_TEXT
-	player.begin()
+
+
+func _on_spell_resolved(outcome: SpellOutcome) -> void:
+	if player.is_seeking:
+		# Shown once it is there, as far through as it would be by then.
+		_passed.append([outcome, player.duel.elapsed_seconds])
+		return
+	spell_show.show_outcome(outcome)
+
+
+func _on_seek_began() -> void:
+	_passed.clear()
+	_sought_from = player.duel.elapsed_seconds
+
+
+## It is at another moment. Nothing that happened on the way is heard, and
+## what would still be showing of it is shown, as far through as it would
+## be had it been watched.
+func _on_sought(_seconds: float) -> void:
+	# Each rune chimed as it was struck on the way.
+	for circle: SpellCircle in [player_circle, opponent_circle]:
+		circle.expected.mute_audio()
+	var now := Time.get_ticks_usec()
+	var at := player.duel.elapsed_seconds
+	# What was showing went on, as far as it went. Going back, there is
+	# nothing: the show was cleared for the duel begun again.
+	var gone := maxf(at - _sought_from, 0.0)
+	for mark in spell_show.marks:
+		mark.born_usec -= _usec(gone)
+	for passed: Array in _passed:
+		spell_show.show_outcome(passed[0], now - _usec(at - float(passed[1])))
+	_passed.clear()
+	spell_show.age(now)
+	for mark in spell_show.marks:
+		# It would have been heard as it was born.
+		if mark.is_born(now):
+			mark.is_announced = true
+	spell_show.observe()
+	spell_show.queue_redraw()
+
+
+## How long `seconds` of the duel take to watch at the speed it is played
+## at, in microseconds.
+func _usec(seconds: float) -> int:
+	return int(seconds / player.speed * 1_000_000.0)
 
 
 func _name_players_spell(spell: Spell) -> void:
@@ -156,6 +235,33 @@ func _on_slower_pressed() -> void:
 
 func _on_faster_pressed() -> void:
 	player.change_speed(true)
+
+
+func _on_earlier_pressed() -> void:
+	if player.duel != null:
+		seek_to(player.duel.elapsed_seconds - SKIP_SECONDS)
+
+
+func _on_later_pressed() -> void:
+	if player.duel != null:
+		seek_to(player.duel.elapsed_seconds + SKIP_SECONDS)
+
+
+## Put where it was clicked, or turned with the wheel. While it is held,
+## nothing is gone to until it is let go: going back would fight the duel
+## again from the beginning at every step.
+func _on_seek_value_changed(value: float) -> void:
+	if not _dragging:
+		seek_to(value)
+
+
+func _on_seek_drag_started() -> void:
+	_dragging = true
+
+
+func _on_seek_drag_ended(_value_changed: bool) -> void:
+	_dragging = false
+	seek_to(seek_slider.value)
 
 
 func _on_again_pressed() -> void:

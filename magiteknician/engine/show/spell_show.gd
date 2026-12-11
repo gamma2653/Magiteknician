@@ -187,6 +187,16 @@ func stand_of(duelist: Duelist) -> Stand:
 	return _stands.get(duelist)
 
 
+## Forgets every mark and every duelist that was placed, for a duel that is
+## begun again. Whoever was placed is shown no more until placed again, and
+## nothing that was kept up round them is drawn.
+func clear() -> void:
+	marks.clear()
+	_stands.clear()
+	_beside.clear()
+	queue_redraw()
+
+
 ## Shows what `outcome` says happened.
 func show_outcome(outcome: SpellOutcome, now_usec: int = Time.get_ticks_usec()) -> void:
 	if outcome == null or outcome.spell == null:

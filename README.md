@@ -62,7 +62,7 @@ A host further off has to be reachable: on most home networks that means the hos
 
 ### Replays
 
-A duel you finish is recorded, against an NPC or against another player, whether you hosted it or joined it. **Replays** in the main menu lists the recordings, newest first, and says of a duel against another player which side of it you were on: *Victory against Hana, as the guest*. A recording can be paused, played at a quarter of its speed or at four times it, and begun again.
+A duel you finish is recorded, against an NPC or against another player, whether you hosted it or joined it. **Replays** in the main menu lists the recordings, newest first, and says of a duel against another player which side of it you were on: *Victory against Hana, as the guest*. A recording can be paused, played at a quarter of its speed or at four times it, and begun again. The slider under it goes to any moment of it: click where to go, or drag it and let it go there. **-10 s** and **+10 s** beside it go ten seconds back or on. Going to a moment fights the duel again up to it at once. Nothing cast on the way is heard, the log says what it would say had the duel been watched to there, and what had only just been cast is still shown, as far through as it would be. A recording that is paused stays paused.
 
 **Star** beside **Watch** stars the recording shown. A starred recording is listed before the rest, keeps its star from one session to the next, and is never thrown away to make room for newer ones: the last thirty are kept, and every starred one besides. The star is written into the recording's file, so it goes with the file when the file is copied. **Unstar** takes it away.
 
@@ -476,4 +476,3 @@ The instructors are as their character notes have them: Derek is hard to pin dow
 - The sounds of a spell landing were worked out and measured, and have not been listened to by whoever made them.
 - Hosts are found on the network the player is on, and no further. There is no list of hosts on the internet, and nothing to get a duel through a router that has not been told to let it.
 - A recording is of what was done, and is played by the rules as they are now. One made before a spell was changed says which of its spells have changed, but plays them as they are now, and not as they were.
-- A recording is played from its beginning. It can be paused, sped up and begun again, but not yet skipped forward or back to a moment in it.

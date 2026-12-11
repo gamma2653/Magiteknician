@@ -649,3 +649,208 @@ func test_a_recording_that_ends_as_the_duel_did_says_nothing_more() -> void:
 	assert_true(arena.player.duel.is_over())
 	assert_eq(arena.ending_text(), "")
 	assert_ne(arena.hud.overlay.heading.text, arena.UNFINISHED_TEXT)
+
+
+# Going to a moment of a recording
+
+## A player set up to play `recording`, played by the test and not by the frames.
+func _player_for(recording: DuelRecording) -> ReplayPlayer:
+	var player: ReplayPlayer = add_managed(ReplayPlayer.new())
+	player.set_process(false)
+	player.setup(recording, add_managed(SpellCircle.new()), add_managed(SpellCircle.new()))
+	player.begin()
+	return player
+
+
+func _play_on(player: ReplayPlayer) -> void:
+	var turns := 0
+	while not player.is_over() and turns < MOST_TURNS:
+		player.advance(1.0 / 30.0)
+		turns += 1
+
+
+func test_a_recording_can_be_gone_forward_and_back_in_and_plays_on_as_it_did() -> void:
+	var fought: Array = await _fight(3)
+	var duel: Duel = fought[0]
+	var recording: DuelRecording = fought[1]
+	var player := _player_for(recording)
+	var early := recording.seconds * 0.4
+	assert_almost_eq(player.seek(early), early, 0.001)
+	assert_almost_eq(player.duel.elapsed_seconds, early, 0.001)
+	assert_false(player.is_over())
+	var so_far := _lines(player.duel)
+	assert_gt(so_far.size(), 0)
+	assert_lt(so_far.size(), _lines(duel).size())
+	assert_eq(so_far, _lines(duel).slice(0, so_far.size()), "it has done what was done up to there")
+
+	var going := player.duel
+	var later := recording.seconds * 0.6
+	player.seek(later)
+	assert_true(player.duel == going, "going forward fights on in the same duel")
+	assert_almost_eq(player.duel.elapsed_seconds, later, 0.001)
+
+	player.seek(2.0)
+	assert_false(is_instance_valid(going), "going back fights it again, and the duel it was is gone at once")
+	assert_almost_eq(player.duel.elapsed_seconds, 2.0, 0.001)
+	_play_on(player)
+	assert_true(player.is_over())
+	assert_eq(_lines(player.duel), _lines(duel), "and it plays on to the end as it went")
+	assert_almost_eq(player.duel.player.health, duel.player.health, 0.001)
+	assert_almost_eq(player.duel.opponent.health, duel.opponent.health, 0.001)
+
+
+func test_going_past_the_end_ends_it_and_before_the_beginning_begins_it() -> void:
+	var fought: Array = await _fight(3)
+	var duel: Duel = fought[0]
+	var recording: DuelRecording = fought[1]
+	var player := _player_for(recording)
+	var ended := [0]
+	player.finished.connect(func (): ended[0] += 1)
+	player.seek(recording.seconds + 60.0)
+	assert_true(player.is_over())
+	assert_eq(ended[0], 1)
+	assert_eq(_lines(player.duel), _lines(duel))
+	var ending := player.duel
+	player.seek(recording.seconds + 60.0)
+	assert_true(player.duel == ending, "going on from the end goes nowhere")
+	assert_eq(ended[0], 1, "and does not end it again")
+	player.seek(-5.0)
+	assert_false(player.is_over())
+	assert_almost_eq(player.duel.elapsed_seconds, 0.0)
+	assert_eq(player.duel.outcomes.size(), 0)
+
+
+func test_a_seek_says_when_it_begins_and_where_it_got_to() -> void:
+	var fought: Array = await _fight(17, 6.0)
+	var player := _player_for(fought[1])
+	var heard: Array = []
+	player.seek_began.connect(func (): heard.append("began"))
+	player.duel_made.connect(func (_duel): heard.append("made while seeking" if player.is_seeking else "made"))
+	player.sought.connect(func (seconds): heard.append("sought %d" % [roundi(seconds)]))
+	player.seek(4.0)
+	player.seek(2.0)
+	assert_eq(heard, ["began", "sought 4", "began", "made while seeking", "sought 2"])
+	assert_false(player.is_seeking)
+	player.restart()
+	assert_eq(heard[-1], "made")
+
+
+## The replay arena with `recording` in it, played by the test and not by the frames.
+func _arena_for(recording: DuelRecording) -> Node:
+	Session.replay = recording
+	var arena: Node = add_managed(REPLAY_ARENA.instantiate())
+	arena.player.set_process(false)
+	return arena
+
+
+## Lets the arena's recording run on to `seconds`, a frame at a time, as it is watched.
+func _watch_until(arena: Node, seconds: float) -> void:
+	var turns := 0
+	while arena.player.duel.elapsed_seconds < seconds - 1e-6 and not arena.player.is_over() and turns < MOST_TURNS:
+		arena.player.advance(minf(1.0 / 30.0, seconds - arena.player.duel.elapsed_seconds))
+		turns += 1
+
+
+func test_going_to_a_moment_in_the_arena_shows_it_as_watching_up_to_it_would() -> void:
+	var fought: Array = await _fight(3)
+	var recording: DuelRecording = fought[1]
+	var at := recording.seconds * 0.6
+	var watched := _arena_for(recording)
+	_watch_until(watched, at)
+	var sought := _arena_for(recording)
+	var voice: SpellVoice = sought.spell_show.voice
+	sought.seek_to(at)
+	assert_almost_eq(sought.player.duel.elapsed_seconds, at, 0.001)
+	assert_gt(sought.hud.combat_log.lines.size(), 0)
+	assert_eq(sought.hud.combat_log.lines, watched.hud.combat_log.lines, "the log is as it would be")
+	assert_almost_eq(sought.player.duel.player.health, watched.player.duel.player.health, 0.001)
+	assert_eq(sought.hud.player_panel.health_text.text, watched.hud.player_panel.health_text.text)
+	assert_eq(sought.hud.opponent_panel.health_text.text, watched.hud.opponent_panel.health_text.text)
+	assert_eq(sought.progress_text(), watched.progress_text())
+	assert_almost_eq(sought.seek_slider.value, at, 0.001, "and the slider is where it went")
+	sought.spell_show.announce(Time.get_ticks_usec())
+	assert_eq(voice.sounded.size(), 0, "and nothing passed on the way is heard")
+	for circle: SpellCircle in [sought.player_circle, sought.opponent_circle]:
+		for rune in circle.expected.bound_runes:
+			assert_false(rune.audio_player.playing, "not even the runes")
+
+
+func test_what_was_just_cast_is_still_shown_after_going_to_a_moment() -> void:
+	var fought: Array = await _fight(3)
+	var recording: DuelRecording = fought[1]
+	# When each spell was resolved, as it is watched.
+	var watched := _arena_for(recording)
+	var times: Array[float] = []
+	var watched_duel: Duel = watched.player.duel
+	watched_duel.spell_resolved.connect(func (_outcome): times.append(watched_duel.elapsed_seconds))
+	_watch_until(watched, recording.seconds)
+	assert_gt(times.size(), 2)
+	var cast_at: float = times[times.size() / 2]
+	var sought := _arena_for(recording)
+	sought.seek_to(cast_at + 0.2)
+	var now := Time.get_ticks_usec()
+	var grades := sought.spell_show.marks_of(SpellMark.Kind.GRADE).filter(func (mark: SpellMark):
+		return mark.is_born(now) and not mark.is_over(now)
+	)
+	assert_gt(grades.size(), 0, "the grade of what was cast a moment before is still up")
+	for mark: SpellMark in sought.spell_show.marks:
+		if mark.is_born(now):
+			assert_true(mark.is_announced, "and is not heard again")
+
+
+func test_going_back_from_the_end_takes_the_card_away() -> void:
+	var fought: Array = await _fight(3)
+	var arena := _arena_for(fought[1])
+	argena.seek_to(fought[1].seconds + 10.0)
+	assert_true(arena.player.is_over())
+	assert_true(arena.hud.overlay.visible)
+	assert_eq(arena.hud.overlay.confirm.text, "Watch again")
+	var end: float = arena.player.duel.elapsed_seconds
+	var was: Duelist = arena.player.duel.player
+	argena._on_earlier_pressed()
+	assert_false(arena.player.is_over())
+	assert_false(arena.hud.overlay.visible)
+	assert_almost_eq(arena.player.duel.elapsed_seconds, end - arena.SKIP_SECONDS, 0.001)
+	assert_eq(arena.hud.player_panel.duelist, arena.player.duel.player, "the panels follow the duel that is now fought")
+	assert_null(arena.spell_show.stand_of(was), "and the show forgets the duelists of the one before")
+	assert_not_null(arena.spell_show.stand_of(arena.player.duel.player))
+
+
+func test_the_slider_under_a_recording_goes_where_it_is_put() -> void:
+	var fought: Array = await _fight(3, 30.0)
+	var arena := _arena_for(fought[1])
+	assert_almost_eq(arena.seek_slider.max_value, fought[1].seconds, 0.001)
+	argena.seek_slider.value = 10.0
+	assert_almost_eq(arena.player.duel.elapsed_seconds, 10.0, 0.001, "it goes where the slider is put")
+	argena._on_seek_drag_started()
+	argena.seek_slider.value = 2.0
+	assert_almost_eq(arena.player.duel.elapsed_seconds, 10.0, 0.001, "but not while the slider is held")
+	assert_eq(arena.progress_text(), "1× · 0:02 of %s" % [arena._clock(fought[1].seconds)], "though it says where it would go")
+	argena._on_seek_drag_ended(true)
+	assert_almost_eq(arena.player.duel.elapsed_seconds, 2.0, 0.001, "and goes there when it is let go")
+	argena._on_later_pressed()
+	assert_almost_eq(arena.player.duel.elapsed_seconds, 2.0 + arena.SKIP_SECONDS, 0.001)
+	argena._on_pause_pressed()
+	argena._on_earlier_pressed()
+	argena._on_earlier_pressed()
+	assert_almost_eq(arena.player.duel.elapsed_seconds, 0.0, 0.001, "and no further back than the beginning")
+	assert_true(arena.player.is_paused, "a recording that was paused stays paused")
+	assert_eq(arena.pause_button.text, "Play")
+
+
+func test_the_list_follows_a_recording_that_a_star_moves() -> void:
+	for i in 12:
+		_recording("2026-09-28T10:%02d:00" % [i]).keep_in(Session.replay_dir)
+	var menu: Node = add_managed(REPLAYS_MENU.instantiate())
+	await get_tree().process_frame
+	await get_tree().process_frame
+	var scroll: ScrollContainer = menu.scroll
+	menu.select(11)
+	scroll.scroll_vertical = 100000
+	await get_tree().process_frame
+	assert_gt(scroll.scroll_vertical, 0, "the list is scrolled down to the oldest")
+	menu._on_star_pressed()
+	assert_eq(menu.selected, 0, "which, starred, is listed first")
+	await get_tree().process_frame
+	await get_tree().process_frame
+	assert_eq(scroll.scroll_vertical, 0, "and the list has followed it up")

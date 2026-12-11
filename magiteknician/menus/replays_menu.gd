@@ -32,6 +32,7 @@ const MenuTones := preload("res://magiteknician/menus/menu_tones.gd")
 @onready var watch_button: Button = %Watch
 @onready var star_button: Button = %Star
 @onready var fade: ColorRect = $FadeTransition
+@onready var scroll: ScrollContainer = $Recordings
 
 ## The recordings that can be read, in the order they are listed.
 var recordings: Array[DuelRecording] = []
@@ -213,6 +214,16 @@ func _on_star_pressed() -> void:
 	_order()
 	_fill_list()
 	select(recordings.find(recording))
+	# Starred, it has gone up the list, and unstarred down it, maybe out
+	# of sight. The list is laid out when it can be, and then followed.
+	_bring_into_view.call_deferred(selected)
+
+
+## Scrolls the list to the entry at `index`, if it is still the one chosen.
+func _bring_into_view(index: int) -> void:
+	if index != selected or index < 0 or index >= list.get_child_count():
+		return
+	scroll.ensure_control_visible(list.get_child(index) as Control)
 
 
 func _on_back_pressed() -> void:

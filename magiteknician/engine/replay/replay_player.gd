@@ -9,10 +9,20 @@ extends Node
 ##
 ## Time is let pass exactly up to each thing that was done, and then the
 ## thing is done. So it does not matter how long a frame is, nor how fast
-## the recording is played.
+## the recording is played. Nor whether it is gone to a moment at once:
+## that is a frame as long as the way there.
 
 ## The recording has been played to its end.
 signal finished
+## A duel has been made to play the recording on, from its beginning: the
+## first, or one made to play it again or to go back in it.
+signal duel_made(duel: Duel)
+## It is about to go to another moment of the recording. What happens on
+## the way there happens all at once, and is not to be shown or heard as
+## it happens.
+signal seek_began
+## It has gone to `seconds` into the recording.
+signal sought(seconds: float)
 
 const SPEEDS: Array[float] = [0.25, 0.5, 1.0, 2.0, 4.0]
 
@@ -23,6 +33,9 @@ var opponent_circle: SpellCircle
 ## How fast it is played: 1 is as fast as it was fought.
 var speed: float = 1.0
 var is_paused: bool = false
+## True while it is on its way to another moment, between seek_began and
+## sought.
+var is_seeking: bool = false
 
 var _next: int = 0
 var _has_finished: bool = false
@@ -68,6 +81,36 @@ func change_speed(faster: bool) -> float:
 	return speed
 
 
+## Goes to `seconds` into the recording, and plays on from there as it was
+## playing: paused, it stays paused. Going forward, the duel is let run on
+## to that moment. Going back, it is begun again and let run up to it. So
+## the duel there is the one that watching up to it would have shown.
+## It goes no further back than the beginning and no further on than the
+## end, and going on from an end it has reached goes nowhere. Returns how
+## far into the recording it now is.
+func seek(seconds: float) -> float:
+	if duel == null or recording == null:
+		return 0.0
+	var target := clampf(seconds, 0.0, maxf(recording.seconds, 0.0))
+	if _has_finished and target >= duel.elapsed_seconds:
+		return duel.elapsed_seconds
+	is_seeking = true
+	seek_began.emit()
+	if _has_finished or target < duel.elapsed_seconds:
+		restart()
+	advance(target - duel.elapsed_seconds)
+	is_seeking = false
+	sought.emit(duel.elapsed_seconds)
+	return duel.elapsed_seconds
+
+
+## Goes `by` seconds on in the recording, or back if `by` is negative.
+func skip(by: float) -> float:
+	if duel == null:
+		return 0.0
+	return seek(duel.elapsed_seconds + by)
+
+
 func _process(delta: float) -> void:
 	if not is_paused:
 		advance(delta * speed)
@@ -105,8 +148,12 @@ func _do(event: Dictionary) -> void:
 
 func _make_duel() -> void:
 	if duel != null:
+		# At once, and not at the end of the frame. The duel listens to the
+		# circles, and a duel gone back in is made and played on in the same
+		# frame: the old one would hear its strokes, and could end and give
+		# up the cast in progress on them.
 		remove_child(duel)
-		duel.queue_free()
+		duel.free()
 	_next = 0
 	_has_finished = false
 	for circle: SpellCircle in [player_circle, opponent_circle]:
@@ -133,3 +180,4 @@ func _make_duel() -> void:
 		# laying it out anew, so here it has to be laid out again too. The
 		# guest's side always laid each cast out, so it is the same either way.
 		opponent_circle.rearm_after_cast = true
+	duel_made.emit(duel)
