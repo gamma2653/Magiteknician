@@ -488,6 +488,18 @@ func test_the_replays_menu_lists_what_was_recorded() -> void:
 	assert_eq(Session.replay.name_of(DuelRecording.OPPONENT), "Mary Farwell")
 
 
+func test_the_replays_menu_lists_the_tenth_duel_begun_in_the_same_second_before_the_ninth() -> void:
+	var kept: Array[String] = []
+	for i in 10:
+		kept.append(_recording("2026-09-28T21:30:05").keep_in(Session.replay_dir))
+	var menu: Node = add_managed(REPLAYS_MENU.instantiate())
+	var listed: Array[String] = []
+	for recording: DuelRecording in menu.recordings:
+		listed.append(recording.kept_at)
+	kept.reverse()
+	assert_eq(listed, kept, "the newest first, as paths_in lists them")
+
+
 func test_the_replays_menu_says_why_a_recording_cannot_be_watched() -> void:
 	var broken := _recording("2026-09-28T21:30:05")
 	broken.events[0]["spell"] = "fireball"

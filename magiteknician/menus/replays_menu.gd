@@ -231,8 +231,10 @@ func _say(message: String) -> void:
 ## Puts the starred recordings first, each part the newest first, so one
 ## whose star is taken away goes back among the rest by its age.
 func _order() -> void:
-	# Files are named by when the duel was fought, as in DuelRecording.paths_in.
-	recordings.sort_custom(func (a: DuelRecording, b: DuelRecording) -> bool: return a.kept_at > b.kept_at)
+	# Files are named by when the duel was fought, and ordered as
+	# DuelRecording.paths_in orders them: as text, a tenth copy of the same
+	# second would come after the ninth.
+	recordings.sort_custom(func (a: DuelRecording, b: DuelRecording) -> bool: return DuelRecording.kept_later(a.kept_at, b.kept_at))
 	var ordered: Array[DuelRecording] = []
 	for recording in recordings:
 		if recording.starred:

@@ -607,13 +607,14 @@ static func paths_in(directory: String) -> Array[String]:
 	# in the same second against the same foe are told apart by a number,
 	# the later the higher, and it is compared as a number: as text, _10
 	# would come before _2.
-	found.sort_custom(func (a: String, b: String): return _kept_later(a, b))
+	found.sort_custom(func (a: String, b: String): return kept_later(a, b))
 	return found
 
 
-# Whether the recording at `a` was kept after the one at `b`, by their
-# names as keep_in() gives them.
-static func _kept_later(a: String, b: String) -> bool:
+## Whether the recording at `a` was kept after the one at `b`, by their
+## names as keep_in() gives them. It is the order paths_in() lists them in,
+## and the replays menu too.
+static func kept_later(a: String, b: String) -> bool:
 	var first := _stem_and_copy(a)
 	var second := _stem_and_copy(b)
 	if first[0] != second[0]:

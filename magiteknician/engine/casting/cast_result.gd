@@ -120,19 +120,19 @@ static func from_dict(data: Dictionary) -> CastResult:
 	# a stroke is not made up. A stroke is its deviation, its judgement and
 	# its aim together, and they are shown together, so only the strokes that
 	# all three lists speak of are read.
-	var deviations := _numbers(data.get("deviations"))
-	var aim_errors := _numbers(data.get("aim_errors"))
-	var judgements: Array[Judgement] = []
+	var deviations_ := _numbers(data.get("deviations"))
+	var aim_errors_ := _numbers(data.get("aim_errors"))
+	var judgements_: Array[Judgement] = []
 	for written in _numbers(data.get("judgements")):
 		var judgement := _one_of(written, Judgement.size(), -1)
 		if judgement < 0:
-			judgements.clear()
+			judgements_.clear()
 			break
-		judgements.append(judgement as Judgement)
-	var strokes := mini(deviations.size(), mini(judgements.size(), aim_errors.size()))
-	result.deviations.assign(deviations.slice(0, strokes))
-	result.judgements.assign(judgements.slice(0, strokes))
-	result.aim_errors.assign(aim_errors.slice(0, strokes))
+		judgements_.append(judgement as Judgement)
+	var strokes := mini(deviations_.size(), mini(judgements_.size(), aim_errors_.size()))
+	result.deviations.assign(deviations_.slice(0, strokes))
+	result.judgements.assign(judgements_.slice(0, strokes))
+	result.aim_errors.assign(aim_errors_.slice(0, strokes))
 	result.strays = maxi(int(_number(data.get("strays"), 0.0)), 0)
 	result.usec_per_tick = maxf(_number(data.get("usec_per_tick"), 0.0), 0.0)
 	result.origin_usec = _number(data.get("origin_usec"), 0.0)
