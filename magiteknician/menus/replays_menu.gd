@@ -398,7 +398,7 @@ func _on_delete_confirmed() -> void:
 	var label := _label_of(selected)
 	var error := DuelRecording.delete_at(_path_of(selected))
 	if error != OK and error != ERR_FILE_NOT_FOUND:
-		_say("%s %s" % [NOT_DELETED, DuelRecording.what_stopped(error)])
+		_say("%s %s" % [NOT_DELETED, DuelRecording.what_stopped_deleting(error)])
 		# The question, and the button that had focus, have been put away.
 		delete_button.grab_focus()
 		return

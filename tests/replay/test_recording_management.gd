@@ -193,6 +193,23 @@ func test_a_copy_is_not_written_over_the_recording_itself() -> void:
 	assert_not_null(DuelRecording.read(path))
 
 
+func test_a_failed_export_leaves_nothing_beside_it() -> void:
+	allow_errors = true
+	var path := _recording("2026-09-28T21:30:05").keep_in(Session.replay_dir)
+	# A folder where the copy was to go: the copy is written, and cannot take
+	# its place.
+	var to := EXPORT_DIR.path_join("folder.json")
+	_write(to.path_join("inside.txt"), "in the way")
+	var error := DuelRecording.copy_file(path, to)
+	var left := FileAccess.file_exists(to + KeptFile.WRITING)
+	DirAccess.remove_absolute(to + KeptFile.WRITING)
+	DirAccess.remove_absolute(to.path_join("inside.txt"))
+	DirAccess.remove_absolute(to)
+	assert_ne(error, OK)
+	assert_false(left, "nothing recovers it there")
+	assert_not_null(DuelRecording.read(path), "and the recording is as it was")
+
+
 func test_a_copy_that_cannot_be_written_says_so() -> void:
 	allow_errors = true
 	var path := _recording("2026-09-28T21:30:05").keep_in(Session.replay_dir)
@@ -210,6 +227,15 @@ func test_what_stopped_it_is_said_in_a_sentence() -> void:
 		assert_false(said.is_empty(), error_string(error))
 		assert_true(said.ends_with("."), said)
 	assert_true("disk may be full" in DuelRecording.what_stopped(ERR_FILE_CANT_WRITE))
+
+
+func test_what_stopped_a_delete_is_not_a_full_disk() -> void:
+	for error in [ERR_FILE_NOT_FOUND, ERR_FILE_NO_PERMISSION, FAILED, ERR_BUSY]:
+		var said := DuelRecording.what_stopped_deleting(error)
+		assert_true(said.ends_with("."), said)
+		assert_false("disk" in said, said)
+	assert_true("read-only" in DuelRecording.what_stopped_deleting(ERR_FILE_NO_PERMISSION))
+	assert_true("in use" in DuelRecording.what_stopped_deleting(FAILED), "what the system would not remove")
 
 
 # A duel that could not be kept

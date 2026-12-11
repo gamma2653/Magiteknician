@@ -668,12 +668,18 @@ static func copy_file(from: String, to: String) -> Error:
 	if bytes.is_empty() and FileAccess.get_open_error() != OK:
 		return FileAccess.get_open_error()
 	var error := KeptFile.write_bytes(to, bytes)
+	# A copy that could not be moved into place is kept under its writing
+	# name, for recover(). Nothing recovers what is in the folder a copy goes
+	# to, and the recording is still where it was, so it is not left there.
+	if error != OK and not FileAccess.file_exists(to) and FileAccess.file_exists(to + KeptFile.WRITING):
+		DirAccess.remove_absolute(to + KeptFile.WRITING)
 	# The copy is new, so what was not found is the folder it goes in.
 	return ERR_CANT_CREATE if error == ERR_FILE_NOT_FOUND else error
 
 
-## What stopped a recording's file being written, deleted or copied, in a
-## sentence, from the error that was returned.
+## What stopped a recording's file being written or copied, in a
+## sentence, from the error that was returned. For a delete, see
+## what_stopped_deleting().
 static func what_stopped(error: Error) -> String:
 	match error:
 		ERR_FILE_NOT_FOUND:
@@ -689,6 +695,17 @@ static func what_stopped(error: Error) -> String:
 		ERR_ALREADY_IN_USE:
 			return "That is where it is kept already."
 	return "Something stopped it (%s): the file may be in use, or the disk full." % [error_string(error)]
+
+
+## What stopped a recording's file being deleted, in a sentence, from the
+## error delete_at() returned. Nothing is written by a delete, so it is
+## never a full disk. A file the system would not remove is FAILED: it is
+## in use, or its folder may not be changed.
+static func what_stopped_deleting(error: Error) -> String:
+	match error:
+		ERR_FILE_NOT_FOUND, ERR_FILE_BAD_PATH, ERR_FILE_NO_PERMISSION, ERR_UNAUTHORIZED:
+			return what_stopped(error)
+	return "Something stopped it (%s): the file may be in use, or the folder it is in read-only." % [error_string(error)]
 
 
 # Whether `a` and `b` are the same file, however each is written.
