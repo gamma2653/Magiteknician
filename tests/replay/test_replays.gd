@@ -789,7 +789,7 @@ func test_what_was_just_cast_is_still_shown_after_going_to_a_moment() -> void:
 	var sought := _arena_for(recording)
 	sought.seek_to(cast_at + 0.2)
 	var now := Time.get_ticks_usec()
-	var grades := sought.spell_show.marks_of(SpellMark.Kind.GRADE).filter(func (mark: SpellMark):
+	var grades: Array = sought.spell_show.marks_of(SpellMark.Kind.GRADE).filter(func (mark: SpellMark):
 		return mark.is_born(now) and not mark.is_over(now)
 	)
 	assert_gt(grades.size(), 0, "the grade of what was cast a moment before is still up")
@@ -801,13 +801,13 @@ func test_what_was_just_cast_is_still_shown_after_going_to_a_moment() -> void:
 func test_going_back_from_the_end_takes_the_card_away() -> void:
 	var fought: Array = await _fight(3)
 	var arena := _arena_for(fought[1])
-	argena.seek_to(fought[1].seconds + 10.0)
+	arena.seek_to(fought[1].seconds + 10.0)
 	assert_true(arena.player.is_over())
 	assert_true(arena.hud.overlay.visible)
 	assert_eq(arena.hud.overlay.confirm.text, "Watch again")
 	var end: float = arena.player.duel.elapsed_seconds
 	var was: Duelist = arena.player.duel.player
-	argena._on_earlier_pressed()
+	arena._on_earlier_pressed()
 	assert_false(arena.player.is_over())
 	assert_false(arena.hud.overlay.visible)
 	assert_almost_eq(arena.player.duel.elapsed_seconds, end - arena.SKIP_SECONDS, 0.001)
@@ -820,19 +820,19 @@ func test_the_slider_under_a_recording_goes_where_it_is_put() -> void:
 	var fought: Array = await _fight(3, 30.0)
 	var arena := _arena_for(fought[1])
 	assert_almost_eq(arena.seek_slider.max_value, fought[1].seconds, 0.001)
-	argena.seek_slider.value = 10.0
+	arena.seek_slider.value = 10.0
 	assert_almost_eq(arena.player.duel.elapsed_seconds, 10.0, 0.001, "it goes where the slider is put")
-	argena._on_seek_drag_started()
-	argena.seek_slider.value = 2.0
+	arena._on_seek_drag_started()
+	arena.seek_slider.value = 2.0
 	assert_almost_eq(arena.player.duel.elapsed_seconds, 10.0, 0.001, "but not while the slider is held")
 	assert_eq(arena.progress_text(), "1× · 0:02 of %s" % [arena._clock(fought[1].seconds)], "though it says where it would go")
-	argena._on_seek_drag_ended(true)
+	arena._on_seek_drag_ended(true)
 	assert_almost_eq(arena.player.duel.elapsed_seconds, 2.0, 0.001, "and goes there when it is let go")
-	argena._on_later_pressed()
+	arena._on_later_pressed()
 	assert_almost_eq(arena.player.duel.elapsed_seconds, 2.0 + arena.SKIP_SECONDS, 0.001)
-	argena._on_pause_pressed()
-	argena._on_earlier_pressed()
-	argena._on_earlier_pressed()
+	arena._on_pause_pressed()
+	arena._on_earlier_pressed()
+	arena._on_earlier_pressed()
 	assert_almost_eq(arena.player.duel.elapsed_seconds, 0.0, 0.001, "and no further back than the beginning")
 	assert_true(arena.player.is_paused, "a recording that was paused stays paused")
 	assert_eq(arena.pause_button.text, "Play")
