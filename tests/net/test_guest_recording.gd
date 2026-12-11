@@ -89,7 +89,12 @@ func _spark(arena: Node, lay_out: bool = true) -> void:
 ## A duel fought to its end. Gil casts Spark, and Hana casts it twice, the
 ## second time without laying it out again, and wins.
 func _fought() -> Array:
-	var arenas := _duelling()
+	return _fight_out(_duelling())
+
+
+## Fights the duel between `arenas`, its countdown over, to its end, as
+## _fought() does.
+func _fight_out(arenas: Array) -> Array:
 	var hosting: Node = arenas[0]
 	_spark(arenas[1])
 	hosting._process(0.5)
@@ -270,6 +275,35 @@ func test_the_guests_recording_is_kept_before_a_rematch_is_asked_for() -> void:
 	for arena in arenas:
 		assert_eq(arena._destination, Session.VERSUS_ARENA_SCENE)
 	assert_eq(DuelRecording.all_in(Session.replay_dir).size(), 2, "and going to fight again loses nothing")
+
+
+func test_a_duel_that_could_not_be_recorded_says_so_on_both_sides() -> void:
+	allow_errors = true
+	var kept_dir := Session.replay_dir
+	var blocker := "user://test_not_a_folder_versus"
+	var file := FileAccess.open(blocker, FileAccess.WRITE)
+	file.store_string("in the way")
+	file.close()
+	Session.replay_dir = blocker.path_join("replays")
+	var arenas := _fought()
+	Session.replay_dir = kept_dir
+	DirAccess.remove_absolute(blocker)
+	for arena in arenas:
+		assert_true(arena.is_over)
+		var body: String = arena.hud.overlay.body.text
+		assert_true("This duel could not be recorded" in body, body)
+	assert_eq(DuelRecording.all_in(Session.replay_dir).size(), 0)
+
+
+func test_a_guest_whose_copy_was_not_whole_is_told() -> void:
+	var arenas := _duelling()
+	arenas[1].guest_recorder.is_whole = false
+	_fight_out(arenas)
+	assert_true(arenas[1].is_over)
+	assert_true(GuestRecorder.NOT_WHOLE_TEXT in arenas[1].hud.overlay.body.text, arenas[1].hud.overlay.body.text)
+	assert_false(GuestRecorder.NOT_WHOLE_TEXT in arenas[0].hud.overlay.body.text, "the host's was kept")
+	assert_false("could not be recorded" in arenas[0].hud.overlay.body.text)
+	assert_eq(DuelRecording.all_in(Session.replay_dir).size(), 1, "only the host's")
 
 
 func test_the_replays_menu_says_which_side_you_were_on() -> void:

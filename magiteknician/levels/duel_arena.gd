@@ -49,6 +49,9 @@ var opponent: Opponent
 var recorder := DuelRecorder.new()
 ## Says what the opponent has to say in the course of it.
 var banter := DuelBanter.new()
+## Why the duel could not be recorded, or "" if it was, or is not over.
+## It is said on the card at its end.
+var unrecorded: String = ""
 var _destination: String = ""
 
 
@@ -66,7 +69,8 @@ func _ready() -> void:
 		npc.rng.randomize()
 	duel.setup(player, foe, player_circle, opponent_circle, npc)
 	recorder.watch(duel, "campaign" if Session.stage_index >= 0 else "duel", opponent.title)
-	recorder.finished.connect(func (recording): recording.keep_in(Session.replay_dir))
+	# The recorder hears the end of the duel before the card is put up.
+	recorder.finished.connect(func (recording): unrecorded = recording.keep_or_say_why(Session.replay_dir))
 	banter.name = "Banter"
 	add_child(banter)
 	banter.watch(duel, opponent)
@@ -122,6 +126,8 @@ func _on_duel_finished(_winner: Duelist, _loser: Duelist) -> void:
 	if stage == null or not duel.player_won():
 		if stage != null and not stage.defeat_text.is_empty():
 			remarks.append(stage.defeat_text)
+		if not unrecorded.is_empty():
+			remarks.append(unrecorded)
 		overlay.show_verdict(duel, "Duel again", remarks)
 		return
 	# A campaign duel, won: progress moves on, and the way on is back to
@@ -133,6 +139,8 @@ func _on_duel_finished(_winner: Duelist, _loser: Duelist) -> void:
 		remarks.append("You have learned %s." % [list_of(learned.map(func (spell): return spell.display_name))])
 	if Session.save_error != OK:
 		remarks.append(UNSAVED_TEXT % [error_string(Session.save_error)])
+	if not unrecorded.is_empty():
+		remarks.append(unrecorded)
 	overlay.show_verdict(duel, "Continue", remarks)
 
 
