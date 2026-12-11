@@ -59,42 +59,68 @@ theme_override_constants/separation = 10
 alignment = 1
 
 [node name="Back" type="Button" parent="HUD/Strip"]
-custom_minimum_size = Vector2(120, 48)
+custom_minimum_size = Vector2(100, 48)
 layout_mode = 2
 focus_mode = 0
 text = "Back"
 
 [node name="Again" type="Button" parent="HUD/Strip"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(120, 48)
+custom_minimum_size = Vector2(100, 48)
 layout_mode = 2
 focus_mode = 0
 text = "Again"
 
 [node name="Slower" type="Button" parent="HUD/Strip"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(120, 48)
+custom_minimum_size = Vector2(100, 48)
 layout_mode = 2
 focus_mode = 0
 text = "Slower"
 
 [node name="Pause" type="Button" parent="HUD/Strip"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(120, 48)
+custom_minimum_size = Vector2(100, 48)
 layout_mode = 2
 focus_mode = 0
 text = "Pause"
 
 [node name="Faster" type="Button" parent="HUD/Strip"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(120, 48)
+custom_minimum_size = Vector2(100, 48)
 layout_mode = 2
 focus_mode = 0
 text = "Faster"
 
+[node name="Earlier" type="Button" parent="HUD/Strip"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(64, 48)
+layout_mode = 2
+focus_mode = 0
+tooltip_text = "Ten seconds back"
+text = "-10 s"
+
+[node name="Seek" type="HSlider" parent="HUD/Strip"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(160, 0)
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 4
+focus_mode = 0
+tooltip_text = "Go to a moment of the duel"
+step = 0.1
+
+[node name="Later" type="Button" parent="HUD/Strip"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(64, 48)
+layout_mode = 2
+focus_mode = 0
+tooltip_text = "Ten seconds on"
+text = "+10 s"
+
 [node name="Progress" type="Label" parent="HUD/Strip"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(200, 0)
+custom_minimum_size = Vector2(160, 0)
 layout_mode = 2
 text = "1× · 0:00 of 0:00"
 horizontal_alignment = 1
@@ -104,3 +130,8 @@ horizontal_alignment = 1
 [connection signal="pressed" from="HUD/Strip/Slower" to="." method="_on_slower_pressed"]
 [connection signal="pressed" from="HUD/Strip/Pause" to="." method="_on_pause_pressed"]
 [connection signal="pressed" from="HUD/Strip/Faster" to="." method="_on_faster_pressed"]
+[connection signal="pressed" from="HUD/Strip/Earlier" to="." method="_on_earlier_pressed"]
+[connection signal="value_changed" from="HUD/Strip/Seek" to="." method="_on_seek_value_changed"]
+[connection signal="drag_started" from="HUD/Strip/Seek" to="." method="_on_seek_drag_started"]
+[connection signal="drag_ended" from="HUD/Strip/Seek" to="." method="_on_seek_drag_ended"]
+[connection signal="pressed" from="HUD/Strip/Later" to="." method="_on_later_pressed"]

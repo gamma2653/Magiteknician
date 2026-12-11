@@ -100,6 +100,7 @@ func add_managed(node: Node) -> Node:
 func forget_progress() -> void:
 	Session.clear()
 	Session.save = null
+	Session.save_error = OK
 	for path in [Session.save_path, Session.save_path + KeptFile.WRITING, Session.save_path + KeptFile.UNREADABLE]:
 		DirAccess.remove_absolute(path)
 

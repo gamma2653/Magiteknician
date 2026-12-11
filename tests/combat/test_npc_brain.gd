@@ -61,6 +61,14 @@ func test_it_does_not_ward_over_a_ward_as_good() -> void:
 	assert_eq(_tally(SpellLibrary.find(&"fire_bolt")).get(&"ward", 0), 0)
 
 
+func test_it_does_not_reach_for_a_bulwark_that_would_be_wasted() -> void:
+	var bulwark := SpellLibrary.find(&"bulwark")
+	var fire_bolt := SpellLibrary.find(&"fire_bolt")
+	assert_gt(NpcBrain.weigh(bulwark, me, foe, fire_bolt, profile), 0.0, "with no ward up it would raise one")
+	me.raise_ward(30.0, 8.0)
+	assert_almost_eq(NpcBrain.weigh(bulwark, me, foe, fire_bolt, profile), 0.0, 1e-6, "but not over a stronger one, whose share turned back it would not change")
+
+
 func test_a_foes_ward_is_not_a_threat() -> void:
 	var calm := _share(_tally(), &"ward")
 	var watching_a_ward := _share(_tally(SpellLibrary.find(&"bulwark")), &"ward")

@@ -166,9 +166,14 @@ func describe() -> String:
 					line += ", %d turned back" % [roundi(entry["reflected"])]
 				parts.append(line)
 			SpellEffect.Kind.WARD:
-				parts.append("a ward of %d" % [roundi(entry["amount"])])
+				# A ward wasted on a stronger one was not raised.
+				if entry.get("landed", true):
+					parts.append("a ward of %d" % [roundi(entry["amount"])])
 			SpellEffect.Kind.HEAL:
-				parts.append("%d healed" % [roundi(entry["amount"])])
+				# Nor was anything healed at full health. A sliver healed is
+				# written as 1, as the show writes it, and never as 0.
+				if entry["amount"] > 0.0:
+					parts.append("%d healed" % [maxi(roundi(entry["amount"]), 1)])
 			SpellEffect.Kind.BATTER:
 				if entry["landed"]:
 					parts.append("%d off the ward" % [roundi(entry["amount"])])
@@ -187,7 +192,7 @@ func describe() -> String:
 					parts.append("with nothing to echo")
 			SpellEffect.Kind.TRANSMUTE:
 				if entry["landed"]:
-					parts.append("%d of the ward made health" % [roundi(entry["amount"])])
+					parts.append("%d of the ward made health" % [maxi(roundi(entry["amount"]), 1)])
 			SpellEffect.Kind.EXCHANGE:
 				if entry["landed"]:
 					parts.append("wards exchanged, a ward of %d for one of %d" % [roundi(entry["amount"]), roundi(entry.get("gave", 0.0))])

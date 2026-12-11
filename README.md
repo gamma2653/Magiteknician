@@ -40,14 +40,14 @@ A rune is known by its letter and by its colour. As they were painted, two of th
 
 While there is a rune to strike, the cursor is a ring that aims with its centre. It draws in when you strike, and trails ink in the colour of the rune that is next. The brush the game began with can be had back in the options, which is also where the game is made louder or quieter, as a whole or the runes, the spells and the menus each by themselves, and put on the whole screen. **Difficulty** there makes the timing of a cast more or less forgiving: see *Difficulty* under *How a cast is judged*.
 
-The options and the campaign's progress are kept in the game's user folder, as `settings.json` and `save.json`. Each is JSON, and can be mended in a text editor. Each is written whole or not at all, so a game that stops while it writes one leaves the last one as it was, or, where the last one had already been removed to make way, the new one beside it as `settings.json.writing` or `save.json.writing`, which is taken up the next time it is read. One that cannot be read is put aside beside it, as `settings.json.unreadable` or `save.json.unreadable`, rather than written over, and the game goes on as if there were none.
+The options and the campaign's progress are kept in the game's user folder, as `settings.json` and `save.json`. Each is JSON, and can be mended in a text editor. Each is written whole or not at all, so a game that stops while it writes one leaves the last one as it was, or, where the last one had already been removed to make way, the new one beside it as `settings.json.writing` or `save.json.writing`, which is taken up the next time it is read. One that cannot be read is put aside beside it, as `settings.json.unreadable` or `save.json.unreadable`, rather than written over, and the game goes on as if there were none. Something in `save.json` that is not what belongs there, such as a word where a number belongs, is read as if it were not there, and a best win is read as no better than 100% quality and no faster than 0 seconds. If a campaign win cannot be saved, the duel's verdict says so. The progress is kept while the game is open and saved again with the next win or choice of spells.
 
 ### Modes
 
 - **New Game / Continue**: the campaign. Nine duels, from the academy's training sphere to the Arch-Magus. You start with three spells and learn the rest by winning.
 - **Practice**: cast any spell with nothing at stake, see how each stroke was judged, and watch the spell land on a training sphere. There are more spells than number keys, so the last slot turns the page. **Drill** casts one spell ten times over and keeps score, to learn it before a duel.
 - **Versus**: duel another player. One of you hosts, and the other joins: from the list of hosts nearby, or by address.
-- **Replays**: watch a duel again. Every duel you finish is recorded, and the last thirty are kept.
+- **Replays**: watch a duel again. Every duel you finish is recorded, and the last thirty are kept, along with every one you star.
 
 ### Versus
 
@@ -62,7 +62,9 @@ A host further off has to be reachable: on most home networks that means the hos
 
 ### Replays
 
-A duel you finish is recorded, against an NPC or against another player, whether you hosted it or joined it. **Replays** in the main menu lists the recordings, newest first, and says of a duel against another player which side of it you were on: *Victory against Hana, as the guest*. A recording can be paused, played at a quarter of its speed or at four times it, and begun again.
+A duel you finish is recorded, against an NPC or against another player, whether you hosted it or joined it. **Replays** in the main menu lists the recordings, the starred ones first and then the rest, each newest first, and says of a duel against another player which side of it you were on: *Victory against Hana, as the guest*. A recording can be paused, played at a quarter of its speed or at four times it, and begun again. The slider under it goes to any moment of it: click where to go, or drag it and let it go there. **-10 s** and **+10 s** beside it go ten seconds back or on. Going to a moment fights the duel again up to it at once. Nothing cast on the way is heard, the log says what it would say had the duel been watched to there, and what had only just been cast is still shown, as far through as it would be. A recording that is paused stays paused.
+
+**Star** beside **Watch** stars the recording shown. A starred recording is listed before the rest, keeps its star from one session to the next, and is never thrown away to make room for newer ones: the last thirty are kept, and every starred one besides. The star is written into the recording's file, so it goes with the file when the file is copied. **Unstar** takes it away.
 
 A recording is of what was done, and not of what came of it: the two duelists as they began, and each spell laid out, stroke made and cast given up, with its time. Watching one is fighting the duel again with the same strokes. So it is also the record of how well each stroke was timed, which the duel itself only showed for a moment.
 
@@ -70,7 +72,9 @@ The guest of a duel cannot record it from what it saw. Its strokes reach the hos
 
 A recording is played by the rules as they are now. So it notes, for each spell that was brought, the rules it was cast by: its runes, its rhythm, where each rune sits, what it costs and what it does. Its name, its description, its school and its rank change nothing in a duel, and changing them is no change. When the list is opened each recording is held up against the spells as they are, and of one whose spells have changed it says which, beside the version it was fought in: *Fire Bolt has changed since this duel was fought, and is played as it is now.* Such a duel may not go as it went. It can still be watched, and while it plays the same is said above the buttons under it. The guest's copy of a versus duel notes the spells as the host had them, since the duel was decided by the host's. A recording made before spells were noted still plays, by the rules as they are now, and the list says that whether its spells have changed is not known.
 
-The recordings are files of JSON in `replays` in the game's user folder, and can be copied from one machine to another.
+If a recording ends differently from the duel, the card at its end says who won when the duel was fought. A recording that ends before either side has won says so, and does not call it a defeat.
+
+The recordings are files of JSON in `replays` in the game's user folder, and can be copied from one machine to another. Each is written whole or not at all, and never over another: two duels against the same foe begun in the same second are kept as two. A recording is written again when it is starred or unstarred, whole or not at all as well; one left only as `.json.writing` by a game that stopped as it wrote it is taken up the next time the recordings are listed. A file there that cannot be read is listed last, as *Cannot be read*, and says why: it is damaged, or it was written by a later or an earlier version of the game, which writes recordings otherwise. A later version names itself when the file says which it was. Such a file cannot be watched or starred, and still counts among the thirty, unless a version that could read it starred it. A recording that can be read but not played, because it casts a spell the game no longer has, is listed as *Cannot be watched*, and says why.
 
 ### What you bring
 
@@ -135,6 +139,7 @@ Those are the amounts for a flawless cast. What a cast delivers is scaled by how
 
 - Chi is paid when a cast begins and is not returned if the cast fizzles, is broken or is given up.
 - A ward keeps an interruption out.
+- Wards do not stack. A ward is wasted on a stronger one, and so is any share of blows it would have turned back: the ward that is up turns back what it did before.
 - While you are chilled, your strokes are judged more strictly. A flawless cast is untouched.
 - A duel escalates after its first minute: damage climbs, and wards and mending do not.
 - Transmute, Exchange and Echo use ╧å, Equivalence, which reads a state or rewrites one. Each takes something that is already there and has it be something else, or somebody else's.
@@ -384,8 +389,8 @@ magiteknician/
   campaigns/      One .tres for each campaign
   session.gd      What one scene tells the next, and the player's progress
   settings.gd     What the player has chosen in the options
-  kept_file.gd    KeptFile, by which the options and the save are written
-                  whole or not at all
+  kept_file.gd    KeptFile, by which the options, the save and the
+                  recordings are written whole or not at all
   self_check.gd   Lets a build be asked whether it is whole
 tests/
 scripts/release/  Copies the version into project.godot; tags a release;

@@ -366,6 +366,28 @@ func test_a_campaign_duel_tells_what_happened_after() -> void:
 	assert_true(body.begins_with(stage.opponent.quoted(stage.opponent.on_losing)))
 	assert_true(stage.victory_text in body)
 	assert_lt(body.find(stage.opponent.on_losing), body.find(stage.victory_text), "what was said, and then what happened")
+	assert_false("could not be saved" in body, "the win was saved")
+
+
+func test_a_win_that_could_not_be_saved_says_so() -> void:
+	allow_errors = true
+	Session.new_game()
+	Session.save.stages_cleared = 3
+	Session.enter_stage(3)
+	var kept_at := Session.save_path
+	Session.save_path = "user://there_is_no_such_folder/test_save.json"
+	var arena: Node = add_managed(ARENA.instantiate())
+	arena.duel.set_process(false)
+	arena.overlay.confirm.pressed.emit()
+	arena.npc.halt()
+	arena.duel.opponent.health = 1.0
+	_cast(arena, &"spark", START)
+	Session.save_path = kept_at
+	assert_true(arena.duel.player_won())
+	var body: String = arena.overlay.body.text
+	assert_true("Your progress could not be saved" in body)
+	assert_true(error_string(Session.save_error) in body, "and why")
+	assert_eq(Session.save.stages_cleared, 4, "it is still won while the game is open")
 
 
 func test_a_campaign_duel_that_is_lost_tells_that_too() -> void:
