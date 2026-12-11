@@ -60,12 +60,18 @@ var duel: Duel
 var spoken: Array[StringName] = []
 
 var _last_spoke_at: float = -INF
+# The health of each when it was last heard of, to tell a blow from a
+# mending.
+var _opponent_health: float = 0.0
+var _player_health: float = 0.0
 
 
 ## Listens to `duel_`, in which `opponent_` is the opponent.
 func watch(duel_: Duel, opponent_: Opponent) -> void:
 	duel = duel_
 	opponent = opponent_
+	_opponent_health = duel.opponent.health
+	_player_health = duel.player.health
 	duel.began.connect(remark.bind(BEGAN, true))
 	duel.escalated.connect(remark.bind(ESCALATED))
 	duel.spell_resolved.connect(_on_spell_resolved)
@@ -105,12 +111,17 @@ func _on_spell_resolved(outcome: SpellOutcome) -> void:
 
 
 func _on_opponent_health_changed(health: float, max_health: float) -> void:
-	if health > 0.0 and health <= max_health / 2.0:
+	# Somebody who is mending has not just been brought down to half.
+	var fell := health < _opponent_health
+	_opponent_health = health
+	if fell and health > 0.0 and health <= max_health / 2.0:
 		remark(HURT)
 
 
 func _on_player_health_changed(health: float, max_health: float) -> void:
-	if health > 0.0 and health <= max_health / 2.0:
+	var fell := health < _player_health
+	_player_health = health
+	if fell and health > 0.0 and health <= max_health / 2.0:
 		remark(WINNING)
 
 

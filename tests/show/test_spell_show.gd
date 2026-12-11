@@ -381,6 +381,16 @@ func test_a_gust_that_uses_a_ward_up_shatters_it() -> void:
 	assert_eq(show_.count_of(SpellMark.Kind.SHATTER), 1)
 
 
+func test_a_sliver_of_a_ward_is_not_written_as_0() -> void:
+	foe.raise_ward(0.3, 10.0)
+	_cast(&"fire_bolt", me)
+	assert_eq(show_.marks_of(SpellMark.Kind.NUMBER)[0].text, "1 warded")
+	show_.marks.clear()
+	foe.raise_ward(0.3, 10.0)
+	_cast(&"gust", me)
+	assert_eq(show_.marks_of(SpellMark.Kind.NUMBER)[0].text, "1 off the ward")
+
+
 func test_a_gust_with_no_ward_to_wear_down_shows_only_its_blow() -> void:
 	_cast(&"gust", me)
 	assert_eq(show_.count_of(SpellMark.Kind.FLARE), 0)

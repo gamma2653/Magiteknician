@@ -17,6 +17,9 @@ const FLASH_SECONDS := 0.3
 
 var duelist: Duelist
 
+# The ward as it was last shown.
+var _ward: float = 0.0
+
 
 ## Shows `duelist_` from now on. `subtitle_` goes under their name.
 func bind(duelist_: Duelist, subtitle_: String = "") -> void:
@@ -26,6 +29,7 @@ func bind(duelist_: Duelist, subtitle_: String = "") -> void:
 		duelist.ward_changed.disconnect(_on_ward_changed)
 		duelist.damaged.disconnect(_on_damaged)
 	duelist = duelist_
+	_ward = 0.0
 	title.text = duelist.display_name
 	subtitle.text = subtitle_
 	duelist.health_changed.connect(_on_health_changed)
@@ -60,9 +64,12 @@ func _on_chi_changed(chi: float, max_chi: float) -> void:
 
 
 func _on_ward_changed(ward: float) -> void:
-	# The bar is as long as the ward was when it was raised.
-	if ward > ward_bar.max_value or ward_bar.value <= 0.0:
+	# The bar is as long as the ward was when it was raised. A ward only ever
+	# wears down, so one that is more than it was is a new one, though the
+	# bar may still be as long as the one before it.
+	if ward > _ward:
 		ward_bar.max_value = maxf(ward, 1.0)
+	_ward = ward
 	ward_bar.value = ward
 	ward_bar.modulate.a = 1.0 if ward > 0.0 else 0.0
 

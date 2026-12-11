@@ -266,7 +266,7 @@ func show_outcome(outcome: SpellOutcome, now_usec: int = Time.get_ticks_usec()) 
 				var reflected := float(entry.get("reflected", 0.0))
 				if absorbed > 0.0:
 					_flare(on, other, arrives_usec, KIND_COLOURS[SpellEffect.Kind.WARD], absorbed)
-					_number(on, other, written, "%d warded" % [roundi(absorbed)], KIND_COLOURS[SpellEffect.Kind.WARD], 0.0, arrives_usec)
+					_number(on, other, written, "%d warded" % [maxi(roundi(absorbed), 1)], KIND_COLOURS[SpellEffect.Kind.WARD], 0.0, arrives_usec)
 				if through > 0.0:
 					var burst := _add(SpellMark.Kind.BURST, on.centre, arrives_usec, BURST_SECONDS)
 					burst.colour = colour
@@ -279,7 +279,7 @@ func show_outcome(outcome: SpellOutcome, now_usec: int = Time.get_ticks_usec()) 
 			SpellEffect.Kind.BATTER:
 				if entry.get("landed", false):
 					_flare(on, other, arrives_usec, colour, amount)
-					_number(on, other, written, "%d off the ward" % [roundi(amount)], colour, 0.0, arrives_usec)
+					_number(on, other, written, "%d off the ward" % [maxi(roundi(amount), 1)], colour, 0.0, arrives_usec)
 			SpellEffect.Kind.INTERRUPT:
 				if entry.get("broke") != null:
 					var crack := _add(SpellMark.Kind.CRACK, on.centre, arrives_usec, CRACK_SECONDS)
