@@ -480,8 +480,12 @@ func test_the_replays_menu_says_why_a_recording_cannot_be_watched() -> void:
 func test_the_replays_menu_says_how_many_files_it_could_not_read() -> void:
 	_write_nonsense("2026-09-29T00-00-00_nonsense.json")
 	var menu: Node = add_managed(REPLAYS_MENU.instantiate())
-	assert_eq(menu.list.get_child_count(), 0)
+	assert_eq(menu.list.get_child_count(), 1, "it is listed, and says why")
+	assert_eq(menu.recordings.size(), 0)
 	assert_eq(menu.unreadable, 1)
+	assert_eq(menu.heading.text, menu.UNREADABLE_HEADING)
+	assert_eq(menu.changes.text, DuelRecording.DAMAGED)
+	assert_true(menu.watch_button.disabled)
 	assert_false(menu.NONE_YET in menu.explanation.text, "something was recorded")
 	assert_true(menu.NONE_READABLE in menu.explanation.text)
 	assert_true("could not be read" in menu.explanation.text)
@@ -491,10 +495,14 @@ func test_the_replays_menu_lists_what_it_can_read_beside_what_it_cannot() -> voi
 	_recording("2026-09-28T21:30:05").keep_in(Session.replay_dir)
 	_write_nonsense("2026-09-29T00-00-00_nonsense.json")
 	var menu: Node = add_managed(REPLAYS_MENU.instantiate())
-	assert_eq(menu.list.get_child_count(), 1)
+	assert_eq(menu.list.get_child_count(), 2)
+	assert_eq(menu.recordings.size(), 1)
 	assert_eq(menu.unreadable, 1)
-	assert_true("The last %d duels are kept." % [DuelRecording.KEEP] in menu.explanation.text)
+	assert_eq(menu.selected, 0, "it opens on the one that can be read")
+	assert_false(menu.watch_button.disabled)
+	assert_true("The last %d duels are kept, and every one you star." % [DuelRecording.KEEP] in menu.explanation.text)
 	assert_true("One file there could not be read" in menu.explanation.text)
+	assert_eq((menu.list.get_child(1) as Button).text, menu.CANNOT_BE_READ + "2026-09-29T00-00-00_nonsense.json")
 
 
 func test_the_replays_menu_says_when_there_is_nothing_to_watch() -> void:
