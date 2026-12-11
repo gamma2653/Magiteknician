@@ -342,11 +342,12 @@ static func fingerprints_from(written: Variant) -> Variant:
 static func event_from(written: Variant) -> Dictionary:
 	if written is not Dictionary:
 		return {}
-	# What was done, and on whose circle, has to be said with a number. A
-	# word there is not taken as 0, which int() would make of it: that would
-	# be a spell laid out, on the player's circle.
-	var kind := int(_number(written.get("kind"), -1.0))
-	var side := int(_number(written.get("side"), -1.0))
+	# What was done, and on whose circle, has to be said with a whole number.
+	# A word there is not taken as 0, which int() would make of it: that would
+	# be a spell laid out, on the player's circle. Nor is 0.5, which int()
+	# would make 0 as well.
+	var kind := _whole_or_none(written.get("kind"))
+	var side := _whole_or_none(written.get("side"))
 	if kind not in Kind.values() or side not in [PLAYER, OPPONENT]:
 		return {}
 	# When it was done, and for a stroke where and by what clock, decide how
@@ -364,7 +365,7 @@ static func event_from(written: Variant) -> Dictionary:
 			# refuses a note whose spell is not text, so a note is read as before.
 			event["spell"] = _text(written.get("spell"), "")
 		Kind.STRIKE:
-			var rune := int(_number(written.get("rune"), -1.0))
+			var rune := _whole_or_none(written.get("rune"))
 			if rune not in Rune.Type.values():
 				return {}
 			var x := _number(written.get("x"), NAN)
@@ -393,8 +394,8 @@ static func event_problems(written: Variant) -> PackedStringArray:
 			found.append("The event's '%s' is not a number." % [field])
 	if not found.is_empty():
 		return found
-	# event_from() makes these whole, and would quietly take a side of 0.5 as
-	# side 0: something the host never wrote down.
+	# event_from() refuses these too, and would only say the event is not of
+	# anything. This says which.
 	for field in ["side", "kind"]:
 		if not _is_whole(written[field]):
 			found.append("The event's '%s' is not a whole number." % [field])
@@ -570,6 +571,15 @@ static func _number(value: Variant, otherwise: float) -> float:
 	elif value is String and (value as String).is_valid_float():
 		number = (value as String).to_float()
 	return number if is_finite(number) else otherwise
+
+
+# `value` as a whole number: one that is one, or text that is one. Anything
+# else, 0.5 as much as a word, is -1. Nothing read with it is below 0.
+static func _whole_or_none(value: Variant) -> int:
+	var number := _number(value, NAN)
+	if is_nan(number) or number != floorf(number):
+		return -1
+	return int(number)
 
 
 # `value` as a number above 0, or `otherwise`.

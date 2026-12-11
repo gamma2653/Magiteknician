@@ -128,7 +128,8 @@ func test_a_length_and_a_quality_are_read_within_their_bounds() -> void:
 
 func test_a_stroke_that_does_not_say_what_it_was_or_whose_makes_the_file_unreadable() -> void:
 	for field in ["kind", "side", "rune"]:
-		for odd: Variant in [null, [1], {"what": 1}, "a stroke"]:
+		# 0.5 is neither side, kind nor rune: int() would make it 0.
+		for odd: Variant in [null, [1], {"what": 1}, "a stroke", 0.5, "1.5"]:
 			var spoiled := _written()
 			spoiled["events"][1][field] = odd
 			assert_null(DuelRecording.from_dict(spoiled), "a %s of %s" % [field, JSON.stringify(odd)])
