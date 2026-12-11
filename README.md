@@ -55,10 +55,39 @@ The options and the campaign's progress are kept in the game's user folder, as `
 | :- | :- |
 | **Hosting** | **Host a duel** waits for a challenger on the port beside it, and calls out to the network that it is there |
 | **Joining a host nearby** | A host on the same network is listed under **Hosting nearby** within a second or two. Press it |
-| **Joining a host further off** | Write the host's address and press **Join**. A port can be written after the address, as `192.168.1.20:24700` |
+| **Joining a host further off** | Write the host's address or name and press **Join**, or `Enter`. A port can be written after it, as `192.168.1.20:24700`. The last address written is kept for next time |
 | **Fighting again** | When the duel is over, **Rematch** asks to. It is fought again when both have asked |
 
-A host further off has to be reachable: on most home networks that means the host's router sends the port on to the host's machine. The game uses one port for the duel, 24653 unless another is chosen, and one for calling out, 24654, which goes no further than the network the host is on.
+A host further off has to be reachable: on most home networks that means the host's router sends the port on to the host's machine. The game uses one port for the duel, 24653 unless another is chosen, and one for calling out, 24654, which goes no further than the network the host is on. While a host waits, the menu says which port has to be sent on.
+
+#### Playing over the internet
+
+A host on the same network is listed by itself. One further off is joined by address, and the guest's game has to be able to reach the host's. There are two ways to make it reachable.
+
+**Forward the port.** The host's router is told to send the duel's port on to the host's machine.
+
+1. Find the host machine's address on the home network: `ipconfig` on Windows, `ip addr` on Linux, *System Settings > Network* on a Mac. It is usually like `192.168.1.20`.
+2. In the router's settings, under *Port forwarding* (or *Virtual servers*, or *NAT*), send **UDP** port 24653, or whichever port is beside **Host a duel**, to that address. The duel is UDP and nothing else.
+3. Let the game through the host machine's firewall if it asks.
+4. Give the guest the address the internet sees the router at. Searching for "what is my IP" on the host's machine shows it.
+
+A router can send a different port from outside on to the port inside. The guest then writes the outside one, as `203.0.113.7:30000`. Any port from 1 to 65535 can be joined.
+
+Some connections have no port of their own to forward, because the provider shares one address among many customers (carrier-grade NAT, common on mobile networks). A VPN gets round that.
+
+**Or share a VPN.** On a VPN such as [Tailscale](https://tailscale.com) or ZeroTier, the two machines are on one private network wherever they are, and nothing has to be forwarded. Both players install it and join the same network, and the guest joins at the address the VPN gives the host's machine (with Tailscale, one beginning `100.`, or the machine's name). Most VPNs do not carry the call a host makes, so a host on one may not be listed under **Hosting nearby**. Join it by address.
+
+What can be written in **Host's address**:
+
+| Written | Joins |
+| :- | :- |
+| `192.168.1.20` | That machine, at the port beside **Host a duel** |
+| `192.168.1.20:24700` | That machine, at port 24700 |
+| `duel.example.net`, `hanas-machine:24700` | The machine of that name, which is looked up first |
+| `2001:db8::1` | An address of the long kind (IPv6), at the port beside **Host a duel** |
+| `[2001:db8::1]:24700` | An address of the long kind, at port 24700. With a port, it goes in brackets |
+
+When a host cannot be joined, the menu says why: what was written is not an address or not a port, no machine could be found by the name, the host could not be reached, or nobody answered within six seconds. Nobody answering is what a port that has not been forwarded looks like.
 
 ### Replays
 
@@ -384,7 +413,8 @@ magiteknician/
     campaign/     Campaign, CampaignStage, SaveGame
     net/          DuelProtocol, NetLink, StrokeSender, RemoteCaster,
                   DuelHost, DuelGuest, DuelMirror; HostBeacon and
-                  HostFinder, by which a host nearby is found
+                  HostFinder, by which a host nearby is found;
+                  HostAddress, which reads where one further off is
   hud/            The duel's HUD and its parts
   levels/         The practice range; PracticeTarget, the training sphere
                   in it; PracticeDrill, which keeps the score of a drill;
@@ -486,5 +516,5 @@ The instructors are as their character notes have them: Derek is hard to pin dow
 - The keys are read 500 times a second while there is a rune to strike, so a stroke is timed to within 2 ms. The engine does not say when a key was struck, so this is done by coming round more often, which works the machine harder. It can be turned off in the options.
 - The spell bar is silent, in the practice range as in a duel, where it is chosen from while the runes chime. Every other button has the main menu's tones: every menu, the card on which the spells to bring are chosen, the card over a duel, the buttons under a recording and the question asked before starting over. An entry of a list sounds as the button it is the choice for: a duel of the campaign as Duel, a recording as Watch, a host nearby as Join.
 - The sounds of a spell landing were worked out and measured, and have not been listened to by whoever made them.
-- Hosts are found on the network the player is on, and no further. There is no list of hosts on the internet, and nothing to get a duel through a router that has not been told to let it.
+- Hosts are found on the network the player is on, and no further. There is no list of hosts on the internet, and the game does not open a port on a router by itself: a host further off forwards the port by hand, or the two players share a VPN.
 - A recording is of what was done, and is played by the rules as they are now. One made before a spell was changed says which of its spells have changed, but plays them as they are now, and not as they were.

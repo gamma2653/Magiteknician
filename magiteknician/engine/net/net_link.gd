@@ -27,6 +27,18 @@ signal refused(reason: String)
 
 enum Role { NONE, HOST, GUEST }
 
+## Why a guest's last try to join came to nothing.
+enum Failure {
+	## It has not failed.
+	NONE,
+	## No machine could be found by the name the host was given by.
+	NO_SUCH_NAME,
+	## The host could not be reached, or would not have us.
+	UNREACHABLE,
+	## Nobody answered within `join_timeout_seconds`.
+	NO_ANSWER,
+}
+
 const DEFAULT_PORT := 24653
 ## A duel is between two. The host takes one guest.
 const MAX_GUESTS := 1
@@ -40,8 +52,15 @@ var join_timeout_seconds: float = 6.0
 var role: Role = Role.NONE
 ## The id of the peer at the other end, or 0 while there is none.
 var other_peer: int = 0
+## Why the last try to join failed, once `join_failed` has said it did.
+var failure: Failure = Failure.NONE
 
 var _joining_for: float = 0.0
+# The name of the host being looked up, as the resolver knows it, or
+# IP.RESOLVER_INVALID_ID while no name is.
+var _looking_up: int = IP.RESOLVER_INVALID_ID
+# The port to join at once the name has been found.
+var _port_to_join: int = DEFAULT_PORT
 
 
 func _ready() -> void:
@@ -64,29 +83,70 @@ func host(port: int = DEFAULT_PORT) -> Error:
 	return OK
 
 
-## Looks for a host at `address`.
+## Looks for a host at `address`, which is the number of its machine or
+## the machine's name. A name is looked up while the game goes on, and the
+## time that takes counts against `join_timeout_seconds`.
 func join(address: String, port: int = DEFAULT_PORT) -> Error:
 	close()
+	failure = Failure.NONE
+	_joining_for = 0.0
+	if address.is_valid_ip_address():
+		return _reach(address, port)
+	_looking_up = IP.resolve_hostname_queue_item(address, IP.TYPE_ANY)
+	if _looking_up == IP.RESOLVER_INVALID_ID:
+		return ERR_BUSY
+	_port_to_join = port
+	role = Role.GUEST
+	return OK
+
+
+# Sets out for the host at `address`, which is a number and not a name.
+func _reach(address: String, port: int) -> Error:
 	var peer := ENetMultiplayerPeer.new()
 	var error := peer.create_client(address, port)
 	if error != OK:
 		return error
 	multiplayer.multiplayer_peer = peer
 	role = Role.GUEST
-	_joining_for = 0.0
 	return OK
 
 
 func _process(delta: float) -> void:
 	if role != Role.GUEST or is_joined():
 		return
+	if _looking_up != IP.RESOLVER_INVALID_ID:
+		_look_up()
+		if role != Role.GUEST:
+			return
 	_joining_for += delta
 	if _joining_for >= join_timeout_seconds:
-		_on_connection_failed()
+		# A name still being looked up after all this time is as good as
+		# not found: no host was ever tried.
+		_fail(Failure.NO_SUCH_NAME if _looking_up != IP.RESOLVER_INVALID_ID else Failure.NO_ANSWER)
+
+
+# Sees whether the name of the host has been found, and sets out for it
+# if it has.
+func _look_up() -> void:
+	var status := IP.get_resolve_item_status(_looking_up)
+	if status == IP.RESOLVER_STATUS_WAITING:
+		return
+	var found := ""
+	if status == IP.RESOLVER_STATUS_DONE:
+		found = IP.get_resolve_item_address(_looking_up)
+	IP.erase_resolve_item(_looking_up)
+	_looking_up = IP.RESOLVER_INVALID_ID
+	if found.is_empty():
+		_fail(Failure.NO_SUCH_NAME)
+	elif _reach(found, _port_to_join) != OK:
+		_fail(Failure.UNREACHABLE)
 
 
 ## Lets go of the other side and stops hosting or joining.
 func close() -> void:
+	if _looking_up != IP.RESOLVER_INVALID_ID:
+		IP.erase_resolve_item(_looking_up)
+		_looking_up = IP.RESOLVER_INVALID_ID
 	if multiplayer.multiplayer_peer != null and multiplayer.multiplayer_peer is not OfflineMultiplayerPeer:
 		multiplayer.multiplayer_peer.close()
 	multiplayer.multiplayer_peer = OfflineMultiplayerPeer.new()
@@ -156,7 +216,13 @@ func _on_connected_to_server() -> void:
 
 
 func _on_connection_failed() -> void:
+	_fail(Failure.UNREACHABLE)
+
+
+# Gives up joining, and says why.
+func _fail(why: Failure) -> void:
 	close()
+	failure = why
 	join_failed.emit()
 
 

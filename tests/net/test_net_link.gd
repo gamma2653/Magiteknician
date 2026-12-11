@@ -143,6 +143,37 @@ func test_a_guest_learns_that_nobody_is_there() -> void:
 	assert_true(await _wait_until(func (): return "guest: failed" in events))
 	assert_eq(guest_link.role, NetLink.Role.NONE)
 	assert_false(guest_link.is_joined())
+	assert_eq(guest_link.failure, NetLink.Failure.NO_ANSWER)
+
+
+func test_a_guest_joins_a_host_by_name() -> void:
+	assert_eq(host_link.host(port), OK)
+	assert_eq(guest_link.join("localhost", port), OK, "the name is looked up while the game goes on")
+	assert_eq(guest_link.role, NetLink.Role.GUEST)
+	assert_true(await _wait_until(func (): return host_link.is_joined() and guest_link.is_joined()))
+	assert_eq(guest_link.failure, NetLink.Failure.NONE)
+
+
+func test_a_guest_learns_that_no_machine_has_the_name() -> void:
+	# The engine may say for itself that it could not find the name.
+	allow_errors = true
+	# A name under .invalid is never anybody's.
+	assert_eq(guest_link.join("nobody.invalid", port), OK)
+	assert_true(await _wait_until(func (): return "guest: failed" in events))
+	assert_eq(guest_link.failure, NetLink.Failure.NO_SUCH_NAME)
+	assert_eq(guest_link.role, NetLink.Role.NONE)
+	assert_eq(host_link.host(port), OK)
+	assert_eq(guest_link.join(ADDRESS, port), OK)
+	assert_eq(guest_link.failure, NetLink.Failure.NONE, "a new try has not failed yet")
+
+
+func test_a_name_being_looked_up_is_let_go() -> void:
+	allow_errors = true
+	assert_eq(guest_link.join("nobody.invalid", port), OK)
+	guest_link.close()
+	assert_eq(guest_link.role, NetLink.Role.NONE)
+	await get_tree().create_timer(1.5).timeout
+	assert_false("guest: failed" in events, "nothing more is heard of it")
 
 
 func test_each_side_learns_when_the_other_leaves() -> void:

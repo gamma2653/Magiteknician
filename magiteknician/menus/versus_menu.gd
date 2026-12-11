@@ -5,6 +5,13 @@ extends Transitionable
 const DEFAULT_ADDRESS := "127.0.0.1"
 const NOBODY_NEARBY := "Nobody nearby is hosting. A host further off can be joined by address."
 const NOT_LISTENING := "Hosts nearby cannot be listened for: %s. A host can still be joined by address."
+## Said to a host while they wait, with the port they host on.
+const FROM_FURTHER_OFF := "From another network, a challenger can join only if your router forwards UDP port %d to this machine, or if you are both on one VPN, such as Tailscale."
+## Said when no machine could be found by the name that was written.
+const NO_SUCH_NAME := "No machine called %s could be found. Check the name, or write the host's address."
+const UNREACHABLE := "The host at %s could not be reached."
+## Said when nobody answered: where, after how many seconds, and the port.
+const NO_ANSWER := "Nobody answered at %s within %d seconds. Check the address and the port. A host on another network has to forward UDP port %d to their machine, or be on one VPN with you."
 
 const MenuTones := preload("res://magiteknician/menus/menu_tones.gd")
 
@@ -32,6 +39,8 @@ var _their_spells: Array[StringName] = []
 # The spells both games have. Until the other has said, every spell.
 var _in_common: Array[StringName] = Loadout.every_spell()
 var _destination: String = ""
+# Where the host being looked for is, or was last, as "address" and "port".
+var _joining: Dictionary = {}
 # The player of the menu's tones, which the hosts nearby are given theirs
 # by as they are listed.
 var _tones = null
@@ -41,7 +50,8 @@ func _ready() -> void:
 	if link == null:
 		link = Net
 	player_name.text = Session.versus_name
-	address.text = DEFAULT_ADDRESS
+	# The address last written, or this machine's.
+	address.text = Settings.versus_address if not Settings.versus_address.is_empty() else DEFAULT_ADDRESS
 	begin_button.disabled = true
 	status.text = "Host a duel, or join one."
 	spells_button.text = LoadoutPanel.summary(Settings.versus_spells)
@@ -94,7 +104,7 @@ func _on_host_pressed() -> void:
 	if error != OK:
 		status.text = "Could not host on port %d: %s." % [port(), error_string(error)]
 		return
-	status.text = "Waiting for a challenger on port %d." % [port()]
+	status.text = waiting_for_a_challenger()
 	# A host calls out, and has nobody to listen for.
 	finder.stop()
 	beacon.call_out(my_name(), port())
@@ -102,37 +112,51 @@ func _on_host_pressed() -> void:
 
 
 func _on_join_pressed() -> void:
-	var where := where_to_join(address.text, port())
-	if where.is_empty():
-		status.text = "Say where the host is."
+	var where := HostAddress.read(address.text, port())
+	if where.has("problem"):
+		status.text = where["problem"]
 		return
+	# Kept for next time as it was written, so that a name stays a name.
+	Settings.choose_versus_address(address.text)
 	join(where["address"], where["port"])
+
+
+func _on_address_submitted(_written: String) -> void:
+	# Enter in the address is Join, while there is joining to be done.
+	if not join_button.disabled:
+		_on_join_pressed()
 
 
 ## Looks for a host at `at_address`, on `at_port`.
 func join(at_address: String, at_port: int) -> void:
 	_forget_them()
+	_joining = {"address": at_address, "port": at_port}
+	var at := HostAddress.written(at_address, at_port)
 	var error: Error = link.join(at_address, at_port)
 	if error != OK:
-		status.text = "Could not look for a host at %s: %s." % [at_address, error_string(error)]
+		status.text = "Could not look for a host at %s: %s." % [at, error_string(error)]
 		return
-	status.text = "Looking for a host at %s." % [at_address]
+	status.text = "Looking for a host at %s." % [at]
 	_lock_choices(true)
 
 
-## Where `written` says to join, as "address" and "port". An address can
-## have its port written after it, as "192.168.1.20:24700"; one that has
-## not is joined at `usual_port`. Empty if nothing is written.
-static func where_to_join(written: String, usual_port: int) -> Dictionary:
-	var where := written.strip_edges()
-	if where.is_empty():
-		return {}
-	var colon := where.rfind(":")
-	# An address with more than one colon in it is of the long kind, and
-	# its colons are its own.
-	if colon > 0 and where.count(":") == 1 and where.substr(colon + 1).is_valid_int():
-		return {"address": where.left(colon), "port": Settings.tidy_port(where.substr(colon + 1).to_int())}
-	return {"address": where, "port": usual_port}
+## What a host is told while they wait: the port they are on, and what a
+## challenger on another network needs of it.
+func waiting_for_a_challenger() -> String:
+	return "Waiting for a challenger on port %d. %s" % [port(), FROM_FURTHER_OFF % [port()]]
+
+
+## Why the host that was looked for could not be joined, as the link says.
+func why_not_joined() -> String:
+	var at_address := str(_joining.get("address", ""))
+	var at_port := int(_joining.get("port", port()))
+	var at := HostAddress.written(at_address, at_port)
+	match link.failure:
+		NetLink.Failure.NO_SUCH_NAME:
+			return NO_SUCH_NAME % [at_address]
+		NetLink.Failure.UNREACHABLE:
+			return UNREACHABLE % [at]
+	return NO_ANSWER % [at, roundi(link.join_timeout_seconds), at_port]
 
 
 func _list_hosts() -> void:
@@ -155,8 +179,12 @@ func _list_hosts() -> void:
 
 
 func _on_nearby_pressed(host: Dictionary) -> void:
-	address.text = host["address"]
-	join(host["address"], host["port"])
+	var at_port := int(host["port"])
+	# Written so that Join, or Enter in the address, finds the same host
+	# again: with its port, if it is not on the one beside Host.
+	var shown: String = host["address"] if at_port == port() else HostAddress.written(host["address"], at_port)
+	address.text = shown
+	join(host["address"], at_port)
 
 
 func _on_spells_pressed() -> void:
@@ -179,7 +207,7 @@ func _on_joined() -> void:
 
 
 func _on_join_failed() -> void:
-	status.text = "Nobody answered at %s." % [address.text.strip_edges()]
+	status.text = why_not_joined()
 	_lock_choices(false)
 	_list_hosts()
 
@@ -187,7 +215,7 @@ func _on_join_failed() -> void:
 func _on_peer_left() -> void:
 	_forget_them()
 	if link.role == NetLink.Role.HOST:
-		status.text = "They have left. Waiting for a challenger on port %d." % [port()]
+		status.text = "They have left. %s" % [waiting_for_a_challenger()]
 		beacon.call_out(my_name(), port())
 	else:
 		status.text = "The host has gone."
