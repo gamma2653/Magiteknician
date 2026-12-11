@@ -23,7 +23,8 @@ enum Kind {
 const VERSION := 1
 const PLAYER := 0
 const OPPONENT := 1
-## No more than this many recordings are kept. The oldest go first.
+## No more than this many recordings that are not starred are kept. The
+## oldest go first. Starred recordings are kept besides, however many.
 const KEEP := 30
 ## A recording begins its strokes' clocks here, in microseconds. Where
 ## they began in the duel is nobody's business.
