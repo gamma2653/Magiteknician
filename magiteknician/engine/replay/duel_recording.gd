@@ -603,10 +603,35 @@ static func paths_in(directory: String) -> Array[String]:
 	for file in dir.get_files():
 		if file.ends_with(".json"):
 			found.append(directory.path_join(file))
-	# They are named by when they were fought, so this is by age.
-	found.sort()
-	found.reverse()
+	# They are named by when they were fought, so this is by age. Two begun
+	# in the same second against the same foe are told apart by a number,
+	# the later the higher, and it is compared as a number: as text, _10
+	# would come before _2.
+	found.sort_custom(func (a: String, b: String): return _kept_later(a, b))
 	return found
+
+
+# Whether the recording at `a` was kept after the one at `b`, by their
+# names as keep_in() gives them.
+static func _kept_later(a: String, b: String) -> bool:
+	var first := _stem_and_copy(a)
+	var second := _stem_and_copy(b)
+	if first[0] != second[0]:
+		return first[0] > second[0]
+	return first[1] > second[1]
+
+
+# The name keep_in() began from for the file at `path`, and which copy of
+# it the file is: 1 for the first, 2 for "_2" and so on. A foe whose name
+# ends in a number is read as a copy of a name without it. Its own copies
+# begin with its whole name, which sorts above that, so they are still
+# listed before it.
+static func _stem_and_copy(path: String) -> Array:
+	var stem := path.get_file().trim_suffix(".json")
+	var number := stem.get_slice("_", stem.get_slice_count("_") - 1)
+	if stem.get_slice_count("_") > 1 and number.is_valid_int() and str(int(number)) == number and int(number) >= 2:
+		return [stem.trim_suffix("_" + number), int(number)]
+	return [stem, 1]
 
 
 ## The recordings in `directory` that can be read, the newest first.

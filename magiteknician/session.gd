@@ -19,7 +19,7 @@ const DEFAULT_REPLAY_DIR := "user://replays"
 ## Who the next duel is against. Left empty, the arena uses its own default.
 var opponent: Opponent
 ## Ids of the spells the player brings to the next duel. Left empty, the
-## arena offers every novice spell.
+## arena offers the standard six, Loadout.STANDARD.
 var spell_ids: Array[StringName] = []
 ## The scene to return to when the player leaves the duel.
 var return_scene: String = MAIN_MENU_SCENE
