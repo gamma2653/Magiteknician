@@ -316,6 +316,18 @@ func test_a_difficulty_the_game_does_not_know_is_normal() -> void:
 		assert_eq(Settings.cursor, Settings.Cursor.BRUSH, "the rest of the file is still read")
 
 
+func test_a_difficulty_the_game_does_not_have_changes_nothing() -> void:
+	Settings.choose_difficulty(CastTuning.Difficulty.HARD)
+	var heard := [0]
+	var listen := func () -> void: heard[0] += 1
+	Settings.changed.connect(listen)
+	Settings.choose_difficulty(7 as CastTuning.Difficulty)
+	Settings.changed.disconnect(listen)
+	assert_eq(Settings.difficulty, CastTuning.Difficulty.HARD)
+	assert_eq(heard[0], 0, "nothing was chosen")
+	assert_eq(_on_disk()["difficulty"], "hard", "and nothing else was written")
+
+
 func test_a_file_from_before_there_was_a_difficulty_is_read_at_normal() -> void:
 	Settings.difficulty = CastTuning.Difficulty.HARD
 	_write('{"version": 1, "cursor": "brush"}')

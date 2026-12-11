@@ -265,6 +265,20 @@ func test_every_difficulty_says_that_versus_is_judged_at_normal() -> void:
 		assert_true("Versus is always judged at Normal." in options.difficulty_note_of(which))
 
 
+func test_the_card_is_clear_of_back_at_the_longest_difficulty_note() -> void:
+	var options := _open()
+	var longest: int = CastTuning.Difficulty.NORMAL
+	for which in CastTuning.Difficulty.values():
+		if options.difficulty_note_of(which).length() > options.difficulty_note_of(longest).length():
+			longest = which
+	Settings.choose_difficulty(longest as CastTuning.Difficulty)
+	assert_eq(options.difficulty_note.text, options.difficulty_note_of(longest))
+	await get_tree().process_frame
+	await get_tree().process_frame
+	var back_top: float = options.get_node("ButtonManager/Back").get_global_rect().position.y
+	assert_lt(options.get_node("Card").get_global_rect().end.y, back_top - 4.0, "the card is clear of the button under it")
+
+
 func test_the_options_menu_itself_keeps_the_usual_pace() -> void:
 	_open()
 	assert_false(StrokePace.is_quick, "there is nothing in it to time")
