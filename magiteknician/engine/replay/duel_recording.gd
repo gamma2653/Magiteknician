@@ -297,7 +297,10 @@ static func from_dict(data: Dictionary) -> DuelRecording:
 	var written_star: Variant = data.get("starred", false)
 	recording.starred = written_star is bool and written_star
 	recording.seconds = maxf(_number(data.get("seconds"), 0.0), 0.0)
-	recording.winner = clampi(int(_number(data.get("winner"), -1.0)), -1, OPPONENT)
+	# A winner that is neither side, as 5, 0.5 or a word, says nobody won. It
+	# is not taken for the nearest side: that would call the duel a defeat.
+	var said_winner := _number(data.get("winner"), -1.0)
+	recording.winner = int(said_winner) if said_winner == PLAYER or said_winner == OPPONENT else -1
 	recording.mean_quality = clampf(_number(data.get("mean_quality"), 0.0), 0.0, 1.0)
 	# A recording from before the rules of its spells were noted, or one that
 	# does not say them properly, is still a recording. Whether its spells
@@ -350,7 +353,9 @@ static func event_from(written: Variant) -> Dictionary:
 	var event := {"t": _number(written.get("t"), 0.0), "side": side, "kind": kind}
 	match kind:
 		Kind.PREPARE:
-			event["spell"] = str(written.get("spell", ""))
+			# str() of null is "<null>", an id nobody wrote. event_problems()
+			# refuses a note whose spell is not text, so a note is read as before.
+			event["spell"] = _text(written.get("spell"), "")
 		Kind.STRIKE:
 			var rune := int(_number(written.get("rune"), -1.0))
 			if rune not in Rune.Type.values():

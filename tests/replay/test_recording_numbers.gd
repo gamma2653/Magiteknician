@@ -224,3 +224,59 @@ func test_the_replay_arena_will_not_play_one_whose_duelist_is_not_made_of_number
 	assert_eq(arena.hud.overlay.heading.text, "Nothing to watch")
 	assert_true("how much chi the player" in arena.hud.overlay.body.text, arena.hud.overlay.body.text)
 	assert_null(arena.player.duel, "no duel is fought with it")
+
+
+# More of what is said of the duel, and of what was done
+
+func test_a_winner_that_is_neither_side_is_nobody() -> void:
+	for odd: Variant in [5, -3, 0.5, "2", "the player"]:
+		var written := _written()
+		written["winner"] = odd
+		var read := DuelRecording.from_dict(written)
+		assert_not_null(read, str(odd))
+		if read == null:
+			continue
+		assert_eq(read.winner, -1, "nobody is said to have won, with %s" % [str(odd)])
+		assert_true(read.title().ends_with("not finished"), read.title())
+
+
+func test_a_spell_laid_out_that_is_not_named_with_text_names_none() -> void:
+	for odd: Variant in [null, 5, ["spark"]]:
+		var written := _written()
+		written["events"][0]["spell"] = odd
+		var read := DuelRecording.from_dict(written)
+		assert_not_null(read, str(odd))
+		if read == null:
+			continue
+		assert_eq(read.events[0]["spell"], "", "and not \"<null>\" or the like, with %s" % [str(odd)])
+		assert_true("There is no spell with the id ''." in read.problems(), " ".join(read.problems()))
+
+
+## The guest of a versus duel reads each note from the host with event_from()
+## only once event_problems() has found nothing wrong with it. What is read
+## past in a file is still refused there, and what is let through is read
+## as it always was.
+func test_a_note_from_a_host_is_read_as_before() -> void:
+	var stroke: Dictionary = _written()["events"][1]
+	assert_true(DuelRecording.event_problems(stroke).is_empty(), " ".join(DuelRecording.event_problems(stroke)))
+	var read := DuelRecording.event_from(stroke)
+	for field in ["side", "kind", "rune", "usec"]:
+		assert_eq(typeof(read[field]), TYPE_INT, field)
+	for field in ["t", "x", "y"]:
+		assert_eq(typeof(read[field]), TYPE_FLOAT, field)
+	assert_eq(read["t"], 1.0)
+	assert_eq(read["x"], 10.0)
+	assert_eq(read["y"], -20.0)
+	assert_eq(read["rune"], int(Rune.Type.FLOW))
+	assert_eq(read["usec"], 1_000_000)
+	for field in ["t", "side", "kind", "rune", "x", "y", "usec"]:
+		for odd: Variant in NOT_NUMBERS + ["1"]:
+			var spoiled := stroke.duplicate()
+			spoiled[field] = odd
+			assert_false(DuelRecording.event_problems(spoiled).is_empty(), "a %s of %s is refused" % [field, str(odd)])
+	var laid_out: Dictionary = _written()["events"][0]
+	assert_true(DuelRecording.event_problems(laid_out).is_empty(), " ".join(DuelRecording.event_problems(laid_out)))
+	for odd: Variant in [null, 5, ["spark"]]:
+		var spoiled := laid_out.duplicate()
+		spoiled["spell"] = odd
+		assert_false(DuelRecording.event_problems(spoiled).is_empty(), "a spell of %s is refused" % [str(odd)])
