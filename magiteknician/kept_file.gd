@@ -27,11 +27,17 @@ const UNREADABLE := ".unreadable"
 ## cannot all be written, the file at `path` is left as it was, and the
 ## error is returned.
 static func write(path: String, text: String) -> Error:
+	return write_bytes(path, text.to_utf8_buffer())
+
+
+## Writes `bytes` to the file at `path`, as write() writes text: all of
+## them or none of them. A copy of a file is written so.
+static func write_bytes(path: String, bytes: PackedByteArray) -> Error:
 	var writing := path + WRITING
 	var file := FileAccess.open(writing, FileAccess.WRITE)
 	if file == null:
 		return FileAccess.get_open_error()
-	var is_whole := file.store_string(text)
+	var is_whole := file.store_buffer(bytes)
 	var error := file.get_error()
 	file.close()
 	if error == OK and not is_whole:

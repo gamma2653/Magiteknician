@@ -13,6 +13,10 @@ extends RefCounted
 ## The duel is over and `recording` is the whole of it.
 signal finished(recording: DuelRecording)
 
+## What the guest is told when its copy had a piece missing and was not
+## kept.
+const NOT_WHOLE_TEXT := "This duel was not recorded here: part of what the host sent did not arrive whole, and a recording with a piece missing would not play out as the duel did."
+
 var recording := DuelRecording.new()
 ## False once a note could not be taken. A recording with something missing
 ## from it would not play out as the duel did, so it is not kept.
