@@ -487,6 +487,12 @@ static func paths_in(directory: String) -> Array[String]:
 	var dir := DirAccess.open(directory)
 	if dir == null:
 		return found
+	# A recording written again, as a star is, whose old file was removed
+	# before the new one could take its place, is only under its writing
+	# name. It is taken up, so that it is not lost from the list. See KeptFile.
+	for file in dir.get_files():
+		if file.ends_with(".json" + KeptFile.WRITING):
+			KeptFile.recover(directory.path_join(file.trim_suffix(KeptFile.WRITING)))
 	for file in dir.get_files():
 		if file.ends_with(".json"):
 			found.append(directory.path_join(file))

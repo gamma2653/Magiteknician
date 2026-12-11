@@ -90,6 +90,19 @@ func test_starring_a_recording_writes_it_to_its_file() -> void:
 	assert_false(DuelRecording.is_starred_at(path))
 
 
+func test_a_recording_left_only_under_its_writing_name_is_taken_up() -> void:
+	# As one written again for its star is, where the old file was removed
+	# before the new one could take its place.
+	var path := _recording("2026-09-28T21:30:05").keep_in(Session.replay_dir)
+	DuelRecording.read(path).set_starred(true)
+	assert_eq(DirAccess.rename_absolute(path, path + KeptFile.WRITING), OK)
+	var listed := DuelRecording.paths_in(Session.replay_dir)
+	assert_eq(listed.size(), 1, "it is listed")
+	assert_eq(listed[0], path, "under its own name")
+	assert_false(FileAccess.file_exists(path + KeptFile.WRITING))
+	assert_true(DuelRecording.read(path).starred, "with its star")
+
+
 func test_a_recording_in_no_file_cannot_be_starred() -> void:
 	var recording := _recording("2026-09-28T21:30:05")
 	assert_ne(recording.set_starred(true), OK)
