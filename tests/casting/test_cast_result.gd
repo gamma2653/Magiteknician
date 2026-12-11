@@ -26,7 +26,7 @@ func _good() -> Dictionary:
 
 ## Everything a result is shown or told by, so that a result that cannot
 ## be shown raises an engine error and fails the test.
-func _show(result: CastResult) -> void:
+func _assert_can_be_shown(result: CastResult) -> void:
 	assert_true(not result.grade_name.is_empty())
 	ResultPanel.summary_text(result)
 	ResultPanel.tempo_text(result)
@@ -83,7 +83,7 @@ func test_strokes_that_are_not_a_list_are_read_as_none() -> void:
 			assert_eq(result.stroke_count, 0, "%s: %s" % [field, written])
 			assert_eq(result.judgements.size(), 0)
 			assert_eq(result.aim_errors.size(), 0)
-			_show(result)
+			_assert_can_be_shown(result)
 
 
 func test_a_list_with_something_else_in_it_is_read_as_none() -> void:
@@ -102,7 +102,7 @@ func test_a_judgement_that_is_none_of_them_is_not_shown() -> void:
 		var result := CastResult.from_dict(data)
 		assert_eq(result.judgements.size(), 0, str(written))
 		assert_eq(result.stroke_count, 0, "the strokes go with it: %s" % [written])
-		_show(result)
+		_assert_can_be_shown(result)
 
 
 func test_only_the_strokes_every_list_speaks_of_are_read() -> void:
@@ -113,7 +113,7 @@ func test_only_the_strokes_every_list_speaks_of_are_read() -> void:
 	assert_eq(result.judgements.size(), 2)
 	assert_eq(result.aim_errors.size(), 2)
 	assert_almost_eq(result.deviations[1], 0.1)
-	_show(result)
+	_assert_can_be_shown(result)
 
 
 func test_figures_that_are_not_numbers_are_read_as_none() -> void:
@@ -135,7 +135,7 @@ func test_figures_that_are_not_numbers_are_read_as_none() -> void:
 		assert_almost_eq(result.potency, 0.0)
 		assert_eq(result.cadence_links, 0)
 		assert_almost_eq(result.cadence_bonus, 0.0)
-		_show(result)
+		_assert_can_be_shown(result)
 
 
 func test_figures_are_kept_to_what_a_cast_can_have() -> void:
@@ -173,4 +173,4 @@ func test_nothing_at_all_is_a_fizzle() -> void:
 	var result := CastResult.from_dict({})
 	assert_true(result.fizzled)
 	assert_eq(result.stroke_count, 0)
-	_show(result)
+	_assert_can_be_shown(result)
