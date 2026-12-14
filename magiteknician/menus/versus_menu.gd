@@ -232,6 +232,10 @@ func _on_received(contents: Dictionary) -> void:
 				status.text = "They have a different version of the game, and the two cannot duel."
 				link.close()
 				_lock_choices(false)
+				if not finder.is_listening:
+					# This was the host, and there is no duel here to call out
+					# any more. A guest has been listening all along.
+					listen_for_hosts()
 				return
 			_their_name = DuelProtocol.tidy_name(contents["name"], "Guest" if link.role == NetLink.Role.HOST else "Host")
 			_in_common = DuelProtocol.spells_in_common(contents)
