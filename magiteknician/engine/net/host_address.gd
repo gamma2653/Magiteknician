@@ -87,7 +87,13 @@ static func is_address(host: String) -> bool:
 static func is_number(host: String) -> bool:
 	if ":" in host:
 		return is_long_number(host)
-	return host.is_valid_ip_address()
+	return is_short_number(host)
+
+
+## Whether `host` is a number of the short kind. The engine would let a
+## part of it have a sign, as in 192.168.1.+20.
+static func is_short_number(host: String) -> bool:
+	return _matches(_DIGITS_AND_DOTS, host) and host.is_valid_ip_address()
 
 
 ## Whether `host` is a number of the long kind: eight groups between
@@ -99,7 +105,7 @@ static func is_long_number(host: String) -> bool:
 	# The last two groups can be written as a number of the short kind.
 	var last := host.substr(host.rfind(":") + 1)
 	if "." in last:
-		if not last.is_valid_ip_address():
+		if not is_short_number(last):
 			return false
 		groups = host.trim_suffix(last) + "0:0"
 	var halves := groups.split("::")

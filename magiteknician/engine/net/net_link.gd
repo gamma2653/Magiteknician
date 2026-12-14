@@ -62,6 +62,12 @@ var _looking_up: int = IP.RESOLVER_INVALID_ID
 # The port to join at once the name has been found.
 var _port_to_join: int = DEFAULT_PORT
 
+# Names that were let go of while the resolver was still looking them up.
+# Each keeps its place with the resolver until it is done: the place would
+# otherwise go to the next name, and be given the answer to this one. The
+# resolver is the engine's, so every link shares the one list.
+static var _let_go: Array[int] = []
+
 
 func _ready() -> void:
 	multiplayer.peer_connected.connect(_on_peer_connected)
@@ -95,6 +101,7 @@ func join(address: String, port: int = DEFAULT_PORT) -> Error:
 	# The engine remembers the names it has found. A machine at home can be
 	# given a new address while the game is open, so it is asked afresh.
 	IP.clear_cache(address)
+	_clear_away()
 	_looking_up = IP.resolve_hostname_queue_item(address, IP.TYPE_ANY)
 	if _looking_up == IP.RESOLVER_INVALID_ID:
 		return ERR_BUSY
@@ -158,13 +165,23 @@ static func address_to_try(found: Array) -> String:
 ## Lets go of the other side and stops hosting or joining.
 func close() -> void:
 	if _looking_up != IP.RESOLVER_INVALID_ID:
-		IP.erase_resolve_item(_looking_up)
+		_let_go.append(_looking_up)
 		_looking_up = IP.RESOLVER_INVALID_ID
+		_clear_away()
 	if multiplayer.multiplayer_peer != null and multiplayer.multiplayer_peer is not OfflineMultiplayerPeer:
 		multiplayer.multiplayer_peer.close()
 	multiplayer.multiplayer_peer = OfflineMultiplayerPeer.new()
 	role = Role.NONE
 	other_peer = 0
+
+
+# Gives back the places of the names let go of that the resolver is done
+# with. Those it is still looking up are left for the next time.
+static func _clear_away() -> void:
+	for id: int in _let_go.duplicate():
+		if IP.get_resolve_item_status(id) != IP.RESOLVER_STATUS_WAITING:
+			IP.erase_resolve_item(id)
+			_let_go.erase(id)
 
 
 func is_joined() -> bool:

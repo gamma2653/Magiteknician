@@ -77,7 +77,7 @@ func test_any_port_can_be_joined() -> void:
 
 func test_what_is_not_an_address_is_not_joined() -> void:
 	for wrong in [
-		"300.1.1.1", "192.168.1", "192.168.1.20.5",
+		"300.1.1.1", "192.168.1", "192.168.1.20.5", "192.168.1.+20", "::ffff:192.168.1.+20",
 		"hana's machine", "hana machine", "-hana.example", "hana-.example", "hana..example", ".",
 		"a".repeat(64) + ".example", "a.".repeat(130) + "example",
 		"fe80::1:24653x", "fe80::g", "[hana.example]:24653", "[]",

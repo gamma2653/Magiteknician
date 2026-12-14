@@ -182,6 +182,19 @@ func test_a_name_being_looked_up_is_let_go() -> void:
 	assert_false("guest: failed" in events, "nothing more is heard of it")
 
 
+func test_a_name_let_go_of_does_not_answer_for_the_next() -> void:
+	allow_errors = true
+	# The second name waits its turn behind the first.
+	guest_link.join_timeout_seconds = 10.0
+	assert_eq(host_link.host(port), OK)
+	assert_eq(guest_link.join("nobody.invalid", port), OK)
+	guest_link.close()
+	assert_eq(guest_link.join("localhost", port), OK)
+	assert_true(await _wait_until(func (): return host_link.is_joined() and guest_link.is_joined(), 12.0))
+	assert_eq(guest_link.failure, NetLink.Failure.NONE)
+	assert_false("guest: failed" in events, "that nobody has the first name says nothing of the second")
+
+
 func test_each_side_learns_when_the_other_leaves() -> void:
 	assert_true(await _join())
 	guest_link.close()
