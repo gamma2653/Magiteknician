@@ -56,6 +56,7 @@ func test_a_name() -> void:
 	assert_eq(HostAddress.read("hanas-machine.local.", USUAL), _where("hanas-machine.local.", USUAL), "a name can end with a dot")
 	assert_eq(HostAddress.read("localhost", USUAL), _where("localhost", USUAL))
 	assert_eq(HostAddress.read("HANA.Example.NET", USUAL), _where("HANA.Example.NET", USUAL))
+	assert_eq(HostAddress.read("HANA_PC:24700", USUAL), _where("HANA_PC", 24700), "Windows lets a machine be called this")
 
 
 func test_an_address_of_the_long_kind() -> void:
@@ -64,6 +65,8 @@ func test_an_address_of_the_long_kind() -> void:
 	assert_eq(HostAddress.read("[2001:db8::1]", USUAL), _where("2001:db8::1", USUAL))
 	assert_eq(HostAddress.read("[2001:db8::1]:24700", USUAL), _where("2001:db8::1", 24700), "with a port, it is in brackets")
 	assert_eq(HostAddress.read(" [::1]:24700 ", USUAL), _where("::1", 24700))
+	for whole in ["2001:db8:0:0:0:0:0:1", "2001:DB8::", "1:2:3:4:5:6:7::", "::ffff:192.168.1.20"]:
+		assert_eq(HostAddress.read(whole, USUAL), _where(whole, USUAL), whole)
 
 
 func test_any_port_can_be_joined() -> void:
@@ -78,7 +81,9 @@ func test_what_is_not_an_address_is_not_joined() -> void:
 		"hana's machine", "hana machine", "-hana.example", "hana-.example", "hana..example", ".",
 		"a".repeat(64) + ".example", "a.".repeat(130) + "example",
 		"fe80::1:24653x", "fe80::g", "[hana.example]:24653", "[]",
-		"http://hana.example", "192.168.1.20:24653:1",
+		"http://hana.example", "192.168.1.20:24653:1", "192.168.1.20:80:1",
+		"1:2:3", "a:b:c", "[1:2:3]:24700", ":::", "::1::2", "1:2:3:4:5:6:7:",
+		"1:2:3:4:5:6:7:8:9", "1:2:3:4:5:6:7:8::", "::ffff:192.168.1", "192.168.1.20::1",
 	]:
 		var read := HostAddress.read(wrong, USUAL)
 		assert_true(read.has("problem"), wrong.left(60))

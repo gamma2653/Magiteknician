@@ -154,6 +154,12 @@ func test_a_guest_joins_a_host_by_name() -> void:
 	assert_eq(guest_link.failure, NetLink.Failure.NONE)
 
 
+func test_a_name_with_two_addresses_is_joined_at_the_short_one() -> void:
+	assert_eq(NetLink.address_to_try(["2001:db8:0:0:0:0:0:1", "203.0.113.7", "203.0.113.8"]), "203.0.113.7")
+	assert_eq(NetLink.address_to_try(["2001:db8:0:0:0:0:0:1", "2001:db8:0:0:0:0:0:2"]), "2001:db8:0:0:0:0:0:1", "the long one will do if there is no other")
+	assert_eq(NetLink.address_to_try([]), "")
+
+
 func test_a_guest_learns_that_no_machine_has_the_name() -> void:
 	# The engine may say for itself that it could not find the name.
 	allow_errors = true

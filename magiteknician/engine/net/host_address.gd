@@ -26,7 +26,9 @@ const LONGEST_LABEL := 63
 ## The most of what was written that is repeated back in a problem.
 const LONGEST_SHOWN := 40
 
-const _LABEL := "^[A-Za-z0-9]([A-Za-z0-9-]*[A-Za-z0-9])?$"
+const _LABEL := "^[A-Za-z0-9_]([A-Za-z0-9_-]*[A-Za-z0-9_])?$"
+# One of the eight parts of a number of the long kind.
+const _GROUP := "^[0-9A-Fa-f]{1,4}$"
 const _DIGITS_AND_DOTS := "^[0-9.]+$"
 const _PORT := "^[0-9]{1,5}$"
 
@@ -43,7 +45,7 @@ static func read(written: String, usual_port: int) -> Dictionary:
 		if closing < 0:
 			return _problem(UNCLOSED)
 		var inside := where.substr(1, closing - 1)
-		if not inside.is_valid_ip_address():
+		if not is_number(inside):
 			return _problem(NOT_AN_ADDRESS % [_shown(inside)])
 		var after := where.substr(closing + 1)
 		if after.is_empty():
@@ -54,7 +56,7 @@ static func read(written: String, usual_port: int) -> Dictionary:
 	var colons := where.count(":")
 	if colons > 1:
 		# The long kind, with no port. Its colons are its own.
-		if where.is_valid_ip_address():
+		if is_number(where):
 			return _found(where, usual_port)
 		return _problem(NOT_AN_ADDRESS % [_shown(where)])
 	if colons == 1:
@@ -73,7 +75,7 @@ static func read(written: String, usual_port: int) -> Dictionary:
 ## Whether `host` is the number of a machine, of either kind, or could be
 ## the name of one.
 static func is_address(host: String) -> bool:
-	if host.is_valid_ip_address():
+	if is_number(host):
 		return true
 	# Numbers and dots and nothing else is meant as a number, and is not one.
 	if _matches(_DIGITS_AND_DOTS, host):
@@ -81,9 +83,44 @@ static func is_address(host: String) -> bool:
 	return is_name(host)
 
 
-## Whether `host` could be the name of a machine: parts of letters, digits
-## and hyphens between dots, none beginning or ending with a hyphen. A name
-## can end with a dot.
+## Whether `host` is the number of a machine, of either kind.
+static func is_number(host: String) -> bool:
+	if ":" in host:
+		return is_long_number(host)
+	return host.is_valid_ip_address()
+
+
+## Whether `host` is a number of the long kind: eight groups between
+## colons, or fewer with one "::" standing for those left out. The engine
+## looks at each group and not at how many there are, so it would have
+## 1:2:3 be one.
+static func is_long_number(host: String) -> bool:
+	var groups := host
+	# The last two groups can be written as a number of the short kind.
+	var last := host.substr(host.rfind(":") + 1)
+	if "." in last:
+		if not last.is_valid_ip_address():
+			return false
+		groups = host.trim_suffix(last) + "0:0"
+	var halves := groups.split("::")
+	if halves.size() > 2:
+		return false
+	var count := 0
+	for half in halves:
+		if half.is_empty():
+			continue
+		for group in half.split(":"):
+			if not _matches(_GROUP, group):
+				return false
+			count += 1
+	if halves.size() == 2:
+		return count < 8
+	return count == 8
+
+
+## Whether `host` could be the name of a machine: parts of letters, digits,
+## hyphens and underscores between dots, none beginning or ending with a
+## hyphen. A name can end with a dot.
 static func is_name(host: String) -> bool:
 	var name := host.trim_suffix(".")
 	if name.is_empty() or name.length() > LONGEST_NAME:

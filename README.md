@@ -81,7 +81,7 @@ What can be written in **Host's address**:
 | :- | :- |
 | `192.168.1.20` | That machine, at the port beside **Host a duel** |
 | `192.168.1.20:24700` | That machine, at port 24700 |
-| `duel.example.net`, `hanas-machine:24700` | The machine of that name, which is looked up first |
+| `duel.example.net`, `hanas-machine:24700` | The machine of that name, which is looked up first. If the name has both an IPv4 and an IPv6 address, the IPv4 one is joined |
 | `2001:db8::1` | An address of the long kind (IPv6), at the port beside **Host a duel** |
 | `[2001:db8::1]:24700` | An address of the long kind, at port 24700. With a port, it goes in brackets |
 

@@ -92,6 +92,9 @@ func join(address: String, port: int = DEFAULT_PORT) -> Error:
 	_joining_for = 0.0
 	if address.is_valid_ip_address():
 		return _reach(address, port)
+	# The engine remembers the names it has found. A machine at home can be
+	# given a new address while the game is open, so it is asked afresh.
+	IP.clear_cache(address)
 	_looking_up = IP.resolve_hostname_queue_item(address, IP.TYPE_ANY)
 	if _looking_up == IP.RESOLVER_INVALID_ID:
 		return ERR_BUSY
@@ -133,13 +136,23 @@ func _look_up() -> void:
 		return
 	var found := ""
 	if status == IP.RESOLVER_STATUS_DONE:
-		found = IP.get_resolve_item_address(_looking_up)
+		found = address_to_try(IP.get_resolve_item_addresses(_looking_up))
 	IP.erase_resolve_item(_looking_up)
 	_looking_up = IP.RESOLVER_INVALID_ID
 	if found.is_empty():
 		_fail(Failure.NO_SUCH_NAME)
 	elif _reach(found, _port_to_join) != OK:
 		_fail(Failure.UNREACHABLE)
+
+
+## Which of the addresses `found` for a name to set out for: the first of
+## the short kind, which is the kind a home router forwards a port to, or
+## the first there is. Empty if none was found.
+static func address_to_try(found: Array) -> String:
+	for address: String in found:
+		if not (":" in address):
+			return address
+	return "" if found.is_empty() else str(found[0])
 
 
 ## Lets go of the other side and stops hosting or joining.
