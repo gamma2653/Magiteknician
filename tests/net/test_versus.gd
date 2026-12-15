@@ -19,6 +19,7 @@ func before_each() -> void:
 	FakeLink.forget_hosts()
 	forget_settings()
 	Session.versus_name = ""
+	Session.versus_written_name = ""
 	Session.versus_foe_name = ""
 	Session.versus_spells = []
 	Session.versus_foe_spells = []
@@ -32,6 +33,7 @@ func after_each() -> void:
 	FakeLink.forget_hosts()
 	forget_settings()
 	Session.versus_name = ""
+	Session.versus_written_name = ""
 	Session.versus_foe_name = ""
 	Session.versus_spells = []
 	Session.versus_foe_spells = []
@@ -250,7 +252,23 @@ func test_back_lets_go_of_the_other_player() -> void:
 	menus[0]._on_back_pressed()
 	assert_eq(menus[0]._destination, Session.MAIN_MENU_SCENE)
 	assert_false(guest_link.is_joined())
-	assert_eq(Session.versus_name, "Hana", "the name is kept for next time")
+	assert_eq(Session.versus_written_name, "Hana", "the name is kept for next time")
+
+
+func test_a_name_the_duel_gave_is_not_kept_as_the_players_own() -> void:
+	var hosting := _menu(host_link, "Sam")
+	var joining := _menu(guest_link, "Sam")
+	hosting._on_host_pressed()
+	joining._on_join_pressed()
+	_settle()
+	hosting._on_begin_pressed()
+	_settle()
+	assert_eq(joining._destination, Session.VERSUS_ARENA_SCENE)
+	assert_eq(Session.versus_name, "Sam II", "the guest is told apart in the duel")
+	var again: Node = MENU.instantiate()
+	again.link = guest_link
+	add_managed(again)
+	assert_eq(again.player_name.text, "Sam", "and the menu is opened again with the name they wrote")
 
 
 func test_the_main_menu_leads_to_versus() -> void:
@@ -414,6 +432,50 @@ func test_a_player_who_leaves_ends_the_duel() -> void:
 	assert_eq(arenas[0].hud.overlay.subheading.text, "has left the duel")
 	assert_true(arenas[0].hud.overlay.decline.visible)
 	assert_false(arenas[0].player_circle.accepts_input)
+
+
+func test_a_host_whose_guest_has_left_cannot_be_joined_in_the_arena() -> void:
+	var arenas := _duelling()
+	guest_link.close()
+	assert_true(arenas[0].is_over)
+	assert_eq(host_link.role, NetLink.Role.NONE, "the host has stopped hosting")
+	var latecomer: FakeLink = add_managed(FakeLink.new())
+	latecomer.join("127.0.0.1")
+	latecomer.settle()
+	assert_false(latecomer.is_joined(), "so one who comes now does not wait on a duel that is over")
+	assert_eq(latecomer.failure, NetLink.Failure.NO_ANSWER)
+
+
+func test_a_host_whose_guest_left_on_the_way_is_told_so_in_the_arena() -> void:
+	var menus := _met()
+	menus[0]._on_begin_pressed()
+	# Gone while the host's menu fades out, before the arena is there.
+	guest_link.close()
+	_settle()
+	assert_false(menus[0].beacon.is_calling, "the menu on its way out calls out no duel")
+	assert_false(Session.versus_spells.is_empty(), "and leaves the arena what it was told")
+	var hosting := _arena(host_link, "Hana", "Gil", true)
+	assert_true(hosting.is_over)
+	assert_eq(hosting.hud.overlay.subheading.text, "has left the duel")
+	assert_eq(hosting.hud.overlay.body.text, "There is nobody to fight.")
+	assert_true(hosting.hud.overlay.decline.visible, "and it can be left")
+	hosting._process(VersusArenaTimes.COUNTDOWN + 0.1)
+	assert_false(hosting._begun, "no duel begins against nobody")
+	assert_eq(host_link.role, NetLink.Role.NONE, "and nobody else can join it")
+
+
+func test_a_guest_whose_host_left_on_the_way_is_told_so_and_can_leave() -> void:
+	host_link.host()
+	guest_link.join("127.0.0.1")
+	_settle()
+	# The host went after it said to begin, while the guest's menu faded out.
+	host_link.close()
+	var joining := _arena(guest_link, "Gil", "Hana", false)
+	assert_true(joining.is_over)
+	assert_eq(joining.hud.overlay.subheading.text, "has left the duel")
+	assert_false("Waiting for the host" in joining.hud.overlay.body.text, "there is nobody to wait for")
+	assert_true(joining.hud.overlay.decline.visible, "and it can be left")
+	assert_false(joining.player_circle.accepts_input)
 
 
 func test_leaving_goes_back_to_the_versus_menu() -> void:

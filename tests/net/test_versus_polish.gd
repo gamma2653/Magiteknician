@@ -31,6 +31,7 @@ func after_each() -> void:
 
 func _forget_versus() -> void:
 	Session.versus_name = ""
+	Session.versus_written_name = ""
 	Session.versus_foe_name = ""
 	Session.versus_spells = []
 	Session.versus_foe_spells = []
@@ -160,6 +161,7 @@ func test_if_they_leave_there_is_nobody_to_fight_again() -> void:
 	assert_false(arenas[0].hud.overlay.confirm.visible)
 	assert_false(arenas[0].i_want_a_rematch)
 	assert_eq(arenas[0]._destination, "")
+	assert_eq(host_link.role, NetLink.Role.NONE, "and the host no longer hosts, for nobody to join a duel that is over")
 	arenas[0].ask_for_a_rematch()
 	assert_true(arenas[0].i_want_a_rematch, "asking is allowed, and goes unanswered")
 
@@ -470,6 +472,25 @@ func test_the_list_is_not_let_grow_without_end() -> void:
 	for i in HostFinder.MOST + 5:
 		finder.hear(JSON.stringify(HostBeacon.announcement("Host %d" % [i], 24653)), "192.168.1.%d" % [i + 1])
 	assert_eq(finder.hosts.size(), HostFinder.MOST)
+
+
+func test_a_host_that_could_not_be_listed_is_listed_once_there_is_room() -> void:
+	var finder := _finder()
+	var calls := []
+	for i in HostFinder.MOST + 1:
+		calls.append(JSON.stringify(HostBeacon.announcement("Host %d" % [i], 24653)))
+	for i in calls.size():
+		finder.hear(calls[i], "192.168.1.%d" % [i + 1])
+	assert_eq(finder.hosts.size(), HostFinder.MOST, "the last has no room")
+	# Every host calls again but the first, which has gone.
+	finder.age(HostFinder.FORGET_SECONDS - 0.5)
+	for i in range(1, calls.size()):
+		finder.hear(calls[i], "192.168.1.%d" % [i + 1])
+	finder.age(1.0)
+	assert_eq(finder.hosts.size(), HostFinder.MOST - 1, "the first has been forgotten")
+	finder.hear(calls[-1], "192.168.1.%d" % [calls.size()])
+	assert_eq(finder.hosts.size(), HostFinder.MOST, "and the last is listed at its next call")
+	assert_eq(finder.hosts[-1]["name"], "Host %d" % [HostFinder.MOST])
 
 
 func test_nonsense_is_not_listed() -> void:

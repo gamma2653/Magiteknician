@@ -49,7 +49,7 @@ var _tones = null
 func _ready() -> void:
 	if link == null:
 		link = Net
-	player_name.text = Session.versus_name
+	player_name.text = Session.versus_written_name
 	# The address last written, or this machine's.
 	address.text = Settings.versus_address if not Settings.versus_address.is_empty() else DEFAULT_ADDRESS
 	begin_button.disabled = true
@@ -213,6 +213,10 @@ func _on_join_failed() -> void:
 
 
 func _on_peer_left() -> void:
+	if not _destination.is_empty():
+		# On the way to the arena, which finds nobody there and says so.
+		# What it is to be told is left as it is, and nothing is called out.
+		return
 	_forget_them()
 	if link.role == NetLink.Role.HOST:
 		status.text = "They have left. %s" % [waiting_for_a_challenger()]
@@ -279,11 +283,15 @@ func _on_back_pressed() -> void:
 	beacon.stop()
 	finder.stop()
 	# Keep the name for next time.
-	Session.versus_name = player_name.text.strip_edges()
+	Session.versus_written_name = player_name.text.strip_edges()
 	_go_to(Session.MAIN_MENU_SCENE)
 
 
 func _enter_arena(mine: String, theirs: String, hosting: bool) -> void:
+	# The name written here is kept for next time. The one in the duel can
+	# differ: the host tells two of the same name apart, and gives one to
+	# a player who wrote none.
+	Session.versus_written_name = player_name.text.strip_edges()
 	Session.versus_name = mine
 	Session.versus_foe_name = theirs
 	Session.versus_foe_spells = _their_spells

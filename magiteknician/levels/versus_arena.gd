@@ -92,6 +92,11 @@ func _ready() -> void:
 	player_circle.cast_refused.connect(hud.refuse)
 	_show_countdown()
 	hud.fade_in()
+	# They may have gone while this machine was on its way here, when the
+	# menu was leaving and nothing here was listening yet. There is then no
+	# duel to fight, and nobody to wait for.
+	if not link.is_joined():
+		_on_peer_left()
 
 
 # The spells with these ids, or every spell if there are none: a player
@@ -263,6 +268,9 @@ func _on_received(contents: Dictionary) -> void:
 
 
 func _on_peer_left() -> void:
+	# A host goes on hosting until it is told to stop. Nobody else is to
+	# join a duel that has nobody to fight in it, and wait there for ever.
+	link.close()
 	if is_over:
 		# The duel is over and they have gone. There is nobody to fight
 		# it again with.

@@ -289,6 +289,9 @@ static func problems(message: Variant) -> PackedStringArray:
 							found.append("The outcome has an effect of no known kind.")
 							break
 		BROKEN:
+			# Empty when the cast was of no spell, and that is still a message.
+			if message.get("spell") is not String:
+				found.append("The message does not say which cast came to nothing.")
 			if message.get("refused") is not bool:
 				found.append("The message does not say whether the cast was refused or broken.")
 		FINISHED:

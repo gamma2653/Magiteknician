@@ -48,6 +48,21 @@ func test_a_cast_must_name_a_spell_that_exists() -> void:
 	assert_gt(DuelProtocol.problems({"type": "begin", "spell": "no_such_spell"}).size(), 0)
 
 
+func test_a_lost_cast_must_say_which_and_how() -> void:
+	assert_eq(DuelProtocol.problems(DuelProtocol.through_json(DuelProtocol.broken(null, true))).size(), 0, "a cast of no spell can still be lost")
+	assert_gt(DuelProtocol.problems({"type": "broken", "refused": true}).size(), 0, "without a spell")
+	assert_gt(DuelProtocol.problems({"type": "broken", "spell": 3, "refused": false}).size(), 0, "with a number for a spell")
+	assert_gt(DuelProtocol.problems({"type": "broken", "spell": "spark"}).size(), 0, "without saying whether it was refused")
+
+	var mirror := DuelMirror.new(Duelist.new("Gil"), Duelist.new("Hana"))
+	var lost := []
+	mirror.cast_lost.connect(func (spell, refused): lost.append([spell, refused]))
+	assert_false(mirror.receive({"type": "broken", "refused": true}), "one that does not say which is not acted on")
+	assert_eq(lost, [])
+	assert_true(mirror.receive(DuelProtocol.through_json(DuelProtocol.broken(_spark(), true))))
+	assert_eq(lost, [[_spark(), true]])
+
+
 func test_a_stroke_must_be_whole_and_sane() -> void:
 	var good := DuelProtocol.stroke(Rune.Type.FLOW, Vector2.ZERO, 0)
 	assert_eq(DuelProtocol.problems(good).size(), 0)

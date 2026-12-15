@@ -24,8 +24,13 @@ var spell_ids: Array[StringName] = []
 ## The scene to return to when the player leaves the duel.
 var return_scene: String = MAIN_MENU_SCENE
 
-## The name the player goes by in duels against other players.
+## The name the player has in the next duel against another player. The
+## host can have given it: "Sam II" against another Sam, or "Guest" for a
+## player who wrote none.
 var versus_name: String = ""
+## The name the player wrote in the versus menu, which the menu is opened
+## with again.
+var versus_written_name: String = ""
 ## The name of the player at the other end of the next such duel.
 var versus_foe_name: String = ""
 ## Ids of the spells the player brings to the next such duel. Left empty,

@@ -65,7 +65,6 @@ func hear(text: String, address: String) -> void:
 	var where := "%s:%d" % [address, said["port"]]
 	if said.has("id"):
 		where = "%s:%d" % [said["id"], said["port"]]
-	var known := _silent_for.has(where)
 	_silent_for[where] = 0.0
 	for host in hosts:
 		if host["where"] == where:
@@ -73,7 +72,9 @@ func hear(text: String, address: String) -> void:
 				host["name"] = said["name"]
 				changed.emit()
 			return
-	if known or hosts.size() >= MOST:
+	if hosts.size() >= MOST:
+		# It is kept track of all the same, and listed on its next call once
+		# one of those listed has gone quiet.
 		return
 	hosts.append({"name": said["name"], "address": address, "port": said["port"], "where": where})
 	changed.emit()
