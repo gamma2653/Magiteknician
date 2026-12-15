@@ -525,7 +525,7 @@ static func spell_from(id: String, written: Variant) -> Spell:
 	if id.is_empty() or written is not Dictionary:
 		return null
 	var strokes: Variant = written.get("strokes")
-	var effects: Variant = written.get("effects", [])
+	var effects: Variant = written.get("effects")
 	var cost := _number(written.get("chi_cost"), NAN)
 	if strokes is not Array or strokes.is_empty() or effects is not Array or is_nan(cost) or cost < 0.0:
 		return null
@@ -549,7 +549,7 @@ static func spell_from(id: String, written: Variant) -> Spell:
 			return null
 		var kind := _whole_or_none(effect.get("kind"))
 		var amount := _number(effect.get("amount"), NAN)
-		var duration := _number(effect.get("duration", 0.0), NAN)
+		var duration := _number(effect.get("duration"), NAN)
 		if kind not in SpellEffect.Kind.values() or is_nan(amount) or amount < 0.0 or is_nan(duration) or duration < 0.0:
 			return null
 		spell.effects.append(SpellEffect.make(kind as SpellEffect.Kind, amount, duration))
