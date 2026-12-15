@@ -26,6 +26,7 @@ func after_each() -> void:
 
 func _forget_versus() -> void:
 	Session.versus_name = ""
+	Session.versus_written_name = ""
 	Session.versus_foe_name = ""
 	Session.versus_spells = []
 	Session.versus_foe_spells = []
@@ -226,6 +227,43 @@ func test_a_host_whose_challenger_has_left_takes_nobody_else() -> void:
 	stranger.settle()
 	assert_false(stranger.is_joined(), "nobody can come in to wait on a duel that is over")
 	assert_false(arenas[0].they_want_a_rematch)
+
+
+# The name that was written
+
+## A menu opened afresh, as after a duel, on a link of its own.
+func _menu_again() -> Node:
+	var link: FakeLink = add_managed(FakeLink.new())
+	var menu: Node = MENU.instantiate()
+	menu.link = link
+	add_managed(menu)
+	return menu
+
+
+func test_the_menu_keeps_the_name_that_was_written_and_not_the_duels() -> void:
+	var hosting := _menu(host_link, "Sam")
+	var joining := _menu(guest_link, " Sam ")
+	hosting._on_host_pressed()
+	joining._on_join_pressed()
+	_settle()
+	hosting._on_begin_pressed()
+	_settle()
+	assert_eq(joining._destination, Session.VERSUS_ARENA_SCENE)
+	assert_eq(Session.versus_name, "Sam II", "in the duel the guest is told apart")
+	assert_eq(Session.versus_written_name, "Sam")
+	assert_eq(_menu_again().player_name.text, "Sam", "and the menu offers what they wrote")
+
+
+func test_a_name_left_unwritten_stays_unwritten() -> void:
+	var hosting := _menu(host_link, "Hana")
+	var joining := _menu(guest_link, "")
+	hosting._on_host_pressed()
+	joining._on_join_pressed()
+	_settle()
+	hosting._on_begin_pressed()
+	_settle()
+	assert_eq(Session.versus_name, "Guest", "the duel gives them a name")
+	assert_eq(_menu_again().player_name.text, "", "which the menu does not take for theirs")
 
 
 # Finding a host nearby

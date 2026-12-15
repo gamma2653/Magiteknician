@@ -162,8 +162,14 @@ static func address_to_try(found: Array) -> String:
 	return "" if found.is_empty() else str(found[0])
 
 
-## Lets go of the other side and stops hosting or joining.
+## Lets go of the other side and stops hosting or joining. This side is not
+## told that the other has gone: `peer_left` is for the other side going,
+## and it is the other side that is told.
 func close() -> void:
+	# Forgotten first, so that nothing said of the peer while it is let go
+	# of reads as that peer leaving.
+	role = Role.NONE
+	other_peer = 0
 	if _looking_up != IP.RESOLVER_INVALID_ID:
 		_let_go.append(_looking_up)
 		_looking_up = IP.RESOLVER_INVALID_ID
@@ -171,8 +177,6 @@ func close() -> void:
 	if multiplayer.multiplayer_peer != null and multiplayer.multiplayer_peer is not OfflineMultiplayerPeer:
 		multiplayer.multiplayer_peer.close()
 	multiplayer.multiplayer_peer = OfflineMultiplayerPeer.new()
-	role = Role.NONE
-	other_peer = 0
 
 
 # Gives back the places of the names let go of that the resolver is done
@@ -257,5 +261,9 @@ func _fail(why: Failure) -> void:
 
 
 func _on_server_disconnected() -> void:
+	# The host going may already have been told, as the host's peer
+	# leaving. It is told once.
+	var was_joined := is_joined()
 	close()
-	peer_left.emit()
+	if was_joined:
+		peer_left.emit()

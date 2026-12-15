@@ -19,6 +19,7 @@ func before_each() -> void:
 	FakeLink.forget_hosts()
 	forget_settings()
 	Session.versus_name = ""
+	Session.versus_written_name = ""
 	Session.versus_foe_name = ""
 	Session.versus_spells = []
 	Session.versus_foe_spells = []
@@ -32,6 +33,7 @@ func after_each() -> void:
 	FakeLink.forget_hosts()
 	forget_settings()
 	Session.versus_name = ""
+	Session.versus_written_name = ""
 	Session.versus_foe_name = ""
 	Session.versus_spells = []
 	Session.versus_foe_spells = []
@@ -250,7 +252,7 @@ func test_back_lets_go_of_the_other_player() -> void:
 	menus[0]._on_back_pressed()
 	assert_eq(menus[0]._destination, Session.MAIN_MENU_SCENE)
 	assert_false(guest_link.is_joined())
-	assert_eq(Session.versus_name, "Hana", "the name is kept for next time")
+	assert_eq(Session.versus_written_name, "Hana", "the name is kept for next time")
 
 
 func test_the_main_menu_leads_to_versus() -> void:

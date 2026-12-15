@@ -214,6 +214,27 @@ func test_each_side_learns_when_the_other_leaves() -> void:
 	assert_false(guest_link.is_joined())
 
 
+func test_the_side_that_closes_is_not_told_it_was_left() -> void:
+	assert_true(await _join())
+	guest_link.close()
+	assert_true(await _wait_until(func (): return "host: left" in events))
+	await get_tree().create_timer(0.3).timeout
+	assert_false("guest: left" in events, "the guest let go, and was not left")
+	assert_eq(events.count("host: left"), 1)
+
+	# And the other way about, on a fresh pair.
+	port = next_port
+	next_port += 1
+	host_link.close()
+	events.clear()
+	assert_true(await _join())
+	host_link.close()
+	assert_true(await _wait_until(func (): return "guest: left" in events))
+	await get_tree().create_timer(0.3).timeout
+	assert_false("host: left" in events, "the host let go, and was not left")
+	assert_eq(events.count("guest: left"), 1, "and the guest is told once that the host has gone")
+
+
 func test_a_host_takes_one_guest() -> void:
 	assert_true(await _join())
 	var third := _link("ThirdSide")

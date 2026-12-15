@@ -60,7 +60,7 @@ var _unanswered_for: float = 0.0
 func _ready() -> void:
 	if link == null:
 		link = Net
-	player_name.text = Session.versus_name
+	player_name.text = Session.versus_written_name
 	# The address last written, or this machine's.
 	address.text = Settings.versus_address if not Settings.versus_address.is_empty() else DEFAULT_ADDRESS
 	begin_button.disabled = true
@@ -325,11 +325,14 @@ func _on_back_pressed() -> void:
 	beacon.stop()
 	finder.stop()
 	# Keep the name for next time.
-	Session.versus_name = player_name.text.strip_edges()
+	Session.versus_written_name = player_name.text.strip_edges()
 	_go_to(Session.MAIN_MENU_SCENE)
 
 
 func _enter_arena(mine: String, theirs: String, hosting: bool) -> void:
+	# What was written is kept for next time, and not the name the duel
+	# gives: that may be told apart from theirs, or made up for nobody.
+	Session.versus_written_name = player_name.text.strip_edges()
 	Session.versus_name = mine
 	Session.versus_foe_name = theirs
 	Session.versus_foe_spells = _their_spells
