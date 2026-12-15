@@ -248,7 +248,7 @@ func test_choosing_another_spell_lets_the_landing_be() -> void:
 	_cast(&"fire_bolt")
 	practice.spell_bar.choose(1)
 	assert_eq(_shown().count_of(SpellMark.Kind.STREAK), 1)
-	assert_eq(practice.result_panel.summary.text, ResultPanel.NOTHING_YET)
+	assert_eq(practice.result_panel.summary.text, ResultPanel.nothing_yet_text())
 
 
 func test_leaving_lets_the_landing_finish_and_lands_nothing_more() -> void:

@@ -57,6 +57,18 @@ func test_problems_are_reported() -> void:
 	assert_eq(off_the_circle.problems().size(), 1, "a rune outside the circle")
 
 
+func test_an_empty_first_slot_does_not_hide_a_late_start() -> void:
+	var spell := Spell.new()
+	spell.id = &"gappy"
+	spell.strokes.append(null)
+	spell.strokes.append(RuneStroke.make(FLOW, 2, Vector2.ZERO))
+	spell.strokes.append(RuneStroke.make(FLOW, 3, Vector2.ZERO))
+	var found := spell.problems()
+	assert_eq(found.size(), 2, str(found))
+	assert_true("Stroke 1 is empty." in found)
+	assert_true("The first stroke is on tick 2; a spell starts on tick 0." in found, str(found))
+
+
 func test_a_stroke_survives_a_round_trip_through_json() -> void:
 	var original := RuneStroke.make(DECAY, 7, Vector2(-12.5, 80))
 	var restored := RuneStroke.from_dict(JSON.parse_string(JSON.stringify(original.to_dict())))

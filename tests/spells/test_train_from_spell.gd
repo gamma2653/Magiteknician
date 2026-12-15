@@ -132,3 +132,54 @@ func test_a_train_can_load_the_spell_it_points_at() -> void:
 	train.spell_path = "res://magiteknician/spells/spark.tres"
 	assert_eq(train.load_from_spell_path(), OK)
 	assert_eq(train.ticks, SPARK.ticks())
+
+
+func test_an_empty_stroke_is_left_off_the_train() -> void:
+	# The inspector adds a stroke to a spell as an empty slot. The spell says
+	# so among its problems, and is laid out without it.
+	var spell := Spell.new()
+	spell.id = &"gappy"
+	spell.strokes.append(RuneStroke.make(Rune.Type.FLOW, 0, Vector2(-50, 0)))
+	spell.strokes.append(null)
+	spell.strokes.append(RuneStroke.make(Rune.Type.DECAY, 1, Vector2(50, 0)))
+	assert_true("Stroke 2 is empty." in spell.problems())
+	# What is read off the spell passes over it too, as the spell's panel and
+	# the raster of a cast read it.
+	assert_eq(spell.ticks(), [0, 1])
+	assert_eq(spell.gaps(), [1])
+	assert_eq(spell.span_ticks(), 1)
+	assert_eq(spell.formula(), "ρ + λ")
+	assert_true("2 strokes over 1 ticks" in SpellInfo.formula_text(spell), SpellInfo.formula_text(spell))
+	var train: ExpectedTrain = add_managed(ExpectedTrain.new())
+	train.load_spell(spell)
+	assert_eq(train.ticks, [0, 1])
+	assert_eq(train.bound_runes[1].rune_type, Rune.Type.DECAY)
+	var circle := SpellCircle.new()
+	circle.accepts_input = false
+	add_managed(circle)
+	circle.prepare(spell)
+	assert_eq(circle.state, SpellCircle.State.READY)
+	assert_eq(circle.expected.bound_runes.size(), 2)
+
+
+func test_the_editor_warns_of_a_rune_on_no_tick() -> void:
+	var train: ExpectedTrain = add_managed(ExpectedTrain.new())
+	train.load_spell(SPARK)
+	assert_eq(train._get_configuration_warnings(), PackedStringArray(), "a spell laid out whole has nothing to warn of")
+	var forgotten := Rune.create(Rune.Type.DECAY)
+	forgotten.name = "Forgotten"
+	train.add_child(forgotten)
+	var warnings := train._get_configuration_warnings()
+	assert_eq(warnings.size(), 1, str(warnings))
+	assert_true("Forgotten" in warnings[0], warnings[0])
+	assert_eq(Spell.from_train(train).strokes.size(), SPARK.strokes.size(), "it is not part of the spell, which is why")
+
+
+func test_the_editor_warns_of_a_spell_that_does_not_start_on_tick_0() -> void:
+	var train: ExpectedTrain = add_managed(ExpectedTrain.new())
+	train.load_spell(SPARK)
+	for rune in train.bound_runes:
+		rune.unscaled_ticks += 2
+	var warnings := train._get_configuration_warnings()
+	assert_eq(warnings.size(), 1, str(warnings))
+	assert_true("tick 0" in warnings[0], warnings[0])

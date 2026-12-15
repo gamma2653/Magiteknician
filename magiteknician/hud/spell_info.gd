@@ -35,7 +35,7 @@ func show_spell(spell: Spell) -> void:
 static func formula_text(spell: Spell) -> String:
 	return "%s
 %d strokes over %d ticks, as %s" % [
-		spell.formula(), spell.strokes.size(), spell.span_ticks(), spell.rhythm_text(),
+		spell.formula(), spell.ticks().size(), spell.span_ticks(), spell.rhythm_text(),
 	]
 
 

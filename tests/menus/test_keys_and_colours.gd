@@ -273,6 +273,15 @@ func test_the_legend_shows_the_keys_that_were_chosen() -> void:
 	assert_false("ρ: W" in legend.text)
 
 
+func test_the_practice_range_names_the_key_that_plays_the_spell() -> void:
+	assert_true(ResultPanel.nothing_yet_text().begins_with("Press Space to hear the spell"), ResultPanel.nothing_yet_text())
+	Settings.choose_key(LISTEN, KEY_TAB)
+	var practice: Node = add_managed(PRACTICE.instantiate())
+	var said: String = practice.result_panel.summary.text
+	assert_true(said.begins_with("Press Tab to hear the spell"), said)
+	assert_false("Space" in said, "and not the key it had")
+
+
 # The colours
 
 func test_the_runes_come_as_they_were_painted() -> void:

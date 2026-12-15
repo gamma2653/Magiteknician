@@ -10,7 +10,10 @@ const GRADE_COLORS: Dictionary[CastResult.Grade, Color] = {
 	CastResult.Grade.D: Color(1.0, 0.62, 0.3),
 	CastResult.Grade.FIZZLE: Color(1.0, 0.35, 0.35),
 }
-const NOTHING_YET := "Press Space to hear the spell, then strike its first rune.\nGo as fast or as slowly as you like; keep the rhythm."
+## What the panel says before anything has been cast. The %s is the key
+## that plays the spell, which is whichever the player has chosen for it:
+## see nothing_yet_text().
+const NOTHING_YET := "Press %s to hear the spell, then strike its first rune.\nGo as fast or as slowly as you like; keep the rhythm."
 
 @onready var grade: Label = %Grade
 @onready var summary: Label = %Summary
@@ -26,10 +29,16 @@ func _ready() -> void:
 func clear() -> void:
 	grade.text = "–"
 	grade.modulate = Color.WHITE
-	summary.text = NOTHING_YET
+	summary.text = nothing_yet_text()
 	tempo.text = ""
 	judgements.text = ""
 	raster.clear()
+
+
+## What the panel says before anything has been cast, naming the key that
+## plays the spell as the keys are now.
+static func nothing_yet_text() -> String:
+	return NOTHING_YET % [KeyBindings.name_of(KeyBindings.key_of(SpellCircle.LISTEN_ACTION))]
 
 
 func show_result(spell: Spell, result: CastResult) -> void:

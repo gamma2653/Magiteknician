@@ -100,6 +100,21 @@ func test_an_unfinished_cast_fizzles() -> void:
 	assert_eq(result.stroke_count, 0)
 
 
+func test_strokes_that_do_not_move_on_in_time_keep_no_rhythm() -> void:
+	var at_once := CastScorer.score(TICKS, [BEAT, BEAT, BEAT, BEAT, BEAT])
+	assert_true(at_once.rhythm_was_measured, "strokes enough to judge, and no beat they kept to")
+	assert_almost_eq(at_once.rhythm_score, 0.0)
+	assert_eq(at_once.count_of(CastResult.Judgement.MISS), TICKS.size())
+	assert_true(at_once.fizzled)
+	assert_almost_eq(at_once.potency, 0.0)
+	var backwards := CastScorer.score(TICKS, _times().map(func (t): return 5 * BEAT - t))
+	assert_true(backwards.fizzled, "nor is a cast struck back in time on the beat")
+	assert_eq(backwards.duration_usec, 0, "and it lasted no less than nothing")
+	var short := CastScorer.score([0, 1], [BEAT, BEAT])
+	assert_false(short.rhythm_was_measured, "two strokes are still never judged on their rhythm")
+	assert_false(short.fizzled)
+
+
 func test_short_spells_are_judged_on_aim_and_strays_only() -> void:
 	var result := CastScorer.score([0, 1], [0, 987_654], [0.0, 1.0])
 	assert_false(result.rhythm_was_measured)
