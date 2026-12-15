@@ -30,15 +30,23 @@ const TONE_META := &"menu_tone"
 ## its tone. An element of `buttons` that is an array is a place in the
 ## menu whose buttons share one tone. Returns the player.
 static func give(menu: Node, buttons: Array) -> Player:
-	var player := PLAYER_SCENE.instantiate() as Player
-	player.name = PLAYER_NAME
-	player.audio_streams = Loader.RESOURCES["sound"]["common_menu_map"]
+	var player := new_player()
 	menu.add_child(player)
 	for i in buttons.size():
 		var tone := tone_of(i)
 		var place: Array = buttons[i] if buttons[i] is Array else [buttons[i]]
 		for button in place:
 			sound(player, button as BaseButton, tone)
+	return player
+
+
+## A player of menu sounds with the main menu's recordings, heard at the
+## volume of the menus, for a node to put where it likes. The spell bar
+## keeps one among its own children.
+static func new_player() -> Player:
+	var player := PLAYER_SCENE.instantiate() as Player
+	player.name = PLAYER_NAME
+	player.audio_streams = Loader.RESOURCES["sound"]["common_menu_map"]
 	return player
 
 

@@ -77,8 +77,7 @@ func _ready() -> void:
 	spell_bar.spellbook = spellbook
 	spell_bar.choose(0)
 	_show_drill()
-	# The spell bar is left silent: it is the bar a duel is fought with,
-	# and is chosen from while the runes chime.
+	# The spell bar sounds for itself, as it does in a duel: see spell_bar.gd.
 	MenuTones.give(self, [$HUD/Back, drill_button, drill_again, drill_close])
 
 

@@ -7,8 +7,27 @@ extends HBoxContainer
 ##
 ## A book of more spells than there are number keys is shown a page at a
 ## time. The last slot of a page turns to the next.
+##
+## The bar has the menus' tones. Choosing another spell by hand, with a
+## click or its key or button, plays the highest, and turning the page by
+## hand the one under it, as the spells and Done do on the card on which
+## the spells to bring are chosen. They are heard at the volume of the
+## menus, not of the runes. What the bar does by itself, such as choosing
+## the first spell as a duel opens, is silent, and so is a press that
+## changes nothing: choosing the spell that is already chosen, or a key
+## with no slot. So is the cursor coming to a slot: the bar can be passed
+## over by a cursor aiming at runes, and a tone then would fall among
+## their chimes as though it were one of them.
 
 signal spell_chosen(spell: Spell)
+
+const MenuTones := preload("res://magiteknician/menus/menu_tones.gd")
+const TonePlayer := preload("res://magiteknician/menus/menu_audio_player.gd")
+## The tone a spell chosen by hand plays: every slot shares it, as the
+## buttons side by side on a row of a menu do.
+const CHOOSE_TONE := 0
+## The tone a page turned by hand plays: the place under the spells.
+const TURN_TONE := 1
 
 const SLOT_ACTION_PATTERN := "Spell-%d"
 const SLOT_MIN_SIZE := Vector2(116, 64)
@@ -31,6 +50,8 @@ var spellbook: Spellbook:
 var chosen: Spell
 ## Which page of the book is showing, counting from 0.
 var page: int = 0
+## Plays the bar's tones. Made as the bar is ready.
+var tones: TonePlayer
 
 var _group := ButtonGroup.new()
 var _slots: Array[Button] = []
@@ -40,6 +61,10 @@ var _chi: float = INF
 
 
 func _ready() -> void:
+	# Kept among the internal children, so that the children of the bar are
+	# its slots and nothing else.
+	tones = MenuTones.new_player()
+	add_child(tones, false, Node.INTERNAL_MODE_BACK)
 	_rebuild()
 
 
@@ -95,6 +120,29 @@ func turn_page() -> void:
 	_lay_out()
 
 
+# The player has chosen the spell at `index` in the book: with a click on
+# its slot, or its key or button. It sounds only if another spell is
+# chosen than the one that was.
+func _choose_by_hand(index: int) -> void:
+	var before := chosen
+	if choose(index) and chosen != before:
+		_sound(CHOOSE_TONE)
+
+
+# The player has turned the page: with a click on More, or its key or
+# button. A book of one page has no other page to turn to.
+func _turn_by_hand() -> void:
+	if page_count() < 2:
+		return
+	turn_page()
+	_sound(TURN_TONE)
+
+
+func _sound(tone: int) -> void:
+	if tones != null:
+		tones.play_tone(tone)
+
+
 ## Dims the slots whose spells cost more than `chi`. They can still be
 ## chosen: a caster may want a spell laid out while the chi for it comes in.
 func show_affordable(chi: float) -> void:
@@ -145,7 +193,7 @@ func _lay_out() -> void:
 		var detail := SpellInfo.cost_text(spell) if show_costs else spell.formula()
 		slot.text = "%s  %s\n%s" % [KeyBindings.hint_of(SLOT_ACTION_PATTERN % [i + 1]), spell.display_name, detail]
 		slot.tooltip_text = "%s\n%s" % [spell.description, SpellInfo.effect_text(spell)]
-		slot.pressed.connect(choose.bind(first + i))
+		slot.pressed.connect(_choose_by_hand.bind(first + i))
 		if spell == chosen:
 			slot.set_pressed_no_signal(true)
 		add_child(slot)
@@ -153,7 +201,7 @@ func _lay_out() -> void:
 	if page_count() > 1:
 		_turn = _new_slot()
 		_turn.text = "%s  %s\n%d of %d" % [KeyBindings.hint_of(SLOT_ACTION_PATTERN % [Spellbook.MAX_SLOTS]), TURN_TEXT, page + 1, page_count()]
-		_turn.pressed.connect(turn_page)
+		_turn.pressed.connect(_turn_by_hand)
 		add_child(_turn)
 	if _chi < INF:
 		show_affordable(_chi)
@@ -190,10 +238,10 @@ func _answer(event: InputEvent) -> void:
 	for i in _slots.size():
 		var action := SLOT_ACTION_PATTERN % [i + 1]
 		if InputMap.has_action(action) and event.is_action_pressed(action):
-			choose(_first_on_page() + i)
+			_choose_by_hand(_first_on_page() + i)
 			get_viewport().set_input_as_handled()
 			return
 	var turn := SLOT_ACTION_PATTERN % [Spellbook.MAX_SLOTS]
 	if _turn != null and InputMap.has_action(turn) and event.is_action_pressed(turn):
-		turn_page()
+		_turn_by_hand()
 		get_viewport().set_input_as_handled()
