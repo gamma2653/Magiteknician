@@ -64,15 +64,23 @@ func take(event: Dictionary) -> bool:
 
 
 ## Takes `written`, the fingerprints of the spells brought as the host's
-## game has them. A spell this game has differently is changed already, and
-## the recording will say so. Returns false if they could not be taken; the
-## recording is still whole, and does not know its spells.
+## game has them. A spell this game has as the host had it is kept, and the
+## copy is played with it as it was, however it is tuned later. A spell
+## this game has differently is changed already: how the host had it is not
+## known here, so it is played as it is now, and the recording will say so.
+## Returns false if they could not be taken; the recording is still whole,
+## and does not know its spells.
 func take_fingerprints(written: Variant) -> bool:
 	var taken: Variant = DuelRecording.fingerprints_from(written)
 	if taken is not Dictionary or _has_finished:
 		return false
 	recording.fingerprints = taken
 	recording.knows_its_spells = true
+	recording.definitions = {}
+	for id: String in taken:
+		var spell := SpellLibrary.find(StringName(id))
+		if spell != null and spell.fingerprint() == taken[id]:
+			recording.keep_definition(spell)
 	return true
 
 
