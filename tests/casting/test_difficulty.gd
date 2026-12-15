@@ -16,11 +16,13 @@ const HARD := CastTuning.Difficulty.HARD
 func before_each() -> void:
 	Session.clear()
 	forget_settings()
+	FakeLink.forget_hosts()
 
 
 func after_each() -> void:
 	Session.clear()
 	forget_settings()
+	FakeLink.forget_hosts()
 
 
 # The tuning
@@ -203,7 +205,15 @@ func test_the_practice_range_judges_at_the_difficulty_chosen() -> void:
 # Versus
 
 func _versus_arena(hosting: bool) -> Node:
+	# An arena is entered by two who are joined. One entered alone says
+	# that there is nobody to fight.
 	var link: FakeLink = add_managed(FakeLink.new())
+	var other: FakeLink = add_managed(FakeLink.new())
+	var hosting_link: FakeLink = link if hosting else other
+	var joining_link: FakeLink = other if hosting else link
+	hosting_link.host()
+	joining_link.join("127.0.0.1")
+	joining_link.settle()
 	Session.versus_is_host = hosting
 	var arena: Node = VERSUS_ARENA.instantiate()
 	arena.link = link
