@@ -302,6 +302,25 @@ func test_a_host_heard_while_the_list_was_full_is_listed_when_there_is_room() ->
 		assert_eq(finder.hosts[0]["name"], "Late")
 
 
+func test_a_host_that_was_never_listed_going_quiet_changes_nothing() -> void:
+	var finder: HostFinder = add_managed(HostFinder.new())
+	finder.set_process(false)
+	var listed: Array[String] = []
+	for i in HostFinder.MOST:
+		listed.append(JSON.stringify(HostBeacon.announcement("Host %d" % [i], 24653)))
+		finder.hear(listed[i], "192.168.1.%d" % [i + 1])
+	# Heard once while the list was full, and never again.
+	finder.hear(JSON.stringify(HostBeacon.announcement("Late", 24653)), "192.168.1.100")
+	var changes := [0]
+	finder.changed.connect(func (): changes[0] += 1)
+	for second in 5:
+		for i in HostFinder.MOST:
+			finder.hear(listed[i], "192.168.1.%d" % [i + 1])
+		finder.age(1.0)
+	assert_eq(changes[0], 0, "the list shown is as it was, and is not made afresh")
+	assert_eq(finder.hosts.size(), HostFinder.MOST)
+
+
 # What the host says of a cast that came to nothing
 
 func test_a_cast_that_came_to_nothing_must_be_named_properly() -> void:

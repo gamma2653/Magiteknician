@@ -65,17 +65,19 @@ func hear(text: String, address: String) -> void:
 	var where := "%s:%d" % [address, said["port"]]
 	if said.has("id"):
 		where = "%s:%d" % [said["id"], said["port"]]
-	_silent_for[where] = 0.0
 	for host in hosts:
 		if host["where"] == where:
+			_silent_for[where] = 0.0
 			if host["name"] != said["name"]:
 				host["name"] = said["name"]
 				changed.emit()
 			return
 	# A host heard while the list was full is listed the next time it is
-	# heard with room for it.
+	# heard with room for it. Until then it is not timed: one that was never
+	# listed going quiet changes nothing in the list.
 	if hosts.size() >= MOST:
 		return
+	_silent_for[where] = 0.0
 	hosts.append({"name": said["name"], "address": address, "port": said["port"], "where": where})
 	changed.emit()
 
