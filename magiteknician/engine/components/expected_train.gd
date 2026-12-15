@@ -42,7 +42,9 @@ func _process(_delta):
 	if Engine.is_editor_hint():
 		queue_redraw()
 
-## Replaces the runes on this train with the strokes of `new_spell`.
+## Replaces the runes on this train with the strokes of `new_spell`. An
+## empty stroke, as the inspector adds one, is passed over: it is no rune
+## to strike, and Spell.problems() says it is there.
 func load_spell(new_spell: Spell):
 	clear_runes()
 	spell = new_spell
@@ -50,6 +52,8 @@ func load_spell(new_spell: Spell):
 		rearm()
 		return
 	for stroke in spell.strokes:
+		if stroke == null:
+			continue
 		var rune = Rune.create(stroke.rune)
 		rune.unscaled_ticks = stroke.tick
 		rune.position = stroke.position
@@ -74,6 +78,8 @@ func save_as_spell(path: String = spell_path) -> Error:
 		saved = Spell.new()
 		saved.id = path.get_file().get_basename()
 	saved.strokes = Spell.from_train(self).strokes
+	for problem in _left_out():
+		push_warning("%s: %s" % [path, problem])
 	for problem in saved.problems():
 		push_warning("%s: %s" % [path, problem])
 	return ResourceSaver.save(saved, path)
@@ -160,10 +166,26 @@ func _get_configuration_warnings() -> PackedStringArray:
 	var errors = []
 	if not bound_runes and spell_path.is_empty():
 		errors.append("No runes were found on this train. Please add a rune to make this train valid.")
+	# A rune on no tick is not part of the spell, and would be left out of
+	# it without a word.
+	for problem in _left_out():
+		errors.append(problem)
+	var bound = bound_runes
+	if not bound.is_empty() and bound[0].unscaled_ticks != 0:
+		errors.append("The first rune, [%s], is on tick %d; a spell starts on tick 0." % [bound[0].name, bound[0].unscaled_ticks])
 	# check for timing coherency
 	var curr_tick = -1
-	for rune in bound_runes:
+	for rune in bound:
 		if rune.unscaled_ticks <= curr_tick:
 			errors.append("Rune [%s] does not pass the coherency check. Prior tick was %d, this one had %d." % [rune.name, curr_tick, rune.unscaled_ticks])
 		curr_tick = rune.unscaled_ticks
 	return errors
+
+# What is to be said of each rune on the train that is on no tick, and so
+# is not part of the spell.
+func _left_out() -> PackedStringArray:
+	var found: PackedStringArray = []
+	for rune in runes:
+		if not rune.is_bound():
+			found.append("Rune [%s] has no Unscaled Ticks, so it is left out of the spell. Give it the tick it falls on." % [rune.name])
+	return found

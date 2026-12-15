@@ -32,7 +32,7 @@ A spell is laid out as ghosts of its runes, joined in order by flow lines. The r
 
 Your first two strokes set the tempo. From the third, a ring closes on the next rune and meets its edge when the rune falls due *at the tempo you set*. Strike each rune as its ring closes and the cast is perfect, however fast or slow the first gap was.
 
-Pressing a rune's key anywhere but on the rune that is next is a stray, and strays weaken the cast.
+Once a cast has begun, pressing a rune's key anywhere but on the rune that is next is a stray, and strays weaken the cast. Before its first rune is struck, such a key does nothing.
 
 When a cast is over its beat goes on: the ring on the first rune of the next spell closes once a beat. Begin the next cast as the ring closes, at the tempo of the last, and it is **in cadence**, and stronger for it. See *Cadence* below.
 
@@ -453,7 +453,7 @@ Five ideas hold it together.
 In the editor:
 
 1. Add a node with the `ExpectedTrain` script to a scene. Its origin is the centre of the spell circle.
-2. Add runes under it (`engine/components/runes/*.tscn`), place them, and set each one's **Unscaled Ticks**. The first is on tick 0 and each later one on a later tick.
+2. Add runes under it (`engine/components/runes/*.tscn`), place them, and set each one's **Unscaled Ticks**. The first is on tick 0 and each later one on a later tick. A rune whose ticks are not set is not part of the spell; the train shows a warning until every rune has them.
 3. Set **Spell Path** to `res://magiteknician/spells/<id>.tres` and press **Save runes to spell file**.
 4. Open the new `.tres` and give it a name, a description, a school, a rank, a chi cost and its effects.
 

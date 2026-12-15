@@ -50,7 +50,7 @@ func test_choosing_a_spell_lays_it_out() -> void:
 
 func test_a_cast_is_reported_on_the_panel() -> void:
 	var panel: ResultPanel = practice.result_panel
-	assert_eq(panel.summary.text, ResultPanel.NOTHING_YET)
+	assert_eq(panel.summary.text, ResultPanel.nothing_yet_text())
 	var result := _cast()
 	assert_eq(panel.grade.text, "S")
 	assert_eq(panel.summary.text, ResultPanel.summary_text(result))
@@ -62,7 +62,7 @@ func test_a_cast_is_reported_on_the_panel() -> void:
 func test_choosing_another_spell_clears_the_panel() -> void:
 	_cast()
 	practice.spell_bar.choose(1)
-	assert_eq(practice.result_panel.summary.text, ResultPanel.NOTHING_YET)
+	assert_eq(practice.result_panel.summary.text, ResultPanel.nothing_yet_text())
 	assert_eq(practice.result_panel.tempo.text, "")
 
 
