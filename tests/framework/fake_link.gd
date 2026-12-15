@@ -21,11 +21,19 @@ var other: FakeLink
 var sent: Array = []
 ## What host() and join() answer. Set to something else to have them fail.
 var answer: Error = OK
+## Why the last join failed, as NetLink says it.
+var failure: NetLink.Failure = NetLink.Failure.NONE
+## How long a guest waits for a host, as NetLink has it.
+var join_timeout_seconds: float = 6.0
+## Set to have a join fail for this reason, whether or not a host is there.
+var fails_with: NetLink.Failure = NetLink.Failure.NONE
 ## Hosts that can be joined, by address.
 static var hosts: Dictionary = {}
 
 var _waiting: Array = []
 var _address: String = ""
+# The address a guest was given, without its port.
+var _joined_at: String = ""
 
 
 ## Forgets every host. Call between tests.
@@ -48,6 +56,8 @@ func join(address: String, port: int = NetLink.DEFAULT_PORT) -> Error:
 	if answer != OK:
 		return answer
 	role = NetLink.Role.GUEST
+	failure = NetLink.Failure.NONE
+	_joined_at = address
 	_address = "%s:%d" % [address, port]
 	return OK
 
@@ -57,8 +67,13 @@ func join(address: String, port: int = NetLink.DEFAULT_PORT) -> Error:
 func settle() -> void:
 	if role == NetLink.Role.GUEST and other == null:
 		var found: FakeLink = hosts.get(_address)
-		if found == null or found.other != null:
+		var why := fails_with
+		if why == NetLink.Failure.NONE and (found == null or found.other != null):
+			# Hosts here are known by number, so a name is nobody's.
+			why = NetLink.Failure.NO_ANSWER if _joined_at.is_valid_ip_address() else NetLink.Failure.NO_SUCH_NAME
+		if why != NetLink.Failure.NONE:
 			role = NetLink.Role.NONE
+			failure = why
 			join_failed.emit()
 		else:
 			other = found

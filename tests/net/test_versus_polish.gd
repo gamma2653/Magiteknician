@@ -3,7 +3,6 @@ extends TestCase
 
 const MENU := preload("res://magiteknician/menus/versus_menu.tscn")
 const ARENA := preload("res://magiteknician/levels/versus_arena.tscn")
-const VersusMenu := preload("res://magiteknician/menus/versus_menu.gd")
 const BEAT := 100_000
 ## A port for the tests to call out and listen on, which is not the game's.
 const TEST_PORT := 24811
@@ -228,14 +227,14 @@ func test_a_host_on_another_port_can_be_joined() -> void:
 
 
 func test_an_address_can_have_its_port_written_after_it() -> void:
-	assert_eq(VersusMenu.where_to_join("192.168.1.20", 24653), {"address": "192.168.1.20", "port": 24653})
-	assert_eq(VersusMenu.where_to_join(" 192.168.1.20:24700 ", 24653), {"address": "192.168.1.20", "port": 24700})
-	assert_eq(VersusMenu.where_to_join("hanas-machine.local:24700", 24653), {"address": "hanas-machine.local", "port": 24700})
-	assert_eq(VersusMenu.where_to_join("hanas-machine", 24700), {"address": "hanas-machine", "port": 24700})
-	assert_eq(VersusMenu.where_to_join("fe80::1", 24653), {"address": "fe80::1", "port": 24653}, "an address of the long kind has colons of its own")
-	assert_eq(VersusMenu.where_to_join("192.168.1.20:80", 24653)["port"], 1024)
-	assert_eq(VersusMenu.where_to_join("192.168.1.20:", 24653), {"address": "192.168.1.20:", "port": 24653})
-	assert_eq(VersusMenu.where_to_join("   ", 24653), {})
+	assert_eq(HostAddress.read("192.168.1.20", 24653), {"address": "192.168.1.20", "port": 24653})
+	assert_eq(HostAddress.read(" 192.168.1.20:24700 ", 24653), {"address": "192.168.1.20", "port": 24700})
+	assert_eq(HostAddress.read("hanas-machine.local:24700", 24653), {"address": "hanas-machine.local", "port": 24700})
+	assert_eq(HostAddress.read("hanas-machine", 24700), {"address": "hanas-machine", "port": 24700})
+	assert_eq(HostAddress.read("fe80::1", 24653), {"address": "fe80::1", "port": 24653}, "an address of the long kind has colons of its own")
+	assert_eq(HostAddress.read("192.168.1.20:80", 24653)["port"], 80, "a router can send any port on to the host's")
+	assert_true(HostAddress.read("192.168.1.20:", 24653).has("problem"))
+	assert_true(HostAddress.read("   ", 24653).has("problem"))
 
 
 # Calling out, and hearing
@@ -431,11 +430,15 @@ func test_pressing_a_host_joins_it() -> void:
 	hosting.port_box.value = 24700
 	hosting._on_host_pressed()
 	var joining := _menu(guest_link, "Gil")
+	# Both menus share one Settings here, so the joining one has picked up
+	# the host's port. Gil's own machine would be on the usual one.
+	joining.port_box.value = NetLink.DEFAULT_PORT
+	assert_ne(joining.port(), 24700, "the host is on another port than the one beside Host")
 	joining.finder.hear(JSON.stringify(HostBeacon.announcement("Hana", 24700)), "127.0.0.1")
 	(joining.nearby.get_child(0) as Button).pressed.emit()
 	_settle()
 	assert_eq(guest_link.other, host_link)
-	assert_eq(joining.address.text, "127.0.0.1")
+	assert_eq(joining.address.text, "127.0.0.1:24700", "with the port it is on, which is not the one beside Host")
 	assert_true("Joined Hana" in joining.status.text)
 	assert_true((joining.nearby.get_child(0) as Button).disabled, "one host at a time")
 
