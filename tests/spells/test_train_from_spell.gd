@@ -143,6 +143,13 @@ func test_an_empty_stroke_is_left_off_the_train() -> void:
 	spell.strokes.append(null)
 	spell.strokes.append(RuneStroke.make(Rune.Type.DECAY, 1, Vector2(50, 0)))
 	assert_true("Stroke 2 is empty." in spell.problems())
+	# What is read off the spell passes over it too, as the spell's panel and
+	# the raster of a cast read it.
+	assert_eq(spell.ticks(), [0, 1])
+	assert_eq(spell.gaps(), [1])
+	assert_eq(spell.span_ticks(), 1)
+	assert_eq(spell.formula(), "ρ + λ")
+	assert_true("2 strokes over 1 ticks" in SpellInfo.formula_text(spell), SpellInfo.formula_text(spell))
 	var train: ExpectedTrain = add_managed(ExpectedTrain.new())
 	train.load_spell(spell)
 	assert_eq(train.ticks, [0, 1])

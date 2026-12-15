@@ -59,10 +59,12 @@ const FINGERPRINT_LENGTH := 16
 @export var effects: Array[SpellEffect] = []
 
 
-## The spell's rhythm: the tick of each stroke, in order.
+## The spell's rhythm: the tick of each stroke, in order. An empty stroke,
+## as the inspector adds one, is passed over here and in everything below
+## that reads the strokes, as it is when the spell is laid out on a circle.
 func ticks() -> Array[int]:
 	var result: Array[int] = []
-	for stroke in strokes:
+	for stroke in _filled():
 		result.append(stroke.tick)
 	return result
 
@@ -70,17 +72,19 @@ func ticks() -> Array[int]:
 ## Ticks from the first stroke to the last. Multiplied by a caster's tempo,
 ## this is how long the spell takes them to cast.
 func span_ticks() -> int:
-	if strokes.is_empty():
+	var filled := _filled()
+	if filled.is_empty():
 		return 0
-	return strokes[-1].tick - strokes[0].tick
+	return filled[-1].tick - filled[0].tick
 
 
 ## The ticks from each stroke to the next, in order. It is the rhythm
 ## with the tempo taken out: "1 2 1 2" is short, long, short, long.
 func gaps() -> Array[int]:
+	var filled := _filled()
 	var result: Array[int] = []
-	for i in range(1, strokes.size()):
-		result.append(strokes[i].tick - strokes[i - 1].tick)
+	for i in range(1, filled.size()):
+		result.append(filled[i].tick - filled[i - 1].tick)
 	return result
 
 
@@ -99,7 +103,7 @@ func is_even() -> bool:
 ## How many times each rune appears, keyed by rune type.
 func rune_counts() -> Dictionary[Rune.Type, int]:
 	var counts: Dictionary[Rune.Type, int] = {}
-	for stroke in strokes:
+	for stroke in _filled():
 		counts[stroke.rune] = counts.get(stroke.rune, 0) + 1
 	return counts
 
@@ -128,18 +132,21 @@ func problems(must_fit_circle: bool = true) -> PackedStringArray:
 		found.append("The spell has no strokes.")
 		return found
 	var previous_tick := -1
+	# The first stroke that is there, which need not be the first slot.
+	var first := true
 	for i in strokes.size():
 		var stroke := strokes[i]
 		if stroke == null:
 			found.append("Stroke %d is empty." % [i + 1])
 			continue
-		if i == 0 and stroke.tick != 0:
+		if first and stroke.tick != 0:
 			found.append("The first stroke is on tick %d; a spell starts on tick 0." % [stroke.tick])
-		if i > 0 and stroke.tick <= previous_tick:
+		if not first and stroke.tick <= previous_tick:
 			found.append(
 				"Stroke %d is on tick %d, which is not after tick %d of the stroke before it."
 				% [i + 1, stroke.tick, previous_tick]
 			)
+		first = false
 		previous_tick = stroke.tick
 		if must_fit_circle and stroke.position.length() > CIRCLE_RADIUS:
 			found.append(
@@ -193,6 +200,15 @@ func fits_circle() -> bool:
 		if stroke != null and stroke.position.length() > CIRCLE_RADIUS:
 			return false
 	return true
+
+
+# The strokes that are there: every one but the empty slots.
+func _filled() -> Array[RuneStroke]:
+	var found: Array[RuneStroke] = []
+	for stroke in strokes:
+		if stroke != null:
+			found.append(stroke)
+	return found
 
 
 ## Reads a spell off a train whose runes were placed in the editor.
