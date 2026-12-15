@@ -199,7 +199,9 @@ func test_the_guests_recording_plays_out_as_the_hosts() -> void:
 	assert_eq(_lines(guests.duel), _lines(hosts.duel), "cast for cast")
 	assert_eq(guests.duel.outcomes.size(), 3, "Hana's second Spark too, which she cast without laying it out again")
 	for i in mini(live.outcomes.size(), guests.duel.outcomes.size()):
-		assert_eq(guests.duel.outcomes[i].spell, live.outcomes[i].spell)
+		# The recording is played with the spells it kept, which are copies.
+		assert_eq(guests.duel.outcomes[i].spell.id, live.outcomes[i].spell.id)
+		assert_eq(guests.duel.outcomes[i].spell.fingerprint(), live.outcomes[i].spell.fingerprint())
 		assert_eq(guests.duel.outcomes[i].result.grade, live.outcomes[i].result.grade)
 		assert_almost_eq(guests.duel.outcomes[i].result.quality, live.outcomes[i].result.quality, 1e-6)
 	assert_eq(guests.duel.player.display_name, "Gil", "with the guest on the player's side")

@@ -187,8 +187,10 @@ func test_a_tuned_spell_does_not_change_a_replay() -> void:
 	assert_not_null(read)
 	var again: ReplayPlayer = await _play(read)
 	assert_eq(_lines(again.duel), lines, "and so when it has been written and read")
-	assert_true("as it was then" in read.spell_changes(), read.spell_changes())
-	assert_false("as it is now" in read.spell_changes(), read.spell_changes())
+	# Every blow was tuned, so more than one spell has changed, and they are
+	# spoken of together.
+	assert_true("as it was then" in read.spell_changes() or "as they were then" in read.spell_changes(), read.spell_changes())
+	assert_false("as it is now" in read.spell_changes() or "as they are now" in read.spell_changes(), read.spell_changes())
 
 
 func test_a_recording_from_before_plays_its_spells_as_they_are_now() -> void:
@@ -205,7 +207,7 @@ func test_a_recording_from_before_plays_its_spells_as_they_are_now() -> void:
 	var player: ReplayPlayer = await _play(older)
 	assert_ne(_lines(player.duel), lines, "its spells are as they are now")
 	assert_true("as it is now" in older.spell_changes() or "as they are now" in older.spell_changes(), older.spell_changes())
-	assert_false("as it was then" in older.spell_changes(), older.spell_changes())
+	assert_false("as it was then" in older.spell_changes() or "as they were then" in older.spell_changes(), older.spell_changes())
 
 
 func test_a_recording_of_the_first_shape_can_be_read_or_says_what_is_wrong() -> void:

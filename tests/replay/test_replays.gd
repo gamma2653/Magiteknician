@@ -516,7 +516,10 @@ func test_the_recording_of_a_duel_in_the_arena_plays_out_as_it_did() -> void:
 	var player: ReplayPlayer = await _play(recording)
 	assert_eq(player.duel.outcomes.size(), arena.duel.outcomes.size())
 	for i in arena.duel.outcomes.size():
-		assert_eq(player.duel.outcomes[i].spell, arena.duel.outcomes[i].spell)
+		# The replay casts the spells the recording kept, which are copies: the
+		# same spell, with the same rules, and not the same object.
+		assert_eq(player.duel.outcomes[i].spell.id, arena.duel.outcomes[i].spell.id)
+		assert_eq(player.duel.outcomes[i].spell.fingerprint(), arena.duel.outcomes[i].spell.fingerprint())
 		assert_eq(player.duel.outcomes[i].result.grade, arena.duel.outcomes[i].result.grade)
 		assert_almost_eq(player.duel.outcomes[i].damage_dealt(), arena.duel.outcomes[i].damage_dealt(), 0.001)
 
