@@ -27,8 +27,9 @@ func watch(duel_: Duel, occasion: String = "duel", opponent_title: String = "") 
 	recording.game_version = SelfCheck.version()
 	recording.recorded_at = Time.get_datetime_string_from_system(false, false)
 	recording.occasion = occasion
-	recording.describe_side(DuelRecording.PLAYER, duel.player)
-	recording.describe_side(DuelRecording.OPPONENT, duel.opponent, opponent_title)
+	# How strictly each side was judged, so that it is judged so again.
+	recording.describe_side(DuelRecording.PLAYER, duel.player, "", duel.player_difficulty)
+	recording.describe_side(DuelRecording.OPPONENT, duel.opponent, opponent_title, duel.opponent_difficulty)
 	# The rules of what they brought, so that the recording can say later
 	# whether any of them has changed.
 	recording.note_spells()

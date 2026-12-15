@@ -31,6 +31,9 @@ const STOP_TEXT := "Stop drill"
 ## What the button under a drill's summary says. It drills the spell that
 ## is on the circle, which is another if another was chosen.
 const AGAIN_TEXT := "Drill %s"
+## What is said under Back of how the casts are judged, when it is not as
+## the game was tuned.
+const JUDGED_TEXT := "Judged at %s"
 
 @onready var circle: SpellCircle = $SpellCircle
 @onready var spell_bar: SpellBar = %SpellBar
@@ -43,6 +46,7 @@ const AGAIN_TEXT := "Drill %s"
 @onready var drill_body: Label = %DrillBody
 @onready var drill_again: Button = %DrillAgain
 @onready var drill_close: Button = %DrillClose
+@onready var difficulty_label: Label = %Difficulty
 
 ## The spells on offer. Left empty, the range offers every spell there is.
 @export var spellbook: Spellbook
@@ -63,6 +67,7 @@ var _leaving: bool = false
 
 func _ready() -> void:
 	$HUD/FadeTransition.end_transition()
+	judge_at(Settings.difficulty)
 	spell_bar.spell_chosen.connect(_on_spell_chosen)
 	_put_up_the_target()
 	circle.cast_finished.connect(_on_cast_finished)
@@ -75,6 +80,14 @@ func _ready() -> void:
 	# The spell bar is left silent: it is the bar a duel is fought with,
 	# and is chosen from while the runes chime.
 	MenuTones.give(self, [$HUD/Back, drill_button, drill_again, drill_close])
+
+
+## Has the circle judge casts at `difficulty`, and says so under Back when
+## it is not Normal. The range does this as it opens, at the difficulty
+## chosen in the options.
+func judge_at(difficulty: CastTuning.Difficulty) -> void:
+	circle.tuning = CastScorer.default_tuning().at_difficulty(difficulty)
+	difficulty_label.text = "" if difficulty == CastTuning.Difficulty.NORMAL else JUDGED_TEXT % [CastTuning.difficulty_name(difficulty)]
 
 
 func _on_spell_chosen(spell: Spell) -> void:

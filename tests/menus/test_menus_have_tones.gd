@@ -157,6 +157,8 @@ func test_the_options_have_tones() -> void:
 	options.full_screen.mouse_entered.emit()
 	assert_eq(primary.stream, _sounds()["opt4_sel"], "the window is the fourth")
 	assert_almost_eq(primary.pitch_scale, 1.0)
+	options.hard.mouse_entered.emit()
+	assert_eq(primary.stream, _sounds()["opt3_sel"], "the difficulties share the timing's tone")
 
 	var key: Button = options.key_button_of(KeyBindings.REBINDABLE[0])
 	key.mouse_entered.emit()

@@ -373,7 +373,8 @@ func test_the_key_card_is_on_the_screen_on_either_page() -> void:
 	assert_true(options.keys_note.text.begins_with("Space cannot be used"), options.keys_note.text)
 	await get_tree().process_frame
 	await get_tree().process_frame
-	assert_lt(options.get_node("KeyCard").get_global_rect().end.y, 584.0, "the spell page is clear of the button under it")
+	var back_top: float = options.get_node("ButtonManager/Back").get_global_rect().position.y
+	assert_lt(options.get_node("KeyCard").get_global_rect().end.y, back_top - 4.0, "the spell page is clear of the button under it")
 
 
 func test_a_rune_is_not_put_on_the_mouse_in_the_options() -> void:

@@ -39,6 +39,14 @@ var winner: Duelist
 ## How casts are judged when nothing is interfering. A chilled duelist is
 ## judged by a stricter copy of it.
 var tuning: CastTuning = CastScorer.default_tuning()
+## How forgiving the timing of each side's casts is: `tuning` widened or
+## narrowed as CastTuning.at_difficulty() says. The duel arena gives the
+## player the difficulty chosen in the options. An NPC is judged at Normal:
+## it is given hands, and how well it casts follows, so a gentler judge
+## would only make it stronger. A duel between two players is at Normal on
+## both sides. Set them before setup().
+var player_difficulty: CastTuning.Difficulty = CastTuning.Difficulty.NORMAL
+var opponent_difficulty: CastTuning.Difficulty = CastTuning.Difficulty.NORMAL
 ## Seconds the duel has been running.
 var elapsed_seconds: float = 0.0
 ## The verdict on every cast the player finished, in order.
@@ -84,8 +92,9 @@ func setup(
 	for side in [[player, player_circle], [opponent, opponent_circle]]:
 		var duelist: Duelist = side[0]
 		var circle: SpellCircle = side[1]
-		circle.tuning = tuning
-		duelist.precision_changed.connect(_on_precision_changed.bind(circle))
+		var judged_by := tuning_for(duelist)
+		circle.tuning = judged_by
+		duelist.precision_changed.connect(_on_precision_changed.bind(circle, judged_by))
 		duelist.interrupted.connect(_on_interrupted.bind(duelist))
 		circle.cast_abandoned.connect(func (_spell):
 			duelist.casting = null
@@ -160,6 +169,13 @@ func has_escalated() -> bool:
 	return elapsed_seconds > ESCALATION_STARTS
 
 
+## How `duelist`'s casts are judged when nothing is interfering: `tuning`
+## at the difficulty of their side. At any difficulty but Normal it is a
+## new copy.
+func tuning_for(duelist: Duelist) -> CastTuning:
+	return tuning.at_difficulty(player_difficulty if duelist == player else opponent_difficulty)
+
+
 func player_won() -> bool:
 	return state == State.OVER and winner == player
 
@@ -183,8 +199,9 @@ static func _mean_quality(casts: Array[CastResult]) -> float:
 	return total / casts.size()
 
 
-func _on_precision_changed(precision: float, circle: SpellCircle) -> void:
-	circle.tuning = tuning if is_equal_approx(precision, 1.0) else tuning.stricter(precision)
+# A chill narrows the windows from wherever the difficulty put them.
+func _on_precision_changed(precision: float, circle: SpellCircle, judged_by: CastTuning) -> void:
+	circle.tuning = judged_by if is_equal_approx(precision, 1.0) else judged_by.stricter(precision)
 
 
 func _on_interrupted(_spell: Spell, duelist: Duelist) -> void:

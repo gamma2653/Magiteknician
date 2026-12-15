@@ -3,7 +3,37 @@ extends Resource
 ## The numbers that decide how strictly a cast is judged.
 ##
 ## They live in a Resource, rather than as constants in the scorer, so that
-## a difficulty setting or a practice mode can swap the whole set.
+## the whole set can be swapped: a chilled caster is judged by a stricter
+## copy, and the player by the copy for the difficulty chosen in the
+## options (at_difficulty()).
+
+## How forgiving the timing of a cast is. The player chooses one in the
+## options (Settings.difficulty). An NPC, and either side of a duel between
+## two players, is judged at NORMAL.
+enum Difficulty {
+	## Every timing window is wider.
+	EASY,
+	## The windows the game was tuned with.
+	NORMAL,
+	## Every timing window is narrower.
+	HARD,
+}
+
+## What each difficulty is written down as, in the options and in a
+## recording. A difficulty goes by its name, so the files outlive a change
+## to the order of the difficulties.
+const DIFFICULTY_NAMES: Dictionary[Difficulty, String] = {
+	Difficulty.EASY: "easy",
+	Difficulty.NORMAL: "normal",
+	Difficulty.HARD: "hard",
+}
+## How wide every timing window is at each difficulty, as a share of how
+## wide it is at NORMAL. See at_difficulty().
+const DIFFICULTY_TIMING: Dictionary[Difficulty, float] = {
+	Difficulty.EASY: 1.5,
+	Difficulty.NORMAL: 1.0,
+	Difficulty.HARD: 0.7,
+}
 
 @export_group("Rhythm")
 ## How far off the beat, in ticks, a stroke can land before its score has
@@ -67,7 +97,8 @@ extends Resource
 ## A copy of this tuning that asks for `precision` times the accuracy in
 ## timing: at 0.7, every tolerance and window is 70% of what it was.
 ## So is the window for beginning a cast on the beat of the last.
-## Aim, penalties and grades are left alone.
+## Aim, penalties and grades are left alone. Above 1 it asks for less:
+## at 1.5 every window is half as wide again.
 func stricter(precision: float) -> CastTuning:
 	var copy: CastTuning = duplicate()
 	copy.rhythm_tolerance = rhythm_tolerance * precision
@@ -77,6 +108,30 @@ func stricter(precision: float) -> CastTuning:
 	copy.poor_window = poor_window * precision
 	copy.cadence_entry_window = cadence_entry_window * precision
 	return copy
+
+
+## This tuning at `difficulty`: every timing window as wide as
+## DIFFICULTY_TIMING says, as stricter() makes them. At NORMAL, and at a
+## difficulty there is none of, it is this tuning itself and not a copy.
+func at_difficulty(difficulty: Difficulty) -> CastTuning:
+	var share: float = DIFFICULTY_TIMING.get(difficulty, 1.0)
+	if is_equal_approx(share, 1.0):
+		return self
+	return stricter(share)
+
+
+## What `difficulty` is called where the player reads it: "Easy",
+## "Normal" or "Hard".
+static func difficulty_name(difficulty: Difficulty) -> String:
+	var written: String = DIFFICULTY_NAMES.get(difficulty, DIFFICULTY_NAMES[Difficulty.NORMAL])
+	return written.capitalize()
+
+
+## The difficulty written down as `written`, or NORMAL if that is not the
+## name of one: a file from before there was a choice, or one mended badly.
+static func difficulty_named(written: Variant) -> Difficulty:
+	var found: Variant = DIFFICULTY_NAMES.find_key(written) if written is String else null
+	return Difficulty.NORMAL if found == null else found
 
 
 ## Score between 0 and 1 for a stroke `deviation` ticks off the beat.
