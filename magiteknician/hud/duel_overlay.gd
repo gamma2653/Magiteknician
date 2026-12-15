@@ -180,24 +180,24 @@ static func stats_rows(stats_: DuelStats) -> Array[PackedStringArray]:
 	return rows
 
 
-static func _casts_text(side: DuelStats.Side) -> String:
+static func _casts_text(side: DuelStats.SideFigures) -> String:
 	if side.fizzles == 0:
 		return str(side.casts)
 	return "%d, %d fizzled" % [side.casts, side.fizzles]
 
 
 # A side that finished no cast has no quality, and not a quality of 0.
-static func _quality_text(side: DuelStats.Side) -> String:
+static func _quality_text(side: DuelStats.SideFigures) -> String:
 	return "–" if side.casts == 0 else "%d%%" % [roundi(side.mean_quality() * 100.0)]
 
 
-static func _warded_text(side: DuelStats.Side) -> String:
+static func _warded_text(side: DuelStats.SideFigures) -> String:
 	if side.turned_back <= 0.0:
 		return str(_whole(side.damage_warded))
 	return "%d, %d turned back" % [_whole(side.damage_warded), _whole(side.turned_back)]
 
 
-static func _cadence_text(side: DuelStats.Side) -> String:
+static func _cadence_text(side: DuelStats.SideFigures) -> String:
 	return "–" if side.longest_cadence == 0 else "%d in a row" % [side.longest_cadence]
 
 

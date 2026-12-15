@@ -10,8 +10,9 @@ extends RefCounted
 ## was left before it was over. Like the show, it has no say in the duel.
 
 
-## What one side did.
-class Side:
+## What one side did. (Not named Side: that is a global enum in Godot,
+## and in a type it would be taken for that.)
+class SideFigures:
 	## Casts finished, the fizzles among them.
 	var casts: int = 0
 	var fizzles: int = 0
@@ -46,8 +47,8 @@ var opponent: Duelist
 var player_heading: String = ""
 var opponent_heading: String = ""
 ## What the player did, and what the opponent did.
-var mine := Side.new()
-var theirs := Side.new()
+var mine := SideFigures.new()
+var theirs := SideFigures.new()
 ## How many casts were counted.
 var counted: int = 0
 
@@ -73,7 +74,7 @@ func is_empty() -> bool:
 
 
 ## The side `duelist` is on, or null if they are in neither.
-func side_of(duelist: Duelist) -> Side:
+func side_of(duelist: Duelist) -> SideFigures:
 	if duelist == null:
 		return null
 	if duelist == player:
