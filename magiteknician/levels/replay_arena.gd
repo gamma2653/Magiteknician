@@ -201,11 +201,14 @@ func _on_finished() -> void:
 		duel.opponent.display_name, ceili(duel.opponent.health), roundi(duel.opponent.max_health),
 	])
 	var text := "\n\n".join(parts)
+	# What each side did in the duel as it was played now, which is what was
+	# watched.
+	var stats := DuelStats.of(duel)
 	if duel.is_over():
-		hud.overlay.show_result(duel.player_won(), duel.opponent.display_name, text, AGAIN_TEXT)
+		hud.overlay.show_result(duel.player_won(), duel.opponent.display_name, text, AGAIN_TEXT, stats)
 	else:
 		# Nobody won. Defeat would say that the player lost.
-		hud.overlay.show_notice(UNFINISHED_TEXT, "against %s" % [duel.opponent.display_name], text, true, AGAIN_TEXT)
+		hud.overlay.show_notice(UNFINISHED_TEXT, "against %s" % [duel.opponent.display_name], text, true, AGAIN_TEXT, stats)
 
 
 ## What is said of how the recording ended, above the figures: that

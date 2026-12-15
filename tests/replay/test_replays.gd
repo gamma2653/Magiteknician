@@ -666,6 +666,11 @@ func test_a_recording_that_ends_before_anybody_won_is_not_called_a_defeat() -> v
 	assert_true(arena.ENDS_UNFINISHED in arena.hud.overlay.body.text)
 	assert_true(arena.hud.overlay.confirm.visible)
 	assert_eq(arena.hud.overlay.confirm.text, "Watch again")
+	var stats: DuelStats = arena.hud.overlay.stats
+	assert_not_null(stats, "how it stood is shown")
+	if stats != null:
+		assert_eq(stats.mine.casts, arena.player.duel.player_casts.size())
+		assert_eq(stats.theirs.casts, arena.player.duel.opponent_casts.size())
 
 
 func test_a_recording_that_ends_otherwise_than_the_duel_did_says_how_that_ended() -> void:

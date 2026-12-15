@@ -55,6 +55,8 @@ func test_the_arena_opens_on_an_introduction() -> void:
 	assert_eq(arena.overlay.confirm.text, "Begin")
 	assert_eq(arena.duel.state, Duel.State.WAITING)
 	assert_false(arena.player_circle.accepts_input)
+	assert_false(arena.overlay.stats_box.visible, "there is nothing yet to count")
+	assert_null(arena.overlay.stats)
 
 
 func test_both_duelists_are_shown() -> void:
@@ -237,6 +239,54 @@ func test_winning_shows_the_verdict() -> void:
 	assert_true("100%" in arena.overlay.body.text)
 
 
+func test_the_verdict_shows_what_each_side_did() -> void:
+	arena.overlay.confirm.pressed.emit()
+	var casts := _defeat_the_opponent()
+	var stats: DuelStats = arena.overlay.stats
+	assert_not_null(stats)
+	if stats == null:
+		return
+	assert_true(arena.overlay.stats_box.visible)
+	assert_eq(stats.mine.casts, casts)
+	assert_eq(stats.mine.casts, arena.duel.player_casts.size(), "as many as the duel says were finished")
+	assert_eq(stats.theirs.casts, 0, "the sphere was halted before it cast")
+	assert_eq(stats.mine.flawless, casts)
+	var blow := SpellLibrary.find(&"fire_bolt").effects[0].amount
+	assert_almost_eq(stats.mine.damage_dealt, blow * casts, 0.001)
+	var rows := DuelOverlay.stats_rows(stats)
+	assert_eq(rows[0], PackedStringArray(["", "You", "Training Sphere"]))
+	assert_eq(rows[1], PackedStringArray(["Casts finished", str(casts), "0"]))
+	assert_eq(rows[2], PackedStringArray(["Mean quality", "100%", "–"]))
+	assert_eq(rows[4], PackedStringArray(["Damage dealt", str(roundi(blow * casts)), "0"]))
+	var table := arena.overlay.stats_box.get_child(0) as GridContainer
+	assert_not_null(table)
+	if table != null:
+		assert_eq(table.get_child_count(), rows.size() * 3)
+
+
+func test_the_verdict_fits_on_the_screen() -> void:
+	arena.overlay.confirm.pressed.emit()
+	_defeat_the_opponent()
+	await get_tree().process_frame
+	await get_tree().process_frame
+	var rect: Rect2 = arena.overlay.card.get_global_rect()
+	assert_true(rect.position.x >= 0.0 and rect.end.x <= 1152.0, "across: %s" % [rect])
+	assert_true(rect.position.y >= 0.0 and rect.end.y <= 648.0, "down: %s" % [rect])
+
+
+func test_with_no_cast_finished_the_table_says_so() -> void:
+	arena.overlay.show_stats(DuelStats.new(Duelist.new("You"), Duelist.new("Foe")))
+	assert_true(arena.overlay.stats_box.visible)
+	assert_eq(arena.overlay.stats_box.get_child_count(), 1)
+	var said := arena.overlay.stats_box.get_child(0) as Label
+	assert_not_null(said)
+	if said != null:
+		assert_eq(said.text, DuelOverlay.NO_CASTS_TEXT)
+	arena.overlay.show_stats(null)
+	assert_false(arena.overlay.stats_box.visible)
+	assert_eq(arena.overlay.stats_box.get_child_count(), 0, "and nothing is left of it")
+
+
 func test_losing_shows_the_verdict() -> void:
 	arena.overlay.confirm.pressed.emit()
 	arena.duel.player.health = 1.0
@@ -244,6 +294,12 @@ func test_losing_shows_the_verdict() -> void:
 	assert_true(arena.duel.is_over())
 	assert_eq(arena.overlay.heading.text, "Defeat")
 	assert_true("did not finish a single cast" in arena.overlay.body.text)
+	var stats: DuelStats = arena.overlay.stats
+	assert_not_null(stats)
+	if stats != null:
+		assert_eq(stats.mine.casts, 0)
+		assert_eq(stats.theirs.casts, arena.duel.opponent_casts.size(), "what struck the player down is counted")
+		assert_gt(stats.theirs.casts, 0)
 
 
 func test_leaving_goes_back_where_the_player_came_from() -> void:

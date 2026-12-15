@@ -40,6 +40,16 @@ var _destination: String = ""
 # What was said of how the duel went, for the card to go on saying it.
 var _verdict: String = ""
 var _i_won: bool = false
+# What each side did, as it was when the duel ended, for the card to go on
+# showing it. Null when it is not known.
+var _stats: DuelStats
+## What the guest counts of each side, from what the host says each cast
+## did. The host counts from its own duel.
+var guest_stats: DuelStats
+# How many casts the host has said took effect. A host from before it said
+# what each cast did sends only the line for the log, and what the guest
+# has counted then falls short of it.
+var _resolutions_heard: int = 0
 ## True once I have asked to fight the duel again, and once they have.
 var i_want_a_rematch: bool = false
 var they_want_a_rematch: bool = false
@@ -123,6 +133,9 @@ func _set_up_as_guest() -> void:
 	guest.mirror.resolved.connect(func (line, _by_me): hud.add_line(line))
 	# The host says what each cast did, and it is shown here as there.
 	guest.mirror.shown.connect(spell_show.show_outcome)
+	guest_stats = DuelStats.new(me, foe)
+	guest.mirror.shown.connect(guest_stats.count)
+	guest.mirror.resolved.connect(func (_line, _by_me): _resolutions_heard += 1)
 	# What the guest saw is not quite what the host decided, since each
 	# side's strokes reach the other late. It keeps the host's recording.
 	guest_recorder = GuestRecorder.new(me, foe)
@@ -155,6 +168,23 @@ func elapsed_seconds() -> float:
 	if host != null:
 		return host.duel.elapsed_seconds
 	return guest.mirror.elapsed_seconds
+
+
+## What each side has done so far, with this machine's player headed as
+## the card heads them, or null when it is not known: before the duel has
+## begun, or on a guest whose host did not say what each cast did.
+func duel_stats() -> DuelStats:
+	if not _begun:
+		return null
+	var stats: DuelStats
+	if host != null:
+		stats = DuelStats.of(host.duel)
+	elif guest_stats.counted < _resolutions_heard:
+		return null
+	else:
+		stats = guest_stats
+	stats.player_heading = Duelist.SECOND_PERSON
+	return stats
 
 
 ## Begins the duel. The host does this when its countdown runs out, and
@@ -231,12 +261,20 @@ func _on_peer_left() -> void:
 		if not _verdict.is_empty() and _destination.is_empty():
 			they_want_a_rematch = false
 			i_want_a_rematch = false
-			hud.overlay.show_result(_i_won, foe.display_name, "%s\n\n%s has left." % [_verdict, foe.display_name])
+			hud.overlay.show_result(_i_won, foe.display_name, "%s\n\n%s has left." % [_verdict, foe.display_name], "", _stats)
 		return
 	is_over = true
 	player_circle.accepts_input = false
 	player_circle.abandon()
-	hud.overlay.show_notice(foe.display_name, "has left the duel", "There is nobody to fight.", true)
+	# A duel that had begun is told as it stood when they left. It is
+	# recorded on neither side.
+	var stats := duel_stats()
+	var text := "There is nobody to fight."
+	if _begun:
+		text += "\n\nThe duel had lasted %d seconds." % [roundi(elapsed_seconds())]
+		if stats != null:
+			text += " This is how it stood."
+	hud.overlay.show_notice(foe.display_name, "has left the duel", text, true, "", stats)
 
 
 func _finish(i_won: bool) -> void:
@@ -254,7 +292,8 @@ func _finish(i_won: bool) -> void:
 		text += "\n\n" + unrecorded
 	_verdict = text
 	_i_won = i_won
-	hud.overlay.show_result(i_won, foe.display_name, text, REMATCH_TEXT)
+	_stats = duel_stats()
+	hud.overlay.show_result(i_won, foe.display_name, text, REMATCH_TEXT, _stats)
 
 
 ## Asks to fight the duel again. It is fought again once both have asked.
@@ -275,7 +314,7 @@ func _settle_the_rematch() -> void:
 	var said := "You have asked to fight again. Waiting for %s." % [foe.display_name]
 	if they_want_a_rematch:
 		said = "%s asks to fight again." % [foe.display_name]
-	hud.overlay.show_result(_i_won, foe.display_name, "%s\n\n%s" % [_verdict, said], "" if i_want_a_rematch else REMATCH_TEXT)
+	hud.overlay.show_result(_i_won, foe.display_name, "%s\n\n%s" % [_verdict, said], "" if i_want_a_rematch else REMATCH_TEXT, _stats)
 
 
 func _has_left() -> bool:
