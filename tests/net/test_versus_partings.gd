@@ -178,6 +178,11 @@ func test_the_menu_pays_no_heed_to_them_once_it_is_on_its_way_to_the_arena() -> 
 	assert_false(menus[0].beacon.is_calling, "nobody is told there is a duel here to join")
 	assert_eq(Session.versus_spells, bringing, "and what the arena is to be given is left alone")
 	assert_eq(menus[0]._destination, Session.VERSUS_ARENA_SCENE)
+	assert_eq(host_link.role, NetLink.Role.NONE, "the host lets go of its place")
+	var stranger: FakeLink = add_managed(FakeLink.new())
+	stranger.join("127.0.0.1")
+	stranger.settle()
+	assert_false(stranger.is_joined(), "so nobody else comes in while the menu fades, to be taken for them")
 
 
 func test_a_host_whose_challenger_left_on_the_way_does_not_count_down() -> void:

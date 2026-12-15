@@ -242,7 +242,10 @@ func _on_peer_left() -> void:
 	if _is_leaving():
 		# On the way to the arena, which finds out for itself that they
 		# have gone. What it was to be given is not undone here, and there
-		# is no duel here to call out.
+		# is no duel here to call out. A host lets go of its place now: it
+		# would otherwise be free while the menu fades, and whoever took it
+		# would be taken in the arena for the one who left.
+		link.close()
 		return
 	_forget_them()
 	if link.role == NetLink.Role.HOST:
