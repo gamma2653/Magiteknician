@@ -754,6 +754,36 @@ func test_going_past_the_end_ends_it_and_before_the_beginning_begins_it() -> voi
 	assert_eq(player.duel.outcomes.size(), 0)
 
 
+func test_a_cadence_is_shown_in_a_replay_until_the_beat_has_lapsed() -> void:
+	# Two Sparks, the second two beats after the first, and then nothing.
+	var recording := _recording("2026-09-28T21:30:05")
+	recording.winner = -1
+	recording.seconds = 20.0
+	var spark := _spell(&"spark")
+	var last := 0.0
+	for cast in 2:
+		for stroke in spark.strokes:
+			var beats: int = cast * (spark.strokes[-1].tick + 2) + stroke.tick
+			last = 1.0 + beats * BEAT / 1_000_000.0
+			recording.events.append({
+				"t": last, "side": DuelRecording.PLAYER, "kind": int(DuelRecording.Kind.STRIKE),
+				"rune": int(stroke.rune), "x": stroke.position.x, "y": stroke.position.y,
+				"usec": DuelRecording.CLOCK_STARTS + beats * BEAT,
+			})
+	var player := _player_for(recording)
+	var beat := BEAT / 1_000_000.0
+	player.seek(last + 7.0 * beat)
+	assert_eq(player.duel.outcomes.size(), 2)
+	assert_eq(player.duel.player.cadence_links, 1, "the next cast could still follow")
+	player.seek(last + 9.0 * beat)
+	assert_eq(player.duel.player.cadence_links, 0, "eight beats are the most")
+	player.seek(last + 1.0 * beat)
+	assert_eq(player.duel.player.cadence_links, 1, "going back, it is kept again")
+	for i in 10:
+		player.advance(beat)
+	assert_eq(player.duel.player.cadence_links, 0, "and lapses again as it is watched")
+
+
 func test_a_seek_says_when_it_begins_and_where_it_got_to() -> void:
 	var fought: Array = await _fight(17, 6.0)
 	var player := _player_for(fought[1])

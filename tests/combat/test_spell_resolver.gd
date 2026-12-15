@@ -130,6 +130,29 @@ func test_a_heal_of_a_sliver_is_not_said_to_be_0() -> void:
 	assert_eq(outcome.describe(), "Caster cast Mend (S): 1 healed.", "as the show writes it")
 
 
+func test_a_sliver_of_a_blow_or_of_a_ward_is_not_said_to_be_0() -> void:
+	var fire_bolt := SpellLibrary.find(&"fire_bolt")
+	target.raise_ward(15.7, 8.0)
+	var outcome := SpellResolver.resolve(fire_bolt, _cast(fire_bolt), caster, target)
+	assert_almost_eq(outcome.damage_dealt(), 0.3, 1e-4)
+	assert_eq(outcome.describe(), "Caster cast Fire Bolt (S): 1 damage (16 warded).")
+
+	target.raise_ward(0.3, 8.0)
+	outcome = SpellResolver.resolve(fire_bolt, _cast(fire_bolt), caster, target)
+	assert_eq(outcome.describe(), "Caster cast Fire Bolt (S): 16 damage (1 warded).")
+
+	target.raise_ward(50.0, 8.0)
+	target.make_ward_reflect(0.02)
+	outcome = SpellResolver.resolve(fire_bolt, _cast(fire_bolt), caster, target)
+	assert_eq(outcome.describe(), "Caster cast Fire Bolt (S): 0 damage (16 warded), 1 turned back.", "and what is nothing is still 0")
+
+	var gust := SpellLibrary.find(&"gust")
+	var slight := Duelist.new("Slight")
+	slight.raise_ward(0.3, 8.0)
+	outcome = SpellResolver.resolve(gust, _cast(gust), caster, slight)
+	assert_eq(outcome.describe(), "Caster cast Gust (S): 1 off the ward, 3 damage.")
+
+
 func test_a_spell_can_do_several_things() -> void:
 	var spell := Spell.new()
 	spell.id = &"drain"

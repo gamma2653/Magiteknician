@@ -181,6 +181,15 @@ func test_two_wards_change_hands() -> void:
 	assert_eq(outcome.describe(), "You cast Exchange (S): wards exchanged, a ward of 26 for one of 5.")
 
 
+func test_a_sliver_of_a_ward_exchanged_is_not_said_to_be_0() -> void:
+	me.raise_ward(0.3, 3.0)
+	foe.raise_ward(26.0, 9.0)
+	assert_eq(_cast(&"exchange").describe(), "You cast Exchange (S): wards exchanged, a ward of 26 for one of 1.")
+	me.have_ward(0.0, 0.0)
+	foe.raise_ward(26.0, 9.0)
+	assert_eq(_cast(&"exchange").describe(), "You cast Exchange (S): wards exchanged, a ward of 26 for one of 0.", "and none at all still is")
+
+
 func test_a_caster_with_no_ward_takes_the_foes_and_gives_none() -> void:
 	foe.raise_ward(26.0, 9.0)
 	var outcome := _cast(&"exchange")

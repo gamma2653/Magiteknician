@@ -47,6 +47,20 @@ func interrupt() -> bool:
 	return true
 
 
+func advance(_seconds: float) -> void:
+	watch_the_beat()
+
+
+## Has the circle say so once the sender's next cast can no longer follow
+## their last, as of `now_usec` by this machine's clock. A cast that was
+## begun in time may still be on its way, so it is given as long to arrive
+## as any message is. It is only for show: whether a cast follows is
+## settled when it is judged.
+func watch_the_beat(now_usec: int = Time.get_ticks_usec()) -> void:
+	if _running and circle != null:
+		circle.tell_if_lapsed(now_usec - DuelProtocol.ARRIVAL_SLACK_USEC)
+
+
 ## Takes a message from the other machine. `arrival_usec` is when it
 ## arrived, by this machine's clock.
 func receive(contents: Variant, arrival_usec: int = Time.get_ticks_usec()) -> void:
