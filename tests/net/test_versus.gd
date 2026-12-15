@@ -227,7 +227,10 @@ func test_the_guest_is_told_when_the_host_leaves() -> void:
 
 func test_a_different_version_cannot_duel() -> void:
 	var menu := _menu(host_link, "Hana")
+	# Another game on this machine may have the port that is listened on.
+	var could_listen: bool = menu.finder.is_listening
 	menu._on_host_pressed()
+	assert_true(menu.beacon.is_calling)
 	guest_link.join("127.0.0.1")
 	_settle()
 	var greeting := DuelProtocol.hello("Gil")
@@ -237,6 +240,9 @@ func test_a_different_version_cannot_duel() -> void:
 	assert_true("different version" in menu.status.text)
 	assert_true(menu.begin_button.disabled)
 	assert_eq(host_link.role, NetLink.Role.NONE)
+	assert_false(menu.beacon.is_calling, "there is no duel here to join any more")
+	assert_eq(menu.finder.is_listening, could_listen, "and hosts nearby are listened for again")
+	assert_false(menu.host_button.disabled, "so the player may host again")
 
 
 func test_back_lets_go_of_the_other_player() -> void:

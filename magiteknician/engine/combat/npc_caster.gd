@@ -66,6 +66,10 @@ func advance(seconds: float) -> void:
 		_start_cast()
 	if state == State.CASTING:
 		_make_due_strokes()
+	if circle != null:
+		# The circle's beat is kept by this clock, and only this caster can say
+		# when it has run out.
+		circle.tell_if_lapsed(_clock_usec)
 
 
 func _think() -> void:

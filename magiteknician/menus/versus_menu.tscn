@@ -38,7 +38,7 @@ autowrap_mode = 3
 offset_left = 276.0
 offset_top = 124.0
 offset_right = 876.0
-offset_bottom = 572.0
+offset_bottom = 620.0
 
 [node name="Margin" type="MarginContainer" parent="Card"]
 layout_mode = 2
@@ -109,7 +109,8 @@ text = "Host's address"
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
-placeholder_text = "127.0.0.1"
+placeholder_text = "Address or name, and :port if another"
+max_length = 300
 
 [node name="Join" type="Button" parent="Card/Margin/Rows/JoinRow"]
 unique_name_in_owner = true
@@ -172,6 +173,7 @@ mouse_filter = 2
 [connection signal="pressed" from="Card/Margin/Rows/NameRow/Spells" to="." method="_on_spells_pressed"]
 [connection signal="pressed" from="Card/Margin/Rows/HostRow/Host" to="." method="_on_host_pressed"]
 [connection signal="pressed" from="Card/Margin/Rows/JoinRow/Join" to="." method="_on_join_pressed"]
+[connection signal="text_submitted" from="Card/Margin/Rows/JoinRow/Address" to="." method="_on_address_submitted"]
 [connection signal="pressed" from="Card/Margin/Rows/Begin" to="." method="_on_begin_pressed"]
 [connection signal="pressed" from="Back" to="." method="_on_back_pressed"]
 [connection signal="timeout" from="FadeTransition" to="." method="_on_fade_transition_timeout"]

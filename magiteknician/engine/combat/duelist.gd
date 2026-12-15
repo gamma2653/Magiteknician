@@ -212,6 +212,9 @@ func have_ward(amount: float, seconds: float, reflect: float = 0.0) -> void:
 		return
 	ward_seconds_left = seconds
 	ward_reflect = clampf(reflect, 0.0, 1.0)
+	# The ward that was there goes first. Whoever shows the ward would take a
+	# smaller one in its place for the same ward, worn down.
+	ward = 0.0
 	ward = amount
 
 

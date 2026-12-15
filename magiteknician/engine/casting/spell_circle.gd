@@ -29,8 +29,9 @@ signal cast_finished(spell: Spell, result: CastResult)
 ## The caster gave up part-way through.
 signal cast_abandoned(spell: Spell)
 ## So long has gone by since the last cast that the next cannot follow
-## it. Said by a circle that the player casts on, which keeps the time of
-## day; a circle that is cast on by an NPC keeps the NPC's time.
+## it. A circle that the player casts on keeps the time of day, and says
+## this by itself; one that a Caster casts on, such as an NPC, keeps that
+## caster's time, and the caster has it said. See tell_if_lapsed().
 signal cadence_lapsed
 ## The demonstration sounded the rune at `index`.
 signal demonstrated(index: int)
@@ -301,15 +302,26 @@ func _process(_delta: float) -> void:
 	var next := expected.current_rune
 	if next != null:
 		next.ticks_until_due = ticks_until_next(now) if show_tempo_guide else NAN
-	if accepts_input and not _lapse_was_told and cadence.is_alive() and state == State.READY \
-			and cadence.has_lapsed(now, tuning_in_use()):
-		_lapse_was_told = true
-		cadence_lapsed.emit()
+	if accepts_input:
+		tell_if_lapsed(now)
 	if not _stray_marks.is_empty():
 		_stray_marks = _stray_marks.filter(func (mark):
 			return now - mark[1] < STRAY_SECONDS * 1_000_000
 		)
 		queue_redraw()
+
+
+## Says that the cadence has lapsed, if it has as of `now_usec` and that has
+## not been said. `now_usec` is by the clock the strokes are stamped with.
+## Nothing is said during a cast: whether that follows is settled when it
+## is judged.
+func tell_if_lapsed(now_usec: int) -> void:
+	if _lapse_was_told or state == State.CASTING or not cadence.is_alive():
+		return
+	if not cadence.has_lapsed(now_usec, tuning_in_use()):
+		return
+	_lapse_was_told = true
+	cadence_lapsed.emit()
 
 
 func _advance_demonstration(now_usec: int) -> void:
