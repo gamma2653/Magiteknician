@@ -106,6 +106,7 @@ func test_asking_is_not_enough() -> void:
 	for arena in arenas:
 		assert_eq(arena._destination, "", "nobody has gone anywhere")
 		assert_true("The duel lasted" in arena.hud.overlay.body.text, "and how the duel went is still told")
+		assert_not_null(arena.hud.overlay.stats, "and what each side did")
 
 
 func test_when_both_have_asked_both_go_back_to_the_beginning() -> void:
@@ -155,11 +156,112 @@ func test_if_they_leave_there_is_nobody_to_fight_again() -> void:
 	arenas[1].leave()
 	_settle()
 	assert_true("Gil has left" in arenas[0].hud.overlay.body.text)
+	assert_not_null(arenas[0].hud.overlay.stats, "what each side did is still shown")
 	assert_false(arenas[0].hud.overlay.confirm.visible)
 	assert_false(arenas[0].i_want_a_rematch)
 	assert_eq(arenas[0]._destination, "")
 	arenas[0].ask_for_a_rematch()
 	assert_true(arenas[0].i_want_a_rematch, "asking is allowed, and goes unanswered")
+
+
+# What each side did
+
+## Two arenas joined to each other, with the duel begun.
+func _begun() -> Array:
+	host_link.host()
+	guest_link.join("127.0.0.1")
+	_settle()
+	var hosting := _arena(host_link, "Hana", "Gil", true)
+	var joining := _arena(guest_link, "Gil", "Hana", false)
+	hosting._process(3.1)
+	_settle()
+	hosting.player_circle.accepts_input = false
+	joining.player_circle.accepts_input = false
+	return [hosting, joining]
+
+
+func test_both_sides_count_the_duel_alike() -> void:
+	var arenas := _fought()
+	var hosts: DuelStats = arenas[0].hud.overlay.stats
+	var guests: DuelStats = arenas[1].hud.overlay.stats
+	assert_not_null(hosts)
+	assert_not_null(guests)
+	if hosts == null or guests == null:
+		return
+	assert_eq([hosts.player_heading, hosts.opponent_heading], ["You", "Gil"])
+	assert_eq([guests.player_heading, guests.opponent_heading], ["You", "Hana"])
+	assert_eq(hosts.mine.casts, 1, "Hana's Spark")
+	assert_eq(hosts.theirs.casts, 0)
+	assert_eq(guests.theirs.casts, hosts.mine.casts, "the guest counts what the host says")
+	assert_eq(guests.mine.casts, hosts.theirs.casts)
+	assert_gt(hosts.mine.damage_dealt, 0.0)
+	assert_almost_eq(guests.theirs.damage_dealt, hosts.mine.damage_dealt, 0.001)
+	assert_almost_eq(guests.theirs.mean_quality(), hosts.mine.mean_quality(), 0.001)
+	for arena in arenas:
+		assert_true(arena.hud.overlay.stats_box.visible)
+
+
+func test_a_duel_left_part_way_says_how_it_stood() -> void:
+	var arenas := _begun()
+	var spark := SpellLibrary.find(&"spark")
+	arenas[0].hud.spell_bar.choose_spell(spark)
+	for stroke in spark.strokes:
+		arenas[0].player_circle.strike(stroke.rune, stroke.position, clock + stroke.tick * BEAT)
+		_settle()
+	assert_false(arenas[1].is_over, "Gil still stands")
+	arenas[0].leave()
+	_settle()
+	var overlay: DuelOverlay = arenas[1].hud.overlay
+	assert_eq(overlay.subheading.text, "has left the duel")
+	assert_true("This is how it stood." in overlay.body.text, overlay.body.text)
+	assert_true(overlay.stats_box.visible)
+	assert_not_null(overlay.stats)
+	if overlay.stats != null:
+		assert_eq(overlay.stats.theirs.casts, 1, "Hana's Spark, as the host said it")
+		assert_eq(overlay.stats.mine.casts, 0)
+
+
+func test_a_duel_left_before_anything_was_cast_says_so() -> void:
+	var arenas := _begun()
+	arenas[1].leave()
+	_settle()
+	var overlay: DuelOverlay = arenas[0].hud.overlay
+	assert_eq(overlay.subheading.text, "has left the duel")
+	assert_not_null(overlay.stats)
+	if overlay.stats != null:
+		assert_true(overlay.stats.is_empty())
+	assert_eq(overlay.stats_box.get_child_count(), 1)
+	var said := overlay.stats_box.get_child(0) as Label
+	if said != null:
+		assert_eq(said.text, DuelOverlay.NO_CASTS_TEXT)
+
+
+func test_a_duel_left_before_it_began_has_nothing_to_count() -> void:
+	host_link.host()
+	guest_link.join("127.0.0.1")
+	_settle()
+	var hosting := _arena(host_link, "Hana", "Gil", true)
+	var joining := _arena(guest_link, "Gil", "Hana", false)
+	joining.leave()
+	_settle()
+	assert_eq(hosting.hud.overlay.subheading.text, "has left the duel")
+	assert_null(hosting.hud.overlay.stats)
+	assert_false(hosting.hud.overlay.stats_box.visible)
+	assert_eq(hosting.hud.overlay.body.text, "There is nobody to fight.")
+
+
+func test_a_host_that_does_not_say_what_casts_did_leaves_no_table() -> void:
+	var arenas := _begun()
+	# As a host from before it said what each cast did: the line for the
+	# log, and nothing more.
+	host_link.send({DuelProtocol.TYPE: DuelProtocol.RESOLVED, "by_host": true, "line": "Hana cast Spark (S): 5 damage."})
+	_settle()
+	arenas[0].leave()
+	_settle()
+	var overlay: DuelOverlay = arenas[1].hud.overlay
+	assert_eq(overlay.subheading.text, "has left the duel")
+	assert_null(overlay.stats, "a table of nothing would say that nothing was done")
+	assert_false(overlay.stats_box.visible)
 
 
 func test_a_rematch_is_a_message_like_any_other() -> void:
