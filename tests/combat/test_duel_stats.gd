@@ -117,6 +117,8 @@ func test_the_longest_cadence_is_kept() -> void:
 
 func test_what_an_echo_does_is_the_echoers() -> void:
 	_cast(&"fire_bolt", target, caster)
+	# A duel keeps what each side last cast; resolving by hand does not.
+	target.last_spell = SpellLibrary.find(&"fire_bolt")
 	var echo := _cast(&"echo", caster, target)
 	assert_gt(echo.damage_dealt(), 0.0)
 	assert_almost_eq(stats.mine.damage_dealt, echo.damage_dealt(), 0.0001)
