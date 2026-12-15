@@ -143,7 +143,12 @@ func test_fingerprints_that_are_not_written_properly_are_not_known() -> void:
 		written["fingerprints"] = spoiled
 		var read := DuelRecording.from_dict(written)
 		assert_not_null(read, str(spoiled))
+		if read == null:
+			continue
 		assert_false(read.knows_its_spells, str(spoiled))
+		assert_eq(read.spell_changes(), DuelRecording.FINGERPRINTS_NOT_WRITTEN, "%s: it does not say it was recorded before they were noted" % [str(spoiled)])
+		assert_eq(read.problems(), PackedStringArray(), "%s: it can still be watched" % [str(spoiled)])
+		assert_eq(read.to_dict()["fingerprints"], spoiled, "%s: written again, it is as it was" % [str(spoiled)])
 
 
 func test_a_spell_that_has_changed_is_named() -> void:

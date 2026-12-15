@@ -41,6 +41,9 @@ const CLOCK_STARTS := 1_000_000
 ## What is said of a recording from before the rules of its spells were
 ## noted.
 const UNKNOWN_CHANGES := "Whether its spells have changed since is not known: it was recorded before the game noted them."
+## What is said of a recording in which the rules of its spells were
+## noted, but not written properly.
+const FINGERPRINTS_NOT_WRITTEN := "Whether its spells have changed since is not known: what the recording noted of them is not written properly."
 ## What is said of a file among the recordings that is not one.
 const DAMAGED := "It is damaged: what is in it is not a recording."
 ## What is said of one that is a recording of this version's shape, in
@@ -118,6 +121,9 @@ var keep_error: Error = OK
 # What the file had where its spells belong, when that was not spells by
 # id at all, or null. It is written back as it was.
 var _unreadable_definitions: Variant = null
+# What the file had where the rules of its spells belong, when that was not
+# fingerprints by id, or null. It is written back as it was.
+var _unreadable_fingerprints: Variant = null
 # The spells made from `definitions`, by id, each made once so that the
 # duel is given the same spell every time. null for one not written
 # properly.
@@ -236,6 +242,7 @@ func note_spells() -> void:
 	definitions = {}
 	_made = {}
 	_unreadable_definitions = null
+	_unreadable_fingerprints = null
 	for id in brought():
 		var spell := SpellLibrary.find(StringName(id))
 		if spell != null:
@@ -302,7 +309,7 @@ func changed_spells() -> Array[Spell]:
 ## was kept. Empty when there is nothing to say.
 func spell_changes() -> String:
 	if not knows_its_spells:
-		return UNKNOWN_CHANGES
+		return FINGERPRINTS_NOT_WRITTEN if _unreadable_fingerprints != null else UNKNOWN_CHANGES
 	var as_then: PackedStringArray = []
 	var as_now: PackedStringArray = []
 	for spell in changed_spells():
@@ -415,6 +422,9 @@ func to_dict() -> Dictionary:
 	# A recording from before them does not pretend to know them.
 	if knows_its_spells:
 		written["fingerprints"] = fingerprints.duplicate()
+	# Nor is what it noted badly mended by being left out.
+	elif _unreadable_fingerprints != null:
+		written["fingerprints"] = _unreadable_fingerprints
 	# What could not be read as spells is written back as it was.
 	if _unreadable_definitions != null:
 		written["definitions"] = _unreadable_definitions
@@ -461,11 +471,15 @@ static func from_dict(data: Dictionary) -> DuelRecording:
 	recording.mean_quality = clampf(_number(data.get("mean_quality"), 0.0), 0.0, 1.0)
 	# A recording from before the rules of its spells were noted, or one that
 	# does not say them properly, is still a recording. Whether its spells
-	# have changed is not known.
-	var written_prints: Variant = fingerprints_from(data.get("fingerprints"))
+	# have changed is not known. What it says badly is kept, to be written
+	# back as it was.
+	var said_prints: Variant = data.get("fingerprints")
+	var written_prints: Variant = fingerprints_from(said_prints)
 	if written_prints is Dictionary:
 		recording.fingerprints = written_prints
 		recording.knows_its_spells = true
+	elif said_prints != null:
+		recording._unreadable_fingerprints = said_prints.duplicate(true) if said_prints is Dictionary or said_prints is Array else said_prints
 	recording._take_definitions(data.get("definitions"))
 	for side in 2:
 		if written_sides[side] is not Dictionary:
