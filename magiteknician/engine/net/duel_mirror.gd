@@ -65,7 +65,8 @@ func receive(contents: Variant) -> bool:
 			else:
 				shown.emit(SpellOutcome.from_dict(contents, foe, me))
 		DuelProtocol.BROKEN:
-			cast_lost.emit(SpellLibrary.find(StringName(contents["spell"])), contents["refused"])
+			# A message that names no spell is of no spell.
+			cast_lost.emit(SpellLibrary.find(StringName(str(contents.get("spell", "")))), contents["refused"])
 		DuelProtocol.NOTED:
 			# The protocol has checked that it is a note. Whether what it says
 			# was done could have been done is the recording's to say.
