@@ -875,8 +875,10 @@ func _watch_until(arena: Node, seconds: float) -> void:
 func test_going_to_a_moment_in_the_arena_shows_it_as_watching_up_to_it_would() -> void:
 	var fought: Array = await _fight(3)
 	var recording: DuelRecording = fought[1]
-	var at := recording.seconds * 0.6
 	var watched := _arena_for(recording)
+	# A moment the slider can stand at: it moves in steps, and a duel can end
+	# at any moment, not only between frames.
+	var at := snappedf(recording.seconds * 0.6, watched.seek_slider.step)
 	_watch_until(watched, at)
 	var sought := _arena_for(recording)
 	var voice: SpellVoice = sought.spell_show.voice
