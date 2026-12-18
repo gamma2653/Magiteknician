@@ -8,6 +8,11 @@ extends RefCounted
 ## cast given up. Nothing that followed from those is written down. Played
 ## back through the same rules, the same things follow.
 ##
+## It also keeps the spells that were brought, as they were: their runes,
+## rhythm, cost and effects. It is played with those, so a spell tuned
+## since does not change it. The rules of the game itself, how damage,
+## wards and chill work, are this version's.
+##
 ## The file is JSON, as the save is.
 
 enum Kind {
@@ -19,8 +24,12 @@ enum Kind {
 	ABANDON,
 }
 
-## Bumped when a recording changes shape.
-const VERSION := 1
+## Bumped when a recording changes shape. 2 keeps the spells that were
+## brought.
+const VERSION := 2
+## The oldest shape that is still read. A recording of version 1 keeps no
+## spells, and is played with them as they are now.
+const OLDEST_VERSION := 1
 const PLAYER := 0
 const OPPONENT := 1
 ## No more than this many recordings that are not starred are kept. The
@@ -32,11 +41,18 @@ const CLOCK_STARTS := 1_000_000
 ## What is said of a recording from before the rules of its spells were
 ## noted.
 const UNKNOWN_CHANGES := "Whether its spells have changed since is not known: it was recorded before the game noted them."
+## What is said of a recording in which the rules of its spells were
+## noted, but not written properly.
+const FINGERPRINTS_NOT_WRITTEN := "Whether its spells have changed since is not known: what the recording noted of them is not written properly."
 ## What is said of a file among the recordings that is not one.
 const DAMAGED := "It is damaged: what is in it is not a recording."
 ## What is said of one that is a recording of this version's shape, in
 ## part.
 const DAMAGED_IN_PART := "It is damaged: parts of it are missing, or are not what a recording holds."
+## What is said of a recording whose spells are not kept as spells at all.
+const SPELLS_NOT_WRITTEN := "The spells kept in the recording are not written properly."
+## What is said of a recording in which one spell is not kept properly.
+const SPELL_NOT_WRITTEN := "The spell '%s' kept in the recording is not written properly."
 ## The longest name the player can give a recording.
 const MAX_NAME_LENGTH := 60
 ## What is said after a duel that could not be recorded, with what stopped
@@ -75,13 +91,20 @@ var winner: int = -1
 ## Mean quality of the casts the player finished.
 var mean_quality: float = 0.0
 ## The rules of each spell either side brought, as they were when the duel
-## was fought: Spell.fingerprint(), by id. The recording is played by the
-## rules as they are now, so a spell whose fingerprint has changed since
-## may not go as it went.
+## was fought: Spell.fingerprint(), by id. Held up against the spells as
+## they are now, they say which have changed since.
 var fingerprints: Dictionary = {}
 ## False for a recording from before the rules of its spells were noted.
 ## Whether they have changed since is then not known.
 var knows_its_spells: bool = false
+## The spells as they were when the duel was fought, by id, as
+## definition_of() writes them. The recording is played with these, so a
+## spell tuned since plays as it did. A spell that is not here, as in a
+## recording from before spells were kept, is played as it is now. One that
+## is here but not written properly is not played at all: problems() says
+## so. They are kept as they were written, so that one written badly is
+## written back as it was, and not mended by being left out.
+var definitions: Dictionary = {}
 ## True if the player has starred it. A starred recording is listed before
 ## the others, and is kept however many recordings there are.
 var starred: bool = false
@@ -94,6 +117,17 @@ var given_name: String = ""
 var kept_at: String = ""
 ## Why keep_in() could not keep it, or OK if it could, or has not tried.
 var keep_error: Error = OK
+
+# What the file had where its spells belong, when that was not spells by
+# id at all, or null. It is written back as it was.
+var _unreadable_definitions: Variant = null
+# What the file had where the rules of its spells belong, when that was not
+# fingerprints by id, or null. It is written back as it was.
+var _unreadable_fingerprints: Variant = null
+# The spells made from `definitions`, by id, each made once so that the
+# duel is given the same spell every time. null for one not written
+# properly.
+var _made: Dictionary = {}
 
 
 ## Writes `duelist` down as the one on `side`, whose casts are judged at
@@ -120,14 +154,22 @@ func difficulty_of(side: int) -> CastTuning.Difficulty:
 
 ## The duelist on `side`, as they began. A figure that is not written, or
 ## is not one a duelist can have, is taken as a duelist begins with it, so
-## that they can still be shown. problems() says which was not.
+## that they can still be shown. problems() says which was not. Their
+## spells are the recording's, as spell_named() gives them.
 func duelist(side: int) -> Duelist:
 	var written: Dictionary = sides[side]
 	var made := Duelist.new(name_of(side), _positive(written.get("max_health"), 100.0), _positive(written.get("max_chi"), 100.0))
 	var regained := _number(written.get("chi_per_second"), -1.0)
 	if regained >= 0.0:
 		made.chi_per_second = regained
-	made.spellbook = Spellbook.of(_known(written.get("spells", [])))
+	var book := Spellbook.new()
+	var ids: Variant = written.get("spells", [])
+	if ids is Array:
+		for id: Variant in ids:
+			var spell := spell_named(str(id))
+			if spell != null:
+				book.learn(spell)
+	made.spellbook = book
 	return made
 
 
@@ -183,23 +225,50 @@ func subtitle() -> String:
 
 
 ## Whether the duel was fought in a version of the game other than this
-## one. It is played back by this version's rules, and if a spell has
-## changed since, it may not go as it went. A recording that does not say
-## which version it was fought in is taken to be of this one.
+## one. It is played back by this version's rules of combat, with the
+## spells it kept, and if those rules have changed since, it may not go as
+## it went. A recording that does not say which version it was fought in
+## is taken to be of this one.
 func fought_in_another_version() -> bool:
 	var now := SelfCheck.version()
 	return not game_version.is_empty() and not now.is_empty() and game_version != now
 
 
-## Notes the rules of every spell either side brought, as they are now.
-## Call it once both sides have been described.
+## Notes the rules of every spell either side brought, as they are now, and
+## keeps each spell as it is now to be played with. Call it once both sides
+## have been described.
 func note_spells() -> void:
 	fingerprints = {}
+	definitions = {}
+	_made = {}
+	_unreadable_definitions = null
+	_unreadable_fingerprints = null
 	for id in brought():
 		var spell := SpellLibrary.find(StringName(id))
 		if spell != null:
 			fingerprints[id] = spell.fingerprint()
+			keep_definition(spell)
 	knows_its_spells = true
+
+
+## Keeps `spell` as it is now, to be played with when the recording is.
+## What is kept is a copy: changing the spell later changes nothing here.
+func keep_definition(spell: Spell) -> void:
+	if spell == null or spell.id.is_empty():
+		return
+	definitions[String(spell.id)] = definition_of(spell)
+	_made.erase(String(spell.id))
+
+
+## The spell with the id `id`, as the recording plays it: as it was kept,
+## or, if it was not, as the game has it now. null if there is no such
+## spell, or if the one kept is not written properly. A spell kept badly
+## is not played as it is now in its place: that would not be the duel
+## that was fought.
+func spell_named(id: String) -> Spell:
+	if definitions.has(id):
+		return _kept_spell(id)
+	return SpellLibrary.find(StringName(id))
 
 
 ## The ids of the spells either side brought, the player's first, each
@@ -218,17 +287,13 @@ func brought() -> PackedStringArray:
 
 ## The spells that have changed since the duel was fought, as they are
 ## now, in the order they were brought. Empty if none has, or if it is not
-## known. A spell the game no longer has has not changed: it is gone, and
-## a recording that casts it cannot be played.
+## known. A spell the game no longer has has not changed: it is gone. It is
+## played as it was kept, or, if it was not, the recording cannot be played.
 func changed_spells() -> Array[Spell]:
 	var changed: Array[Spell] = []
 	if not knows_its_spells:
 		return changed
-	var ids := brought()
-	for id: Variant in fingerprints:
-		if not ids.has(str(id)):
-			ids.append(str(id))
-	for id in ids:
+	for id in _all_ids():
 		if not fingerprints.has(id):
 			continue
 		var spell := SpellLibrary.find(StringName(id))
@@ -238,20 +303,68 @@ func changed_spells() -> Array[Spell]:
 
 
 ## What there is to say of the recording's spells, e.g. "Fire Bolt and
-## Ward have changed since this duel was fought, and are played as they are
-## now." Empty when none of them has.
+## Ward have changed since this duel was fought, and are played as they were
+## then." A spell that has changed and was not kept is played as it is now,
+## and that is said instead. So is a spell the game no longer has, which
+## was kept. Empty when there is nothing to say.
 func spell_changes() -> String:
 	if not knows_its_spells:
-		return UNKNOWN_CHANGES
-	var names: PackedStringArray = []
+		return FINGERPRINTS_NOT_WRITTEN if _unreadable_fingerprints != null else UNKNOWN_CHANGES
+	var as_then: PackedStringArray = []
+	var as_now: PackedStringArray = []
 	for spell in changed_spells():
-		names.append(spell.display_name)
-	if names.is_empty():
-		return ""
+		if _kept_spell(String(spell.id)) != null:
+			as_then.append(spell.display_name)
+		else:
+			as_now.append(spell.display_name)
+	var gone: PackedStringArray = []
+	for id in _all_ids():
+		var kept := _kept_spell(id)
+		if kept != null and not SpellLibrary.has_spell(StringName(id)):
+			gone.append(kept.display_name)
+	var said: PackedStringArray = []
+	if not as_then.is_empty():
+		said.append(_said_of(as_then,
+			"has changed since this duel was fought, and is played as it was then.",
+			"have changed since this duel was fought, and are played as they were then."))
+	if not as_now.is_empty():
+		said.append(_said_of(as_now,
+			"has changed since this duel was fought, and is played as it is now.",
+			"have changed since this duel was fought, and are played as they are now."))
+	if not gone.is_empty():
+		said.append(_said_of(gone,
+			"is no longer in the game, and is played as it was then.",
+			"are no longer in the game, and are played as they were then."))
+	return " ".join(said)
+
+
+# `names` and what is said of them: of one, `one`, and of more, `more`.
+static func _said_of(names: PackedStringArray, one: String, more: String) -> String:
 	if names.size() == 1:
-		return "%s has changed since this duel was fought, and is played as it is now." % [names[0]]
+		return "%s %s" % [names[0], one]
 	var listed := "%s and %s" % [", ".join(names.slice(0, names.size() - 1)), names[names.size() - 1]]
-	return "%s have changed since this duel was fought, and are played as they are now." % [listed]
+	return "%s %s" % [listed, more]
+
+
+# The ids of every spell the recording speaks of: those brought, in the
+# order they were, and then any other it noted or kept.
+func _all_ids() -> PackedStringArray:
+	var ids := brought()
+	for source: Dictionary in [fingerprints, definitions]:
+		for id: Variant in source:
+			if not ids.has(str(id)):
+				ids.append(str(id))
+	return ids
+
+
+# The spell kept under `id`, or null if none is, or if it is not written
+# properly.
+func _kept_spell(id: String) -> Spell:
+	if not definitions.has(id):
+		return null
+	if not _made.has(id):
+		_made[id] = spell_from(id, definitions[id])
+	return _made[id]
 
 
 ## Everything wrong with the recording. Empty when it can be played.
@@ -271,6 +384,13 @@ func problems() -> PackedStringArray:
 			found.append("The recording does not say how much chi the %s began with." % [who])
 		if written.has("chi_per_second") and _number(written["chi_per_second"], -1.0) < 0.0:
 			found.append("The recording does not say how fast the %s's chi came back." % [who])
+	# A spell kept badly is not played as it is now in its place, so the
+	# recording cannot be played at all.
+	if _unreadable_definitions != null:
+		found.append(SPELLS_NOT_WRITTEN)
+	for id: Variant in definitions:
+		if _kept_spell(str(id)) == null:
+			found.append(SPELL_NOT_WRITTEN % [id])
 	if events.is_empty():
 		found.append("Nothing happened in the duel.")
 	var before := 0.0
@@ -279,7 +399,8 @@ func problems() -> PackedStringArray:
 			found.append("The recording is out of order.")
 			break
 		before = float(event["t"])
-		if int(event["kind"]) == Kind.PREPARE and not SpellLibrary.has_spell(StringName(str(event.get("spell", "")))):
+		if int(event["kind"]) == Kind.PREPARE and spell_named(str(event.get("spell", ""))) == null \
+				and not definitions.has(str(event.get("spell", ""))):
 			found.append("There is no spell with the id '%s'." % [event.get("spell", "")])
 			break
 	return found
@@ -301,6 +422,14 @@ func to_dict() -> Dictionary:
 	# A recording from before them does not pretend to know them.
 	if knows_its_spells:
 		written["fingerprints"] = fingerprints.duplicate()
+	# Nor is what it noted badly mended by being left out.
+	elif _unreadable_fingerprints != null:
+		written["fingerprints"] = _unreadable_fingerprints
+	# What could not be read as spells is written back as it was.
+	if _unreadable_definitions != null:
+		written["definitions"] = _unreadable_definitions
+	else:
+		written["definitions"] = definitions.duplicate(true)
 	# One that is not starred is written as it was before stars.
 	if starred:
 		written["starred"] = true
@@ -311,11 +440,13 @@ func to_dict() -> Dictionary:
 
 
 ## The recording that to_dict() made, or null if `data` is not one that
-## this version of the game can read.
+## this version of the game can read. A recording of an older shape, from
+## OLDEST_VERSION on, is read as well. One of version 1 keeps no spells, and
+## is played with them as they are now.
 static func from_dict(data: Dictionary) -> DuelRecording:
 	var written_version: Variant = data.get("version")
 	# int() would take 1.5 as 1: a version is a whole number, or none.
-	if not _is_whole(written_version) or int(written_version) != VERSION:
+	if not _is_whole(written_version) or int(written_version) < OLDEST_VERSION or int(written_version) > VERSION:
 		return null
 	var written_sides: Variant = data.get("sides")
 	var written_events: Variant = data.get("events")
@@ -340,11 +471,16 @@ static func from_dict(data: Dictionary) -> DuelRecording:
 	recording.mean_quality = clampf(_number(data.get("mean_quality"), 0.0), 0.0, 1.0)
 	# A recording from before the rules of its spells were noted, or one that
 	# does not say them properly, is still a recording. Whether its spells
-	# have changed is not known.
-	var written_prints: Variant = fingerprints_from(data.get("fingerprints"))
+	# have changed is not known. What it says badly is kept, to be written
+	# back as it was.
+	var said_prints: Variant = data.get("fingerprints")
+	var written_prints: Variant = fingerprints_from(said_prints)
 	if written_prints is Dictionary:
 		recording.fingerprints = written_prints
 		recording.knows_its_spells = true
+	elif said_prints != null:
+		recording._unreadable_fingerprints = said_prints.duplicate(true) if said_prints is Dictionary or said_prints is Array else said_prints
+	recording._take_definitions(data.get("definitions"))
 	for side in 2:
 		if written_sides[side] is not Dictionary:
 			return null
@@ -355,6 +491,87 @@ static func from_dict(data: Dictionary) -> DuelRecording:
 			return null
 		recording.events.append(event)
 	return recording
+
+
+# Takes the spells kept in a file, as they were written. None, as from a
+# recording from before spells were kept, is none. Spells by id are taken
+# whole, each written properly or not: problems() names one that is not.
+# Anything else is kept aside to be written back, and problems() says so.
+func _take_definitions(written: Variant) -> void:
+	definitions = {}
+	_made = {}
+	_unreadable_definitions = null
+	if written == null:
+		return
+	if written is not Dictionary:
+		_unreadable_definitions = written
+		return
+	for id: Variant in written:
+		if id is not String or String(id).is_empty():
+			definitions = {}
+			_unreadable_definitions = (written as Dictionary).duplicate(true)
+			return
+		var value: Variant = written[id]
+		definitions[id] = value.duplicate(true) if value is Dictionary or value is Array else value
+
+
+## `spell` as the recording keeps it: what decides a cast and what comes of
+## it, as Spell.fingerprint() takes them, and its name. Empty slots, which
+## the inspector can leave, are passed over, as they are when it is cast.
+static func definition_of(spell: Spell) -> Dictionary:
+	var strokes: Array = []
+	for stroke in spell.strokes:
+		if stroke != null:
+			strokes.append({"rune": int(stroke.rune), "tick": stroke.tick, "x": stroke.position.x, "y": stroke.position.y})
+	var effects: Array = []
+	for effect in spell.effects:
+		if effect != null:
+			effects.append({"kind": int(effect.kind), "amount": effect.amount, "duration": effect.duration})
+	return {"name": spell.display_name, "chi_cost": spell.chi_cost, "strokes": strokes, "effects": effects}
+
+
+## The spell with the id `id` that definition_of() wrote as `written`, or
+## null if `written` is not one that can be cast. Every figure has to be
+## there and be a number, and a rune or a kind of effect one this version
+## of the game has: a spell is not guessed at. A name that is not text is
+## the id.
+static func spell_from(id: String, written: Variant) -> Spell:
+	if id.is_empty() or written is not Dictionary:
+		return null
+	var strokes: Variant = written.get("strokes")
+	var effects: Variant = written.get("effects")
+	var cost := _number(written.get("chi_cost"), NAN)
+	if strokes is not Array or strokes.is_empty() or effects is not Array or is_nan(cost) or cost < 0.0:
+		return null
+	var spell := Spell.new()
+	spell.id = StringName(id)
+	var said_name: Variant = written.get("name")
+	spell.display_name = said_name if said_name is String and not String(said_name).is_empty() else id
+	spell.chi_cost = cost
+	for stroke: Variant in strokes:
+		if stroke is not Dictionary:
+			return null
+		var rune := _whole_or_none(stroke.get("rune"))
+		var tick := _whole_or_none(stroke.get("tick"))
+		var x := _number(stroke.get("x"), NAN)
+		var y := _number(stroke.get("y"), NAN)
+		if rune not in Rune.Type.values() or tick < 0 or is_nan(x) or is_nan(y):
+			return null
+		spell.strokes.append(RuneStroke.make(rune as Rune.Type, tick, Vector2(x, y)))
+	for effect: Variant in effects:
+		if effect is not Dictionary:
+			return null
+		var kind := _whole_or_none(effect.get("kind"))
+		var amount := _number(effect.get("amount"), NAN)
+		var duration := _number(effect.get("duration"), NAN)
+		if kind not in SpellEffect.Kind.values() or is_nan(amount) or amount < 0.0 or is_nan(duration) or duration < 0.0:
+			return null
+		spell.effects.append(SpellEffect.make(kind as SpellEffect.Kind, amount, duration))
+	# Its strokes in order, from tick 0. Where it sits on the circle was where
+	# it was cast, and is not judged again.
+	if not spell.problems(false).is_empty():
+		return null
+	return spell
 
 
 ## `written` as the fingerprints of a recording's spells, by id, or null if
@@ -498,8 +715,9 @@ static func why_unreadable(path: String) -> String:
 		var fought_in: Variant = data.get("game_version", "")
 		var which := " (%s)" % [fought_in] if fought_in is String and not String(fought_in).is_empty() else ""
 		return "It was recorded by a later version of the game%s, which writes recordings in a way this one cannot read." % [which]
-	if int(written_version) < VERSION:
+	if int(written_version) < OLDEST_VERSION:
 		return "It was recorded by an earlier version of the game, which wrote recordings in a way this one no longer reads."
+	# Of a shape this version reads, and still not read.
 	return DAMAGED_IN_PART
 
 
@@ -820,12 +1038,3 @@ static func _text(value: Variant, otherwise: String) -> String:
 # JSON has one kind of number, so a whole number may arrive as 2.0.
 static func _is_whole(value: Variant) -> bool:
 	return _is_number(value) and is_finite(float(value)) and float(value) == floorf(float(value))
-
-
-static func _known(ids: Variant) -> Array[StringName]:
-	var known: Array[StringName] = []
-	if ids is Array:
-		for id: Variant in ids:
-			if SpellLibrary.has_spell(StringName(str(id))):
-				known.append(StringName(str(id)))
-	return known

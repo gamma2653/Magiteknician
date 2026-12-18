@@ -68,6 +68,23 @@ const RULES := "rules"
 const MAX_RULES := 64
 ## Nor is a fingerprint in it longer than this.
 const MAX_FINGERPRINT_LENGTH := 64
+## From the host, once the duel has begun, after its rules: one of the
+## spells brought, as the host's recording keeps it (see definition_of()
+## in engine/replay/duel_recording.gd). The guest keeps it with its copy of the
+## recording, which is then played with the spell as the host had it. Each
+## spell goes in a message of its own. A guest from before passes it over,
+## and a host from before sends none.
+##
+## Only its shape and its size are checked here. Whether it is a spell that
+## can be cast is for the recording to say, and the mirror asks it.
+const DEFINITION := "definition"
+
+## A spell sent has a name no longer than this. The host cuts it to this.
+const MAX_SPELL_NAME_LENGTH := 32
+## Nor more strokes than this.
+const MAX_SPELL_STROKES := 32
+## Nor more effects than this.
+const MAX_SPELL_EFFECTS := 8
 
 ## Names are cut to this many characters.
 const MAX_NAME_LENGTH := 16
@@ -212,6 +229,16 @@ static func rules(fingerprints: Dictionary) -> Dictionary:
 	return {TYPE: RULES, "spells": fingerprints.duplicate()}
 
 
+## `written` is the spell with the id `id` as the recording of the duel
+## keeps it. Its name is cut to MAX_SPELL_NAME_LENGTH, so that the guest
+## does not refuse it.
+static func definition(id: String, written: Dictionary) -> Dictionary:
+	var spell := written.duplicate(true)
+	if spell.get("name") is String:
+		spell["name"] = String(spell["name"]).left(MAX_SPELL_NAME_LENGTH)
+	return {TYPE: DEFINITION, "id": id, "spell": spell}
+
+
 ## Everything wrong with `message` as it arrived. Empty when it is fit to
 ## act on. This checks the shape of the message and nothing about whether
 ## it makes sense at this point in the duel.
@@ -314,6 +341,24 @@ static func problems(message: Variant) -> PackedStringArray:
 							or String(value).is_empty() or String(value).length() > MAX_FINGERPRINT_LENGTH:
 						found.append("The rules of a spell are not written properly.")
 						break
+		DEFINITION:
+			if message.get("id") is not String:
+				found.append("The spell sent does not say its id.")
+			elif not SpellLibrary.has_spell(StringName(message["id"])):
+				found.append("There is no spell with the id '%s'." % [message["id"]])
+			var spell: Variant = message.get("spell")
+			if spell is not Dictionary:
+				found.append("The spell sent is not written as a spell.")
+			else:
+				var said_name: Variant = spell.get("name")
+				if said_name is not String or String(said_name).length() > MAX_SPELL_NAME_LENGTH:
+					found.append("The spell sent does not have a name that can be shown.")
+				var strokes: Variant = spell.get("strokes")
+				if strokes is not Array or strokes.is_empty() or strokes.size() > MAX_SPELL_STROKES:
+					found.append("The spell sent does not have strokes that can be cast.")
+				var effects: Variant = spell.get("effects")
+				if effects is not Array or effects.size() > MAX_SPELL_EFFECTS:
+					found.append("The spell sent does not say properly what it does.")
 		_:
 			found.append("There is no message of type '%s'." % [type])
 	return found
