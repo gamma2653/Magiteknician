@@ -75,15 +75,23 @@ When neither side finished a cast, the table says so. In versus both players see
 | | |
 | :- | :- |
 | **Hosting** | **Host a duel** waits for a challenger on the port beside it, and calls out to the network that it is there |
+| **Opening the port on the router** | Tick **Ask my router to open the port** before hosting, and hosting asks the router to send the port on to this machine. The choice is kept for next time. See *Playing over the internet* |
 | **Joining a host nearby** | A host on the same network is listed under **Hosting nearby** within a second or two. Press it |
 | **Joining a host further off** | Write the host's address or name and press **Join**, or `Enter`. A port can be written after it, as `192.168.1.20:24700`. The last address written is kept for next time |
 | **Fighting again** | When the duel is over, **Rematch** asks to. It is fought again when both have asked |
 
-A host further off has to be reachable: on most home networks that means the host's router sends the port on to the host's machine. The game uses one port for the duel, 24653 unless another is chosen, and one for calling out, 24654, which goes no further than the network the host is on. While a host waits, the menu says which port has to be sent on.
+A host further off has to be reachable: on most home networks that means the host's router sends the port on to the host's machine. The game uses one port for the duel, 24653 unless another is chosen, and one for calling out, 24654, which goes no further than the network the host is on. While a host waits, the menu says which port has to be sent on, or, if the router was asked to open it, what the router said.
 
 #### Playing over the internet
 
-A host on the same network is listed by itself. One further off is joined by address, and the guest's game has to be able to reach the host's. There are two ways to make it reachable.
+A host on the same network is listed by itself. One further off is joined by address, and the guest's game has to be able to reach the host's. There are three ways to make it reachable.
+
+**Let the game ask the router.** Tick **Ask my router to open the port**, under **Host a duel**, before hosting. It is off until you turn it on, and the choice is kept. Hosting then asks the router, by UPnP, to send the duel's UDP port on to your machine. That takes a second or two, and the menu can be used meanwhile. Once the router has, the menu shows the address a challenger on another network joins at, such as `203.0.113.7:24653`, with **Copy** beside it. That address is your router's on the internet, and anyone who can see the screen can see it: if you stream, hide the menu or forward the port by hand instead.
+
+- The port is closed again on the router when hosting ends: on **Back**, when a challenger is turned away, when the duel is left, and when the game is closed. If hosting ends while the router is still being asked, the port is closed as soon as the router has opened it.
+- Not every router will. When no router answers (UPnP is turned off in it, or there is none that has it), when it refuses, or when it already sends the port to another machine, the menu says so, and the port can still be forwarded by hand as below.
+- A router that is itself behind another, or behind a provider that shares one address among many (carrier-grade NAT), can open the port and still not be reached. The menu says so when the address the router gives is not one the internet can reach.
+- If the game crashes, it cannot close the port: the router goes on sending it on until it is removed in the router's settings, where it is listed as *Magiteknician duel*, or the router restarts.
 
 **Forward the port.** The host's router is told to send the duel's port on to the host's machine.
 
@@ -446,7 +454,9 @@ magiteknician/
     net/          DuelProtocol, NetLink, StrokeSender, RemoteCaster,
                   DuelHost, DuelGuest, DuelMirror; HostBeacon and
                   HostFinder, by which a host nearby is found;
-                  HostAddress, which reads where one further off is
+                  HostAddress, which reads where one further off is;
+                  RouterPort and UpnpRouter, by which the host's router
+                  is asked to open the port
   hud/            The duel's HUD and its parts
   levels/         The practice range; PracticeTarget, the training sphere
                   in it; PracticeDrill, which keeps the score of a drill;
@@ -547,5 +557,5 @@ The instructors are as their character notes have them: Derek is hard to pin dow
 - The numbers have been tuned by simulation and not yet by people.
 - The keys are read 500 times a second while there is a rune to strike, so a stroke is timed to within 2 ms. The engine does not say when a key was struck, so this is done by coming round more often, which works the machine harder. It can be turned off in the options.
 - The sounds of a spell landing were worked out and measured, and have not been listened to by whoever made them.
-- Hosts are found on the network the player is on, and no further. There is no list of hosts on the internet, and the game does not open a port on a router by itself: a host further off forwards the port by hand, or the two players share a VPN.
+- Hosts are found on the network the player is on, and no further. There is no list of hosts on the internet. The game can ask a host's router to open the port, when the host chooses it, but a router that will not, or one behind another, still needs the port forwarded by hand or a VPN shared. Asking a real router cannot be tried in CI: the tests use a router that stands in for one.
 - A recording is of what was done, and is played by the rules as they are now. One made before a spell was changed says which of its spells have changed, but plays them as they are now, and not as they were.

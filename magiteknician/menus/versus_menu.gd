@@ -7,6 +7,15 @@ const NOBODY_NEARBY := "Nobody nearby is hosting. A host further off can be join
 const NOT_LISTENING := "Hosts nearby cannot be listened for: %s. A host can still be joined by address."
 ## Said to a host while they wait, with the port they host on.
 const FROM_FURTHER_OFF := "From another network, a challenger can join only if your router forwards UDP port %d to this machine, or if you are both on one VPN, such as Tailscale."
+## Said to a host while their router is asked to open the port.
+const ASKING_ROUTER := "Asking your router to open it for a challenger on another network."
+## Said to a host once their router has, with where a challenger joins.
+const ROUTER_OPENED := "Your router has opened it. A challenger on another network joins at %s."
+## Said after why the router did not open the port, with the port.
+const FORWARD_BY_HAND := "Forward UDP port %d by hand, or share a VPN."
+## What the button beside the address says, before and after it copies.
+const COPY := "Copy"
+const COPIED := "Copied"
 ## Said when no machine could be found by the name that was written.
 const NO_SUCH_NAME := "No machine called %s could be found. Check the name, or write the host's address."
 const UNREACHABLE := "The host at %s could not be reached."
@@ -32,6 +41,9 @@ const MenuTones := preload("res://magiteknician/menus/menu_tones.gd")
 @onready var status: Label = %Status
 @onready var spells_button: Button = %Spells
 @onready var port_box: SpinBox = %Port
+@onready var open_port_box: CheckBox = %OpenPort
+@onready var public_address: Label = %PublicAddress
+@onready var copy_button: Button = %CopyAddress
 @onready var nearby: VBoxContainer = %Nearby
 @onready var nobody_nearby: Label = %NobodyNearby
 @onready var beacon: HostBeacon = $Beacon
@@ -42,6 +54,9 @@ const MenuTones := preload("res://magiteknician/menus/menu_tones.gd")
 ## What carries the messages. The game's own link unless a test says
 ## otherwise.
 var link: Node
+## What asks the router to open the port. The game's own unless a test
+## says otherwise.
+var router_port: RouterPort
 
 var _their_name: String = ""
 var _their_spells: Array[StringName] = []
@@ -60,6 +75,8 @@ var _unanswered_for: float = 0.0
 func _ready() -> void:
 	if link == null:
 		link = Net
+	if router_port == null:
+		router_port = Router
 	player_name.text = Session.versus_written_name
 	# The address last written, or this machine's.
 	address.text = Settings.versus_address if not Settings.versus_address.is_empty() else DEFAULT_ADDRESS
@@ -71,15 +88,21 @@ func _ready() -> void:
 	port_box.max_value = 65535
 	port_box.value = Settings.versus_port
 	port_box.value_changed.connect(func (value): Settings.choose_versus_port(int(value)))
+	open_port_box.set_pressed_no_signal(Settings.versus_open_port)
+	open_port_box.toggled.connect(Settings.choose_versus_open_port)
 	finder.changed.connect(_list_hosts)
 	# Before the hosts are listed, so that they are listed with their tone.
 	_tones = MenuTones.give(self, [spells_button, host_button, join_button, begin_button, $Back])
+	# Opening the port is part of hosting.
+	MenuTones.give_like(_tones, [open_port_box, copy_button], host_button)
 	listen_for_hosts()
 	link.received.connect(_on_received)
 	link.peer_joined.connect(_on_peer_joined)
 	link.joined.connect(_on_joined)
 	link.join_failed.connect(_on_join_failed)
 	link.peer_left.connect(_on_peer_left)
+	router_port.changed.connect(_on_router_changed)
+	_show_public_address()
 	fade.end_transition()
 
 
@@ -89,6 +112,7 @@ func _exit_tree() -> void:
 	link.joined.disconnect(_on_joined)
 	link.join_failed.disconnect(_on_join_failed)
 	link.peer_left.disconnect(_on_peer_left)
+	router_port.changed.disconnect(_on_router_changed)
 
 
 func _process(delta: float) -> void:
@@ -130,6 +154,9 @@ func _on_host_pressed() -> void:
 	if error != OK:
 		status.text = "Could not host on port %d: %s." % [port(), error_string(error)]
 		return
+	if Settings.versus_open_port:
+		# Answered later. The port is closed again when hosting ends.
+		router_port.open(port())
 	status.text = waiting_for_a_challenger()
 	# A host calls out, and has nobody to listen for.
 	finder.stop()
@@ -169,7 +196,46 @@ func join(at_address: String, at_port: int) -> void:
 ## What a host is told while they wait: the port they are on, and what a
 ## challenger on another network needs of it.
 func waiting_for_a_challenger() -> String:
-	return "Waiting for a challenger on port %d. %s" % [port(), FROM_FURTHER_OFF % [port()]]
+	return "Waiting for a challenger on port %d. %s" % [port(), how_to_reach_me()]
+
+
+## What a challenger on another network needs to reach this host: what the
+## router said, if it was asked to open the port, or what to forward.
+func how_to_reach_me() -> String:
+	match router_port.state:
+		RouterPort.State.ASKING:
+			return ASKING_ROUTER
+		RouterPort.State.OPEN:
+			var at := router_port.address_to_give()
+			return router_port.problem if at.is_empty() else ROUTER_OPENED % [at]
+		RouterPort.State.REFUSED:
+			return "%s %s" % [router_port.problem, FORWARD_BY_HAND % [port()]]
+	return FROM_FURTHER_OFF % [port()]
+
+
+func _on_router_changed() -> void:
+	_show_public_address()
+	# Until a challenger comes, the host is told how one can.
+	if link.role == NetLink.Role.HOST and not link.is_joined() and not _is_leaving():
+		status.text = waiting_for_a_challenger()
+
+
+# Shows where a challenger on another network joins, and the button that
+# copies it, while there is such a place.
+func _show_public_address() -> void:
+	var at := router_port.address_to_give()
+	public_address.text = at
+	public_address.visible = not at.is_empty()
+	copy_button.visible = not at.is_empty()
+	copy_button.text = COPY
+
+
+func _on_copy_address_pressed() -> void:
+	var at := router_port.address_to_give()
+	if at.is_empty() or not DisplayServer.has_feature(DisplayServer.FEATURE_CLIPBOARD):
+		return
+	DisplayServer.clipboard_set(at)
+	copy_button.text = COPIED
 
 
 ## Why the host that was looked for could not be joined, as the link says.
@@ -325,6 +391,7 @@ func what_i_bring() -> Array[StringName]:
 
 func _on_back_pressed() -> void:
 	link.close()
+	router_port.close()
 	beacon.stop()
 	finder.stop()
 	# Keep the name for next time.
@@ -377,6 +444,7 @@ func _lock_choices(locked: bool) -> void:
 	# What is brought has been said, once there is somebody to say it to.
 	spells_button.disabled = locked
 	port_box.editable = not locked
+	open_port_box.disabled = locked
 	for button: Button in nearby.get_children():
 		button.disabled = locked
 	player_name.editable = not locked

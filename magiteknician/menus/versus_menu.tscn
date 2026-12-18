@@ -96,6 +96,29 @@ min_value = 1024.0
 max_value = 65535.0
 value = 24653.0
 
+[node name="RouterRow" type="HBoxContainer" parent="Card/Margin/Rows"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="OpenPort" type="CheckBox" parent="Card/Margin/Rows/RouterRow"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+tooltip_text = "While you host, ask your router (by UPnP) to send the duel's port on to this machine, so that a challenger on another network can join. It is closed again when you stop hosting."
+text = "Ask my router to open the port"
+
+[node name="PublicAddress" type="Label" parent="Card/Margin/Rows/RouterRow"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+
+[node name="CopyAddress" type="Button" parent="Card/Margin/Rows/RouterRow"]
+unique_name_in_owner = true
+visible = false
+custom_minimum_size = Vector2(90, 36)
+layout_mode = 2
+text = "Copy"
+
 [node name="JoinRow" type="HBoxContainer" parent="Card/Margin/Rows"]
 layout_mode = 2
 theme_override_constants/separation = 12
@@ -172,6 +195,7 @@ mouse_filter = 2
 
 [connection signal="pressed" from="Card/Margin/Rows/NameRow/Spells" to="." method="_on_spells_pressed"]
 [connection signal="pressed" from="Card/Margin/Rows/HostRow/Host" to="." method="_on_host_pressed"]
+[connection signal="pressed" from="Card/Margin/Rows/RouterRow/CopyAddress" to="." method="_on_copy_address_pressed"]
 [connection signal="pressed" from="Card/Margin/Rows/JoinRow/Join" to="." method="_on_join_pressed"]
 [connection signal="text_submitted" from="Card/Margin/Rows/JoinRow/Address" to="." method="_on_address_submitted"]
 [connection signal="pressed" from="Card/Margin/Rows/Begin" to="." method="_on_begin_pressed"]
