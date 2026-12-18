@@ -1,7 +1,8 @@
 class_name KeptFile
 extends RefCounted
 ## The writing of a file the player would not want to lose: the options,
-## the progress through the campaign, and the recordings of duels.
+## the progress through the campaign, the best drills in the practice
+## range, and the recordings of duels.
 ##
 ## A file opened to be written is emptied there and then. A game that
 ## stopped while it wrote one, because it was closed, it crashed, the

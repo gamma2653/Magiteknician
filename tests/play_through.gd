@@ -16,6 +16,7 @@ extends Node
 const SAVE_PATH := "user://play_through_save.json"
 const SETTINGS_PATH := "user://play_through_settings.json"
 const REPLAY_DIR := "user://play_through_replays"
+const DRILL_BESTS_PATH := "user://play_through_drill_bests.json"
 ## How long to wait for a scene to arrive, in milliseconds.
 const PATIENCE_MSEC := 8000
 ## A fade takes a second. Wait it out before touching the scene under it.
@@ -43,6 +44,10 @@ func _ready() -> void:
 	Settings.path = SETTINGS_PATH
 	DirAccess.remove_absolute(SETTINGS_PATH)
 	Settings.reset()
+	# Nor over the best drills: the practice range reads them as it opens,
+	# and puts aside a file it cannot read.
+	Session.drill_bests_path = DRILL_BESTS_PATH
+	DirAccess.remove_absolute(DRILL_BESTS_PATH)
 	# An error in a scene it passes through fails the play-through, as an
 	# error during a test fails the test.
 	OS.add_logger(_catcher)
@@ -167,7 +172,7 @@ func _finish() -> void:
 	_finished = true
 	_check_for_errors()
 	OS.remove_logger(_catcher)
-	for path in [SAVE_PATH, SETTINGS_PATH]:
+	for path in [SAVE_PATH, SETTINGS_PATH, DRILL_BESTS_PATH]:
 		DirAccess.remove_absolute(path)
 		# And what was put aside, or left part-written, beside them.
 		DirAccess.remove_absolute(path + KeptFile.WRITING)

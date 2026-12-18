@@ -15,6 +15,11 @@ const MenuTones := preload("res://magiteknician/menus/menu_tones.gd")
 ## keeps score, above the circle as it goes and in a summary when it ends.
 ## It ends after its last cast, when it is stopped, or when another spell
 ## is chosen; a cast part-way through then is given up and not counted.
+##
+## A drill that ran all its casts may set the best of its spell, which is
+## kept from one visit to the next (see DrillBests). The best of the spell
+## on the circle is shown above it while no drill is under way, the best
+## to beat while one is, and the summary says what the drill made of it.
 
 ## Where the training sphere stands, and how much smaller than a spell
 ## circle it is drawn: below the circle's left, clear of the circle, the
@@ -34,6 +39,8 @@ const AGAIN_TEXT := "Drill %s"
 ## What is said under Back of how the casts are judged, when it is not as
 ## the game was tuned.
 const JUDGED_TEXT := "Judged at %s"
+## What the summary adds when a new best could not be written.
+const UNSAVED_TEXT := "It could not be saved, so it is kept only until you leave the range."
 
 @onready var circle: SpellCircle = $SpellCircle
 @onready var spell_bar: SpellBar = %SpellBar
@@ -41,6 +48,7 @@ const JUDGED_TEXT := "Judged at %s"
 @onready var result_panel: ResultPanel = %ResultPanel
 @onready var drill_button: Button = %Drill
 @onready var drill_status: Label = %DrillStatus
+@onready var drill_best: Label = %DrillBest
 @onready var drill_summary: PanelContainer = %DrillSummary
 @onready var drill_title: Label = %DrillTitle
 @onready var drill_body: Label = %DrillBody
@@ -61,12 +69,26 @@ var me := Duelist.new(Duelist.SECOND_PERSON)
 var drill: PracticeDrill
 ## The drill that ended last, whose summary is or was shown, or null.
 var last_drill: PracticeDrill
+## What came of the best when the last drill ended, as DrillBests.record()
+## says.
+var last_outcome: Dictionary = {}
+## The best drill of each spell, read as the range opens.
+var bests: DrillBests
+## Where the bests are kept: Session.drill_bests_path as the range opened.
+var bests_path: String = ""
+## Why the bests could not be written the last time they were, or OK.
+var bests_error: Error = OK
+## The difficulty the circle judges at. A drill is judged at it, and a
+## best is kept for each.
+var judged_at: CastTuning.Difficulty = CastTuning.Difficulty.NORMAL
 
 var _leaving: bool = false
 
 
 func _ready() -> void:
 	$HUD/FadeTransition.end_transition()
+	bests_path = Session.drill_bests_path
+	bests = DrillBests.read(bests_path)
 	judge_at(Settings.difficulty)
 	spell_bar.spell_chosen.connect(_on_spell_chosen)
 	_put_up_the_target()
@@ -86,7 +108,9 @@ func _ready() -> void:
 ## chosen in the options.
 func judge_at(difficulty: CastTuning.Difficulty) -> void:
 	circle.tuning = CastScorer.default_tuning().at_difficulty(difficulty)
+	judged_at = difficulty
 	difficulty_label.text = "" if difficulty == CastTuning.Difficulty.NORMAL else JUDGED_TEXT % [CastTuning.difficulty_name(difficulty)]
+	_show_drill()
 
 
 func _on_spell_chosen(spell: Spell) -> void:
@@ -157,6 +181,8 @@ func start_drill(rounds: int = PracticeDrill.ROUNDS) -> bool:
 	# cast that is not the drill's.
 	circle.cadence.drop()
 	drill = PracticeDrill.new(circle.spell, rounds)
+	drill.difficulty = judged_at
+	drill.best = bests.best_of(circle.spell, judged_at, drill.rounds)
 	result_panel.clear()
 	circle.demonstrate()
 	_show_drill()
@@ -188,16 +214,37 @@ func _after_a_cast() -> void:
 
 func _end_drill(ended: PracticeDrill) -> void:
 	last_drill = ended
+	# Only a drill that ran all its casts can set a best: record() sees to it.
+	last_outcome = bests.record(ended)
+	if last_outcome.get("is_new", false):
+		_keep_bests()
 	_show_drill()
 	if ended.casts_done() > 0:
 		_open_summary(ended)
+
+
+# Writes the bests. If they cannot be written they are still kept here,
+# and written with the next best.
+func _keep_bests() -> void:
+	bests_error = bests.write(bests_path)
+	if bests_error != OK:
+		push_warning("The best drills could not be saved to %s: %s" % [bests_path, error_string(bests_error)])
+
+
+## What the summary of `ended`, the drill that ended last, says: what it
+## came to, and what it made of the best.
+func summary_of(ended: PracticeDrill) -> String:
+	var said := "%s\n%s" % [ended.summary_text(), DrillBests.verdict(ended, last_outcome)]
+	if last_outcome.get("is_new", false) and bests_error != OK:
+		said += "\n" + UNSAVED_TEXT
+	return said
 
 
 # Shows the summary of `ended` over the circle, which takes no strokes
 # while it is up.
 func _open_summary(ended: PracticeDrill) -> void:
 	drill_title.text = ended.summary_title()
-	drill_body.text = ended.summary_text()
+	drill_body.text = summary_of(ended)
 	var spell := circle.spell
 	drill_again.text = AGAIN_TEXT % [spell.display_name] if spell != null else DRILL_TEXT
 	drill_again.disabled = spell == null
@@ -211,12 +258,14 @@ func _close_summary() -> void:
 
 
 # Has the drill button and the line above the circle say what the drill is
-# doing.
+# doing, and while there is none, what the best drill of the spell on the
+# circle is.
 func _show_drill() -> void:
 	var drilling := drill != null
 	drill_button.text = STOP_TEXT if drilling else DRILL_TEXT
 	drill_button.disabled = _leaving or (not drilling and circle.spell == null)
 	drill_status.text = drill.status_text() if drilling else ""
+	drill_best.text = "" if drilling or _leaving or bests == null else bests.line_for(circle.spell, judged_at)
 
 
 func _on_drill_pressed() -> void:

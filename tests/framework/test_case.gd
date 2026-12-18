@@ -113,6 +113,13 @@ func forget_replays() -> void:
 		DirAccess.remove_absolute(path)
 
 
+## Throws away the best drills kept on disk. The runner has already
+## pointed the game at a file of the tests' own.
+func forget_drill_bests() -> void:
+	for path in [Session.drill_bests_path, Session.drill_bests_path + KeptFile.WRITING, Session.drill_bests_path + KeptFile.UNREADABLE]:
+		DirAccess.remove_absolute(path)
+
+
 ## Throws away what has been chosen in the options, in memory and on disk,
 ## which makes the game as loud as it is before anything is chosen.
 ## The runner has already pointed the game at a file of the tests' own.

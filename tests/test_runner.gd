@@ -18,6 +18,8 @@ const TEST_SAVE_PATH := "user://test_save.json"
 const TEST_SETTINGS_PATH := "user://test_settings.json"
 ## And where it records its duels.
 const TEST_REPLAY_DIR := "user://test_replays"
+## And where the practice range keeps its best drills.
+const TEST_DRILL_BESTS_PATH := "user://test_drill_bests_of_the_range.json"
 
 ## The longest one test may run, in seconds by the clock on the wall. A
 ## test that waits for something that never comes would otherwise hold
@@ -43,6 +45,7 @@ func _ready() -> void:
 	DirAccess.remove_absolute(TEST_SAVE_PATH)
 	_empty(TEST_REPLAY_DIR)
 	DirAccess.remove_absolute(TEST_SETTINGS_PATH)
+	DirAccess.remove_absolute(TEST_DRILL_BESTS_PATH)
 	Settings.reset()
 	OS.add_logger(_catcher)
 	await _run_all()
@@ -55,6 +58,7 @@ func _ready() -> void:
 func _keep_to_the_tests_files() -> void:
 	Session.save_path = TEST_SAVE_PATH
 	Session.replay_dir = TEST_REPLAY_DIR
+	Session.drill_bests_path = TEST_DRILL_BESTS_PATH
 	Settings.path = TEST_SETTINGS_PATH
 
 
@@ -67,8 +71,9 @@ func _finish() -> void:
 	OS.remove_logger(_catcher)
 	DirAccess.remove_absolute(TEST_SAVE_PATH)
 	DirAccess.remove_absolute(TEST_SETTINGS_PATH)
+	DirAccess.remove_absolute(TEST_DRILL_BESTS_PATH)
 	# And what was put aside, or left part-written, beside them.
-	for path in [TEST_SAVE_PATH, TEST_SETTINGS_PATH]:
+	for path in [TEST_SAVE_PATH, TEST_SETTINGS_PATH, TEST_DRILL_BESTS_PATH]:
 		DirAccess.remove_absolute(path + KeptFile.WRITING)
 		DirAccess.remove_absolute(path + KeptFile.UNREADABLE)
 	_empty(TEST_REPLAY_DIR)
