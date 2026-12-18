@@ -23,6 +23,9 @@ enum State { WAITING, RUNNING, OVER }
 const ESCALATION_STARTS := 60.0
 ## How much harder blows land for each further second, as a share.
 const ESCALATION_PER_SECOND := 1.0 / 60.0
+## The least time let pass at once while a caster is overdue, in seconds,
+## so that one with nothing to do just now does not hold the duel up.
+const SHORTEST_STEP_SECONDS := 0.001
 
 var state: State = State.WAITING
 var player: Duelist
@@ -134,17 +137,49 @@ func _process(delta: float) -> void:
 
 
 ## Lets `seconds` pass for everyone in the duel.
+##
+## Time is let pass up to each moment a caster means to act, and the caster
+## acts then. So what the two sides cast lands in the order it was made,
+## however long the step: not the opponent's first because it is told of
+## the time first. And a ward lapses, chi comes back and the duel escalates
+## before a stroke made after it, and not after.
 func advance(seconds: float) -> void:
 	if state != State.RUNNING or seconds <= 0.0:
 		return
+	var left := seconds
+	while state == State.RUNNING and left > 0.0:
+		var step := minf(left, maxf(_seconds_until_a_caster_acts(), SHORTEST_STEP_SECONDS))
+		_let_pass(step)
+		left -= step
+
+
+# The soonest either caster means to act, in seconds, or INF.
+func _seconds_until_a_caster_acts() -> float:
+	var soonest := opponent_caster.seconds_until_due()
+	if player_caster != null:
+		soonest = minf(soonest, player_caster.seconds_until_due())
+	return soonest
+
+
+# Lets `seconds` pass in one piece.
+func _let_pass(seconds: float) -> void:
 	var was_escalated := has_escalated()
 	elapsed_seconds += seconds
 	if has_escalated() and not was_escalated:
 		escalated.emit()
 	player.advance(seconds)
 	opponent.advance(seconds)
+	# A caster with nothing due in this time is brought up to its end first,
+	# so that what the other does then (a cast it breaks, a spell it begins)
+	# finds it at that moment and not at the start of the step. A caster due
+	# within a microsecond of the end, the grain of its clock, is not, so a
+	# tie still goes to the opponent.
+	var player_side_waits := player_caster != null \
+		and player_caster.seconds_until_due() > seconds + 0.000001
+	if player_side_waits:
+		player_caster.advance(seconds)
 	opponent_caster.advance(seconds)
-	if player_caster != null and state == State.RUNNING:
+	if player_caster != null and not player_side_waits and state == State.RUNNING:
 		player_caster.advance(seconds)
 
 

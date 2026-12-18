@@ -72,6 +72,22 @@ func advance(seconds: float) -> void:
 		circle.tell_if_lapsed(_clock_usec)
 
 
+## Seconds until the NPC ends its thinking or makes its next stroke, 0 if
+## that is overdue, and INF while it is idle.
+func seconds_until_due() -> float:
+	var due_usec := 0
+	match state:
+		State.THINKING:
+			due_usec = _think_until_usec
+		State.CASTING:
+			if plan == null or _next_stroke >= plan.stroke_count():
+				return INF
+			due_usec = _cast_started_usec + plan.offsets_usec[_next_stroke]
+		_:
+			return INF
+	return maxf(float(due_usec - _clock_usec), 0.0) / 1_000_000.0
+
+
 func _think() -> void:
 	state = State.THINKING
 	var pause := rng.randf_range(profile.think_seconds_min, maxf(profile.think_seconds_min, profile.think_seconds_max))

@@ -35,3 +35,10 @@ func interrupt() -> bool:
 ## Lets `seconds` pass for this caster.
 func advance(_seconds: float) -> void:
 	pass
+
+
+## Seconds until this caster next means to do something of its own accord,
+## 0 if that is overdue, or INF if it cannot say. The duel lets time pass up
+## to then, so that what each side does lands in the order it was done.
+func seconds_until_due() -> float:
+	return INF

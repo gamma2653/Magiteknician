@@ -56,6 +56,19 @@ func test_it_thinks_before_it_casts() -> void:
 	assert_eq(circle.spell.id, &"fire_bolt")
 
 
+func test_it_says_when_it_next_means_to_act() -> void:
+	assert_eq(npc.seconds_until_due(), INF, "nothing before it has begun")
+	npc.begin()
+	assert_almost_eq(npc.seconds_until_due(), 1.0, 1e-6, "the end of its thinking")
+	npc.advance(1.0)
+	assert_eq(npc.state, NpcCaster.State.CASTING)
+	# The first stroke is made as the cast begins, so the second is next.
+	var plan := npc.plan
+	assert_almost_eq(npc.seconds_until_due(), (plan.offsets_usec[1] - plan.offsets_usec[0]) / 1_000_000.0, 1e-6)
+	npc.halt()
+	assert_eq(npc.seconds_until_due(), INF, "and nothing once it has stopped")
+
+
 func test_its_strokes_arrive_one_at_a_time() -> void:
 	npc.begin()
 	_run(1.05)
