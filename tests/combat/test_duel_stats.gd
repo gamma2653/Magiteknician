@@ -75,6 +75,39 @@ func test_what_a_ward_turns_back_is_counted_for_the_side_behind_it() -> void:
 	assert_eq(DuelOverlay.stats_rows(stats)[5], PackedStringArray(["Warded", "0", "16, 5 turned back"]))
 
 
+func test_what_is_turned_back_onto_a_ward_is_warded_by_the_side_behind_that_ward() -> void:
+	_cast(&"ward", caster, target)
+	_cast(&"bulwark", target, caster)
+	var blow := SpellLibrary.find(&"fire_bolt").effects[0].amount
+	var held := SpellLibrary.find(&"ward").effects[0].amount
+	var outcome := _cast(&"fire_bolt", caster, target)
+	assert_almost_eq(outcome.entries[0]["reflected"], blow * 0.3, 0.0001)
+	assert_almost_eq(outcome.entries[0]["reflected_warded"], blow * 0.3, 0.0001, "all of it, on the striker's ward")
+	assert_almost_eq(caster.health, 100.0, 0.0001)
+	assert_almost_eq(caster.ward, held - blow * 0.3, 0.0001)
+	assert_almost_eq(stats.mine.damage_warded, blow * 0.3, 0.0001)
+	assert_almost_eq(stats.mine.turned_back, 0.0)
+	assert_almost_eq(stats.theirs.damage_warded, blow, 0.0001)
+	assert_almost_eq(stats.theirs.turned_back, blow * 0.3, 0.0001)
+
+	# The guest, told by message, counts it the same.
+	var me := Duelist.new("Target")
+	var foe := Duelist.new("Caster")
+	var told := DuelStats.new(me, foe)
+	var message: Dictionary = DuelProtocol.through_json(outcome.to_dict())
+	told.count(SpellOutcome.from_dict(message, foe, me))
+	assert_almost_eq(told.theirs.damage_warded, blow * 0.3, 0.0001)
+	assert_almost_eq(told.mine.damage_warded, blow, 0.0001)
+
+
+func test_nothing_is_warded_of_what_is_turned_back_on_a_striker_with_no_ward() -> void:
+	_cast(&"bulwark", target, caster)
+	var outcome := _cast(&"fire_bolt", caster, target)
+	assert_gt(outcome.entries[0]["reflected"], 0.0)
+	assert_almost_eq(outcome.entries[0]["reflected_warded"], 0.0)
+	assert_almost_eq(stats.mine.damage_warded, 0.0)
+
+
 func test_a_fizzle_is_a_cast_finished_that_did_nothing() -> void:
 	var fire_bolt := SpellLibrary.find(&"fire_bolt")
 	stats.count(SpellResolver.resolve(fire_bolt, CastResult.fizzle(), caster, target))

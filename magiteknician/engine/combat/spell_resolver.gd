@@ -97,15 +97,19 @@ static func _apply(effect: SpellEffect, potency: float, caster: Duelist, target:
 			entry["absorbed"] = minf(ward_before, amount)
 			entry["broke_ward"] = ward_before > 0.0 and not on.is_warded()
 			entry["reflected"] = 0.0
+			entry["reflected_warded"] = 0.0
 			if share > 0.0 and entry["absorbed"] > 0.0:
 				# What is turned back is not turned back again.
 				var returned: float = entry["absorbed"] * share
 				var reflect_before := caster.ward_reflect
+				var caster_ward_before := caster.ward
 				caster.ward_reflect = 0.0
 				caster.take_damage(returned)
 				if caster.is_warded():
 					caster.ward_reflect = reflect_before
 				entry["reflected"] = returned
+				# What of it the caster's own ward soaked up.
+				entry["reflected_warded"] = caster_ward_before - caster.ward
 		SpellEffect.Kind.WARD:
 			entry["landed"] = on.raise_ward(amount, effect.duration)
 		SpellEffect.Kind.HEAL:

@@ -310,6 +310,65 @@ func test_a_stand_in_can_cast_for_the_player() -> void:
 	assert_eq(stand_in.state, NpcCaster.State.IDLE)
 
 
+## A duel between two NPCs that cast Spark alike, each falling to one,
+## the player's side thinking `player_thinks` seconds before its first
+## cast and the opponent `opponent_thinks`.
+func _spark_duel(player_thinks: float, opponent_thinks: float) -> Duel:
+	var other: Duel = add_managed(Duel.new())
+	other.set_process(false)
+	var casters: Array[NpcCaster] = []
+	for thinks: float in [player_thinks, opponent_thinks]:
+		var caster: NpcCaster = add_managed(NpcCaster.new())
+		caster.profile = CasterProfile.make(300_000, 0.0, 0.0, 0.0)
+		caster.profile.tempo_spread = 0.0
+		caster.profile.think_seconds_min = thinks
+		caster.profile.think_seconds_max = thinks
+		casters.append(caster)
+	var mine := Duelist.new("Mine", 1.0)
+	mine.spellbook = Spellbook.of([&"spark"])
+	var theirs := Duelist.new("Theirs", 1.0)
+	theirs.spellbook = Spellbook.of([&"spark"])
+	other.setup(mine, theirs, add_managed(SpellCircle.new()), add_managed(SpellCircle.new()), casters[1], casters[0])
+	return other
+
+
+## Plays `other` in steps of a thirtieth of a second, as DuelSimulation does.
+func _play_out(other: Duel) -> void:
+	other.begin()
+	for i in 30 * 5:
+		if other.is_over():
+			break
+		other.advance(1.0 / 30.0)
+
+
+func test_the_blow_that_lands_first_wins_inside_one_step() -> void:
+	# Spark's strokes are on ticks 0 1 2, so the player's side finishes at
+	# 1.61 s and the opponent at 1.62 s: both inside the step from 1.6 s.
+	var other := _spark_duel(1.01, 1.02)
+	_play_out(other)
+	assert_true(other.is_over())
+	assert_true(other.player_won(), "the Spark that landed first won")
+	assert_eq(other.outcomes.size(), 1, "and the other was never finished")
+	assert_almost_eq(other.elapsed_seconds, 1.61, 0.002)
+
+
+func test_the_order_is_the_order_of_time_and_not_of_side() -> void:
+	var other := _spark_duel(1.02, 1.01)
+	_play_out(other)
+	assert_true(other.is_over())
+	assert_false(other.player_won(), "the opponent's Spark landed first")
+	assert_eq(other.outcomes.size(), 1)
+
+
+func test_the_npc_strikes_when_its_stroke_is_due_and_not_at_the_end_of_the_frame() -> void:
+	var at: Array[float] = []
+	opponent_circle.struck.connect(func (_rune, _location, _usec): at.append(duel.elapsed_seconds))
+	duel.begin()
+	_run(1.1)
+	assert_eq(at.size(), 1)
+	assert_almost_eq(at[0], 1.0, 0.001, "it thinks for a second and then strikes")
+
+
 func test_a_whole_duel_plays_out() -> void:
 	# The player answers with a Fire Bolt every three seconds until someone
 	# falls. A sturdier opponent would win; this one does not.

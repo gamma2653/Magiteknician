@@ -113,6 +113,9 @@ func count(outcome: SpellOutcome) -> void:
 					# back, is the struck side's.
 					on.damage_warded += float(entry.get("absorbed", 0.0))
 					on.turned_back += float(entry.get("reflected", 0.0))
+				# What was turned back on the striker and soaked up by the
+				# striker's own ward is the striker's warded.
+				side.damage_warded += float(entry.get("reflected_warded", 0.0))
 			SpellEffect.Kind.HEAL, SpellEffect.Kind.TRANSMUTE:
 				# What came back, and not what was cast: nothing is healed at
 				# full health.

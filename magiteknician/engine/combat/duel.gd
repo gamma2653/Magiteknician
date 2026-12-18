@@ -23,6 +23,9 @@ enum State { WAITING, RUNNING, OVER }
 const ESCALATION_STARTS := 60.0
 ## How much harder blows land for each further second, as a share.
 const ESCALATION_PER_SECOND := 1.0 / 60.0
+## The least time let pass at once while a caster is overdue, in seconds,
+## so that one with nothing to do just now does not hold the duel up.
+const SHORTEST_STEP_SECONDS := 0.001
 
 var state: State = State.WAITING
 var player: Duelist
@@ -134,9 +137,32 @@ func _process(delta: float) -> void:
 
 
 ## Lets `seconds` pass for everyone in the duel.
+##
+## Time is let pass up to each moment a caster means to act, and the caster
+## acts then. So what the two sides cast lands in the order it was made,
+## however long the step: not the opponent's first because it is told of
+## the time first. And a ward lapses, chi comes back and the duel escalates
+## before a stroke made after it, and not after.
 func advance(seconds: float) -> void:
 	if state != State.RUNNING or seconds <= 0.0:
 		return
+	var left := seconds
+	while state == State.RUNNING and left > 0.0:
+		var step := minf(left, maxf(_seconds_until_a_caster_acts(), SHORTEST_STEP_SECONDS))
+		_let_pass(step)
+		left -= step
+
+
+# The soonest either caster means to act, in seconds, or INF.
+func _seconds_until_a_caster_acts() -> float:
+	var soonest := opponent_caster.seconds_until_due()
+	if player_caster != null:
+		soonest = minf(soonest, player_caster.seconds_until_due())
+	return soonest
+
+
+# Lets `seconds` pass in one piece.
+func _let_pass(seconds: float) -> void:
 	var was_escalated := has_escalated()
 	elapsed_seconds += seconds
 	if has_escalated() and not was_escalated:

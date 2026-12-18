@@ -13,6 +13,8 @@ var target: Duelist
 ##   "absorbed": for damage, the part a ward soaked up
 ##   "through": for damage, the part that reached health
 ##   "reflected": for damage, the part the ward turned back on the caster
+##   "reflected_warded": for damage, the part of what was turned back that
+##     the caster's own ward soaked up
 ##   "broke_ward": true if it used up the ward it landed on
 ##   "echoed": for an echo, the Spell that was cast again, or null
 ##   "echo": true for an effect that came of an echo
@@ -88,6 +90,7 @@ func to_dict() -> Dictionary:
 			"absorbed": float(entry.get("absorbed", 0.0)),
 			"through": float(entry.get("through", 0.0)),
 			"reflected": float(entry.get("reflected", 0.0)),
+			"reflected_warded": float(entry.get("reflected_warded", 0.0)),
 			"landed": bool(entry.get("landed", true)),
 			"broke": String(broke.id) if broke != null else "",
 			"broke_ward": bool(entry.get("broke_ward", false)),
@@ -139,6 +142,7 @@ static func from_dict(data: Dictionary, caster_: Duelist, target_: Duelist) -> S
 			"absorbed": _figure(entry.get("absorbed")),
 			"through": _figure(entry.get("through")),
 			"reflected": _figure(entry.get("reflected")),
+			"reflected_warded": _figure(entry.get("reflected_warded")),
 			"landed": _flag(entry.get("landed"), true),
 			"broke": _spell(entry.get("broke")),
 			"broke_ward": _flag(entry.get("broke_ward"), false),
