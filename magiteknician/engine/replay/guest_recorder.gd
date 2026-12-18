@@ -8,7 +8,9 @@ extends RefCounted
 ## the duel that was decided. The host's is: it records the duel as it runs
 ## it, and sends the guest each thing it writes down as it writes it
 ## (DuelProtocol.NOTED). This keeps those, turned round so that the guest is
-## the player of its own recording. Played back, it goes as the host's does.
+## the player of its own recording. It keeps the spells the host sends too,
+## as the host had them (DuelProtocol.DEFINITION). Played back, it goes as
+## the host's does.
 
 ## The duel is over and `recording` is the whole of it.
 signal finished(recording: DuelRecording)
@@ -41,6 +43,7 @@ func _init(me: Duelist, foe: Duelist) -> void:
 func watch(mirror: DuelMirror) -> void:
 	mirror.noted.connect(take)
 	mirror.told_rules.connect(take_fingerprints)
+	mirror.told_spell.connect(take_definition)
 	# A note the mirror would not pass on is a piece missing all the same.
 	mirror.note_refused.connect(func (): is_whole = false)
 	mirror.finished.connect(func (i_won: bool):
@@ -66,8 +69,10 @@ func take(event: Dictionary) -> bool:
 ## Takes `written`, the fingerprints of the spells brought as the host's
 ## game has them. A spell this game has as the host had it is kept, and the
 ## copy is played with it as it was, however it is tuned later. A spell
-## this game has differently is changed already: how the host had it is not
-## known here, so it is played as it is now, and the recording will say so.
+## this game has differently is changed already: until the host sends it
+## (take_definition()), how the host had it is not known here, so it is
+## played as it is now, and the recording will say so. A host from before
+## it sent its spells sends none.
 ## Returns false if they could not be taken; the recording is still whole,
 ## and does not know its spells.
 func take_fingerprints(written: Variant) -> bool:
@@ -81,6 +86,23 @@ func take_fingerprints(written: Variant) -> bool:
 		var spell := SpellLibrary.find(StringName(id))
 		if spell != null and spell.fingerprint() == taken[id]:
 			recording.keep_definition(spell)
+	return true
+
+
+## Takes `written`, the spell with the id `id` as the host had it, and keeps
+## it to be played with. It is kept only if it is a spell that can be cast
+## and is the one the host's rules named: its fingerprint has to be the one
+## they gave, so that it is the spell the duel was decided by. What is kept
+## is the spell written again, not what arrived. Returns false if it was
+## not kept; the recording is still whole, and plays the spell as it would
+## have without it.
+func take_definition(id: String, written: Variant) -> bool:
+	if _has_finished or not recording.knows_its_spells or not recording.fingerprints.has(id):
+		return false
+	var spell := DuelRecording.spell_from(id, written)
+	if spell == null or spell.fingerprint() != str(recording.fingerprints[id]):
+		return false
+	recording.keep_definition(spell)
 	return true
 
 
