@@ -32,14 +32,17 @@ var is_calling: bool = false
 var _sockets: Array[PacketPeerUDP] = []
 var _said: Dictionary = {}
 var _since: float = 0.0
+# Which host this is, whatever address it is heard from. It stays the same
+# each time this beacon calls out again, as a host does when its challenger
+# has gone, so that the host is not listed twice.
+var _id: String = "%08x" % [randi()]
 
 
 ## Begins to call out that `host_name` is hosting on `game_port`.
 func call_out(host_name: String, game_port: int) -> Error:
 	stop()
 	_said = announcement(host_name, game_port)
-	# Which host this is, whatever address it is heard from.
-	_said["id"] = "%08x" % [randi()]
+	_said["id"] = _id
 	var error := ERR_CANT_CREATE
 	for from in networks() if address == EVERYBODY else [""]:
 		var socket := PacketPeerUDP.new()

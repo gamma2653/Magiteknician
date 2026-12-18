@@ -420,6 +420,14 @@ func test_each_player_is_told_what_the_other_brings() -> void:
 
 
 func _versus_arena(link: FakeLink, hosting: bool) -> Node:
+	# The arena is only ever opened with the other player on the link.
+	var them: FakeLink = add_managed(FakeLink.new())
+	var hosting_link := link if hosting else them
+	var joining_link := them if hosting else link
+	hosting_link.host()
+	joining_link.join("127.0.0.1")
+	joining_link.settle()
+	FakeLink.forget_hosts()
 	Session.versus_is_host = hosting
 	var arena: Node = VERSUS_ARENA.instantiate()
 	arena.link = link

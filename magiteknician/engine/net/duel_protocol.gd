@@ -291,6 +291,8 @@ static func problems(message: Variant) -> PackedStringArray:
 		BROKEN:
 			if message.get("refused") is not bool:
 				found.append("The message does not say whether the cast was refused or broken.")
+			if message.has("spell") and message["spell"] is not String:
+				found.append("The message does not say properly which cast came to nothing.")
 		FINISHED:
 			if message.get("host_won") is not bool:
 				found.append("The message does not say who won.")

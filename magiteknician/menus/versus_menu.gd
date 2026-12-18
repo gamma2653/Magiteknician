@@ -12,6 +12,15 @@ const NO_SUCH_NAME := "No machine called %s could be found. Check the name, or w
 const UNREACHABLE := "The host at %s could not be reached."
 ## Said when nobody answered: where, after how many seconds, and the port.
 const NO_ANSWER := "Nobody answered at %s within %d seconds. Check the address and the port. A host on another network has to forward UDP port %d to their machine, or be on one VPN with you."
+## How long the other player has to say who they are once the two are
+## joined, in seconds. One who says nothing is not a player of this game,
+## and would keep a host's one place taken.
+const GREETING_SECONDS := 10.0
+const DIFFERENT_VERSION := "They have a different version of the game, and the two cannot duel."
+const UNREADABLE_GREETING := "Their game said who they are in a way this one cannot read, and the two cannot duel."
+const NO_SPELLS_IN_COMMON := "Their game has none of the spells this one has, and the two cannot duel."
+## Said when they did not say who they are, with how many seconds they had.
+const NO_GREETING := "They did not say who they are within %d seconds, and have been let go."
 
 const MenuTones := preload("res://magiteknician/menus/menu_tones.gd")
 
@@ -44,12 +53,14 @@ var _joining: Dictionary = {}
 # The player of the menu's tones, which the hosts nearby are given theirs
 # by as they are listed.
 var _tones = null
+# Seconds the other player has been joined without saying who they are.
+var _unanswered_for: float = 0.0
 
 
 func _ready() -> void:
 	if link == null:
 		link = Net
-	player_name.text = Session.versus_name
+	player_name.text = Session.versus_written_name
 	# The address last written, or this machine's.
 	address.text = Settings.versus_address if not Settings.versus_address.is_empty() else DEFAULT_ADDRESS
 	begin_button.disabled = true
@@ -78,6 +89,21 @@ func _exit_tree() -> void:
 	link.joined.disconnect(_on_joined)
 	link.join_failed.disconnect(_on_join_failed)
 	link.peer_left.disconnect(_on_peer_left)
+
+
+func _process(delta: float) -> void:
+	wait_for_greeting(delta)
+
+
+## Lets `seconds` go by for the other player to say who they are. One who
+## has not said within GREETING_SECONDS of the two being joined is let go.
+func wait_for_greeting(seconds: float) -> void:
+	if _is_leaving() or not link.is_joined() or not _their_name.is_empty():
+		_unanswered_for = 0.0
+		return
+	_unanswered_for += seconds
+	if _unanswered_for >= GREETING_SECONDS:
+		_part_with_them(NO_GREETING % [roundi(GREETING_SECONDS)])
 
 
 func my_name() -> String:
@@ -213,6 +239,14 @@ func _on_join_failed() -> void:
 
 
 func _on_peer_left() -> void:
+	if _is_leaving():
+		# On the way to the arena, which finds out for itself that they
+		# have gone. What it was to be given is not undone here, and there
+		# is no duel here to call out. A host lets go of its place now: it
+		# would otherwise be free while the menu fades, and whoever took it
+		# would be taken in the arena for the one who left.
+		link.close()
+		return
 	_forget_them()
 	if link.role == NetLink.Role.HOST:
 		status.text = "They have left. %s" % [waiting_for_a_challenger()]
@@ -224,32 +258,14 @@ func _on_peer_left() -> void:
 
 
 func _on_received(contents: Dictionary) -> void:
+	if _is_leaving():
+		return
+	if contents.get(DuelProtocol.TYPE) == DuelProtocol.HELLO:
+		_on_greeted(contents)
+		return
 	if not DuelProtocol.problems(contents).is_empty():
 		return
 	match contents[DuelProtocol.TYPE]:
-		DuelProtocol.HELLO:
-			if int(contents["version"]) != DuelProtocol.VERSION:
-				status.text = "They have a different version of the game, and the two cannot duel."
-				link.close()
-				_lock_choices(false)
-				if not finder.is_listening:
-					# This was the host, and there is no duel here to call out
-					# any more. A guest has been listening all along.
-					listen_for_hosts()
-				return
-			_their_name = DuelProtocol.tidy_name(contents["name"], "Guest" if link.role == NetLink.Role.HOST else "Host")
-			_in_common = DuelProtocol.spells_in_common(contents)
-			_their_spells = Loadout.in_common(DuelProtocol.spells_in(contents), _in_common)
-			if _their_spells.is_empty() and contents.has("spells"):
-				# They brought nothing this game has, and bring what it has.
-				_their_spells = Loadout.tidy([], _in_common)
-			if link.role == NetLink.Role.HOST:
-				status.text = "%s has joined. Begin when you are ready." % [_their_name]
-				begin_button.disabled = false
-				# There is room for one, and they have come.
-				beacon.stop()
-			else:
-				status.text = "Joined %s. Waiting for them to begin." % [_their_name]
 		DuelProtocol.START:
 			if link.role == NetLink.Role.GUEST:
 				# The host says what each of us brings. What it says of
@@ -259,6 +275,39 @@ func _on_received(contents: Dictionary) -> void:
 					Session.versus_spells = mine
 				_their_spells = DuelProtocol.spells_in(contents, "host_spells")
 				_enter_arena(contents["guest"], contents["host"], false)
+
+
+# Takes the other player's greeting: who they are, which version of the
+# game they have, and what they bring.
+func _on_greeted(greeting: Dictionary) -> void:
+	# The version is looked at first. A greeting from another version may
+	# have another shape, and is to be told as another version, not as
+	# something that cannot be read.
+	var version: Variant = greeting.get("version")
+	if (version is int or version is float) and int(version) != DuelProtocol.VERSION:
+		_part_with_them(DIFFERENT_VERSION)
+		return
+	if not DuelProtocol.problems(greeting).is_empty():
+		_part_with_them(UNREADABLE_GREETING)
+		return
+	var in_common := DuelProtocol.spells_in_common(greeting)
+	if in_common.is_empty():
+		# Neither could cast a spell the other's game has heard of.
+		_part_with_them(NO_SPELLS_IN_COMMON)
+		return
+	_their_name = DuelProtocol.tidy_name(greeting["name"], "Guest" if link.role == NetLink.Role.HOST else "Host")
+	_in_common = in_common
+	_their_spells = Loadout.in_common(DuelProtocol.spells_in(greeting), _in_common)
+	if _their_spells.is_empty() and greeting.has("spells"):
+		# They brought nothing this game has, and bring what it has.
+		_their_spells = Loadout.tidy([], _in_common)
+	if link.role == NetLink.Role.HOST:
+		status.text = "%s has joined. Begin when you are ready." % [_their_name]
+		begin_button.disabled = false
+		# There is room for one, and they have come.
+		beacon.stop()
+	else:
+		status.text = "Joined %s. Waiting for them to begin." % [_their_name]
 
 
 func _on_begin_pressed() -> void:
@@ -279,11 +328,14 @@ func _on_back_pressed() -> void:
 	beacon.stop()
 	finder.stop()
 	# Keep the name for next time.
-	Session.versus_name = player_name.text.strip_edges()
+	Session.versus_written_name = player_name.text.strip_edges()
 	_go_to(Session.MAIN_MENU_SCENE)
 
 
 func _enter_arena(mine: String, theirs: String, hosting: bool) -> void:
+	# What was written is kept for next time, and not the name the duel
+	# gives: that may be told apart from theirs, or made up for nobody.
+	Session.versus_written_name = player_name.text.strip_edges()
 	Session.versus_name = mine
 	Session.versus_foe_name = theirs
 	Session.versus_foe_spells = _their_spells
@@ -299,6 +351,24 @@ func _forget_them() -> void:
 	_in_common = Loadout.every_spell()
 	Session.versus_spells = []
 	begin_button.disabled = true
+
+
+# Lets go of the other player, says `why`, and leaves the menu as it was
+# before hosting or joining.
+func _part_with_them(why: String) -> void:
+	link.close()
+	_forget_them()
+	status.text = why
+	_lock_choices(false)
+	if not finder.is_listening:
+		# This was the host, and there is no duel here to call out any
+		# more. A guest has been listening all along.
+		listen_for_hosts()
+
+
+# True once the menu is on its way out, to the arena or back.
+func _is_leaving() -> bool:
+	return not _destination.is_empty()
 
 
 func _lock_choices(locked: bool) -> void:

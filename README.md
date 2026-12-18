@@ -108,6 +108,10 @@ What can be written in **Host's address**:
 
 When a host cannot be joined, the menu says why: what was written is not an address or not a port, no machine could be found by the name, the host could not be reached, or nobody answered within six seconds. Nobody answering is what a port that has not been forwarded looks like.
 
+Once the two are joined, each game says who its player is. One that has another version of the game, says it in a way this one cannot read, or has none of the spells this one has, is let go, and the menu says which. So is one that says nothing within ten seconds: a host takes one challenger at a time, and something that is not this game would otherwise keep the place taken. A host is then free to host again, and a guest to join another. A player who leaves while the two are on their way to the arena is shown as gone there, and a host whose challenger has left, on the way to the arena or in a duel, takes nobody else until it hosts again.
+
+Two players of one name are told apart in the duel, the guest as *Sam II*, and a player who wrote no name goes by *Host* or *Guest*. The menu keeps the name that was written for next time, not the one the duel gave.
+
 ### Replays
 
 A duel you finish is recorded, against an NPC or against another player, whether you hosted it or joined it. **Replays** in the main menu lists the recordings, the starred ones first and then the rest, each newest first, and says of a duel against another player which side of it you were on: *Victory against Hana, as the guest*. A recording can be paused, played at a quarter of its speed or at four times it, and begun again. The slider under it goes to any moment of it: click where to go, or drag it and let it go there. **-10 s** and **+10 s** beside it go ten seconds back or on. Going to a moment fights the duel again up to it at once. Nothing cast on the way is heard, the log says what it would say had the duel been watched to there, and what had only just been cast is still shown, as far through as it would be. A recording that is paused stays paused.

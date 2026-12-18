@@ -204,6 +204,14 @@ func test_the_practice_range_judges_at_the_difficulty_chosen() -> void:
 
 func _versus_arena(hosting: bool) -> Node:
 	var link: FakeLink = add_managed(FakeLink.new())
+	# The arena is only ever opened with the other player on the link.
+	var them: FakeLink = add_managed(FakeLink.new())
+	var hosting_link := link if hosting else them
+	var joining_link := them if hosting else link
+	hosting_link.host()
+	joining_link.join("127.0.0.1")
+	joining_link.settle()
+	FakeLink.forget_hosts()
 	Session.versus_is_host = hosting
 	var arena: Node = VERSUS_ARENA.instantiate()
 	arena.link = link

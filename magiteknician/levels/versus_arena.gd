@@ -154,6 +154,11 @@ func _set_up_as_guest() -> void:
 func _process(delta: float) -> void:
 	if is_over:
 		return
+	if not link.is_joined() and not _has_left():
+		# They left before this arena opened, while the menu or the last
+		# arena faded out, and nothing here heard them go.
+		_on_peer_left()
+		return
 	if not _begun:
 		if host != null:
 			_countdown -= delta
@@ -263,6 +268,9 @@ func _on_received(contents: Dictionary) -> void:
 
 
 func _on_peer_left() -> void:
+	# A host whose guest has gone is still hosting. Nobody else is to come
+	# in to a duel that is over: they would wait on it for ever.
+	link.close()
 	if is_over:
 		# The duel is over and they have gone. There is nobody to fight
 		# it again with.
