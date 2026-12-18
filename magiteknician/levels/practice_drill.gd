@@ -20,11 +20,24 @@ const STREAK_GRADE := CastResult.Grade.B
 const ON_THE_BEAT := [CastResult.Judgement.PERFECT, CastResult.Judgement.GREAT]
 ## What the summary of a drill in which nothing was cast says.
 const NOTHING_CAST := "Nothing was cast, so there is nothing to score."
+## What is said of the best to beat when the best kept of the spell is from
+## before it changed, or of a drill of another length.
+const OUTGROWN_TEXT := "No best as it is now"
 
 ## The spell being drilled.
 var spell: Spell
 ## How many casts the drill is.
 var rounds: int
+## How forgiving the timing of its casts is judged. A best is kept for each
+## difficulty: see DrillBests.
+var difficulty: CastTuning.Difficulty = CastTuning.Difficulty.NORMAL
+## The best drill of the spell this one is set against, as DrillBests keeps
+## it, or an empty dictionary if there is none.
+var best: Dictionary = {}
+## The best kept of the spell that this drill is not set against, because
+## it is from before the spell changed or of a drill of another length, or
+## an empty dictionary.
+var outgrown: Dictionary = {}
 var score: int = 0
 ## Casts in a row, up to the last, graded STREAK_GRADE or better.
 var streak: int = 0
@@ -121,12 +134,23 @@ static func percent_text(share: float) -> String:
 	return "%d%%" % [roundi(share * 100.0)]
 
 
+## What is said of the best drill to beat: its score, or that there is
+## none, yet or of the spell as it is now.
+func best_text() -> String:
+	if not best.is_empty():
+		return "Best %d" % [int(best.get("score", 0))]
+	if not outgrown.is_empty():
+		return OUTGROWN_TEXT
+	return "No best yet"
+
+
 ## What the range says while the drill goes on, on two lines.
 func status_text() -> String:
-	return "Drill: %s, cast %d of %d\nScore %d · Streak %d, best %d · On the beat %s" % [
+	return "Drill: %s, cast %d of %d · %s\nScore %d · Streak %d, best %d · On the beat %s" % [
 		_spell_name(),
 		mini(casts_done() + 1, rounds),
 		rounds,
+		best_text(),
 		score,
 		streak,
 		best_streak,

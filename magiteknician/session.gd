@@ -15,6 +15,7 @@ const REPLAYS_SCENE := "res://magiteknician/menus/replays_menu.tscn"
 const REPLAY_ARENA_SCENE := "res://magiteknician/levels/replay_arena.tscn"
 const DEFAULT_SAVE_PATH := "user://save.json"
 const DEFAULT_REPLAY_DIR := "user://replays"
+const DEFAULT_DRILL_BESTS_PATH := "user://drill_bests.json"
 
 ## Who the next duel is against. Left empty, the arena uses its own default.
 var opponent: Opponent
@@ -55,6 +56,9 @@ var save_error: Error = OK
 var replay_dir: String = DEFAULT_REPLAY_DIR
 ## The recording to watch next.
 var replay: DuelRecording
+## Where the best drill of each spell in the practice range is kept. See
+## DrillBests. Tests point this somewhere of their own.
+var drill_bests_path: String = DEFAULT_DRILL_BESTS_PATH
 ## Index of the campaign stage being fought, or -1 when the duel is not
 ## part of the campaign.
 var stage_index: int = -1

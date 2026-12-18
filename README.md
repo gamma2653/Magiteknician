@@ -42,7 +42,7 @@ A rune is known by its letter and by its colour. As they were painted, two of th
 
 While there is a rune to strike, the cursor is a ring that aims with its centre. It draws in when you strike, and trails ink in the colour of the rune that is next. The brush the game began with can be had back in the options, which is also where the game is made louder or quieter, as a whole or the runes, the spells and the menus each by themselves, and put on the whole screen. **Difficulty** there makes the timing of a cast more or less forgiving: see *Difficulty* under *How a cast is judged*.
 
-The options and the campaign's progress are kept in the game's user folder, as `settings.json` and `save.json`. Each is JSON, and can be mended in a text editor. Each is written whole or not at all, so a game that stops while it writes one leaves the last one as it was, or, where the last one had already been removed to make way, the new one beside it as `settings.json.writing` or `save.json.writing`, which is taken up the next time it is read. One that cannot be read is put aside beside it, as `settings.json.unreadable` or `save.json.unreadable`, rather than written over, and the game goes on as if there were none. Something in `save.json` that is not what belongs there, such as a word where a number belongs, is read as if it were not there, and a best win is read as no better than 100% quality and no faster than 0 seconds. If a campaign win cannot be saved, the duel's verdict says so. The progress is kept while the game is open and saved again with the next win or choice of spells.
+The options and the campaign's progress are kept in the game's user folder, as `settings.json` and `save.json`, and so is the best drill of each spell in the practice range, as `drill_bests.json` (see *Drills*). Each is JSON, and can be mended in a text editor. Each is written whole or not at all, so a game that stops while it writes one leaves the last one as it was, or, where the last one had already been removed to make way, the new one beside it as `settings.json.writing` or `save.json.writing`, which is taken up the next time it is read. One that cannot be read is put aside beside it, as `settings.json.unreadable` or `save.json.unreadable`, rather than written over, and the game goes on as if there were none. Something in `save.json` that is not what belongs there, such as a word where a number belongs, is read as if it were not there, and a best win is read as no better than 100% quality and no faster than 0 seconds. If a campaign win cannot be saved, the duel's verdict says so. The progress is kept while the game is open and saved again with the next win or choice of spells.
 
 ### Modes
 
@@ -179,6 +179,22 @@ A cast that fizzles puffs grey where it was cast and goes no further, and a cast
 A drill begins with no beat to follow: its first cast is never in cadence with a cast made before it, so only the drill's own casts earn each other the cadence bonus. A cast given up counts as one of the ten. After the tenth a summary says what the drill came to: the score, the grades, the best streak, how much was on the beat and the mean quality. The button under it drills the spell on the circle again, and **Close** goes back to casting freely. The casts land on the sphere while drilling, as they always do.
 
 **Stop drill** ends a drill early, and so does choosing another spell. Either way a cast part-way through is given up without counting, and the summary says what was done before it, if anything was. Choosing the drilled spell again does not end the drill: it lays the spell out again, and a cast part-way through counts as given up, as `Esc` gives it up. Leaving the range drops the drill.
+
+The range keeps the **best drill** of each spell from one run of the game to the next, so you can tell whether you are getting better at it.
+
+- **What sets a best.** Only a drill that runs all ten casts. One that is stopped, ended by choosing another spell, or dropped by leaving does not.
+- **Which drill is better.** The one with the higher score, then the longer best streak, then more of it on the beat.
+- **Where it is shown:**
+  - with a spell on the circle and no drill under way, the line above the circle shows its best, or says there is none yet;
+  - while drilling, the first line ends with the score to beat, or says there is none yet, or none of the spell as it is now;
+  - the summary says whether the drill set a new best and what the old one was, or how far short of the best it fell.
+
+Two drills are compared only when their scores mean the same thing:
+
+- **Difficulty.** Easy judges the same strokes more gently than Hard, so a best is kept for each difficulty. A drill is compared only with bests made at the difficulty it is judged at.
+- **A changed spell.** A best is kept with the spell's rules, as a recording keeps them: its rhythm, its cost and its effects. If any of these change, the best from before is not compared with the spell as it is now. The range says so, and the next drill run to its end takes its place.
+
+The bests are kept in `drill_bests.json` and written like the options. A file that cannot be read is set aside and the range starts with no bests. If a new best cannot be saved, the summary says so, and it is kept only until you leave the range.
 
 ### Spells
 
@@ -452,6 +468,7 @@ magiteknician/
   hud/            The duel's HUD and its parts
   levels/         The practice range; PracticeTarget, the training sphere
                   in it; PracticeDrill, which keeps the score of a drill;
+                  DrillBests, which keeps the best drill of each spell;
                   the duel arena, the versus arena, the replay arena
   menus/          The main, campaign, versus, replays and options menus
   spells/         One .tres for each spell
@@ -459,7 +476,7 @@ magiteknician/
   campaigns/      One .tres for each campaign
   session.gd      What one scene tells the next, and the player's progress
   settings.gd     What the player has chosen in the options
-  kept_file.gd    KeptFile, by which the options, the save and the
+  kept_file.gd    KeptFile, by which the options, the save, the best drills and the
                   recordings are written whole or not at all
   self_check.gd   Lets a build be asked whether it is whole
 tests/
@@ -545,6 +562,8 @@ The instructors are as their character notes have them: Derek is hard to pin dow
 | φ | Equivalence | reads or rewrites a state |
 
 ## What is not done
+
+- The best drill of a spell is kept apart for each difficulty and is set aside when the spell changes, but not when the game's own judging numbers in `CastTuning` change. A best from before such a change is still compared with drills judged by the new numbers.
 
 - The numbers have been tuned by simulation and not yet by people.
 - The keys are read 500 times a second while there is a rune to strike, so a stroke is timed to within 2 ms. The engine does not say when a key was struck, so this is done by coming round more often, which works the machine harder. It can be turned off in the options.
