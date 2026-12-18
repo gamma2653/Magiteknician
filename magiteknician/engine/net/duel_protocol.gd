@@ -69,8 +69,8 @@ const MAX_RULES := 64
 ## Nor is a fingerprint in it longer than this.
 const MAX_FINGERPRINT_LENGTH := 64
 ## From the host, once the duel has begun, after its rules: one of the
-## spells brought, as the host's recording keeps it (see
-## DuelRecording.definition_of()). The guest keeps it with its copy of the
+## spells brought, as the host's recording keeps it (see definition_of()
+## in engine/replay/duel_recording.gd). The guest keeps it with its copy of the
 ## recording, which is then played with the spell as the host had it. Each
 ## spell goes in a message of its own. A guest from before passes it over,
 ## and a host from before sends none.
