@@ -549,7 +549,9 @@ func test_a_new_best_says_what_the_old_one_was() -> void:
 	_cast(START + APART, 20)
 	var first: PracticeDrill = practice.last_drill
 	assert_eq(first.best_streak, 1)
-	practice.drill_again.pressed.emit()
+	# Drill again always drills PracticeDrill.ROUNDS casts, and a best is set
+	# only against drills of its own length, so this one is begun as long.
+	practice.start_drill(2)
 	assert_eq(practice.drill.best.get("score"), first.score, "the next drill is set against it")
 	_cast(START + 2 * APART)
 	_cast(START + 3 * APART)
