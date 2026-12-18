@@ -187,6 +187,16 @@ func test_a_router_that_does_not_say_its_address_is_said() -> void:
 	assert_false(menu.copy_button.visible)
 
 
+func test_a_router_that_says_its_address_is_nothing_is_said() -> void:
+	router.address = "0.0.0.0"
+	var menu := _hosting()
+	router_port.finish()
+	assert_eq(router_port.state, RouterPort.State.OPEN)
+	assert_eq(router_port.problem, RouterPort.NO_ADDRESS)
+	assert_eq(router_port.address_to_give(), "", "it is no use to a challenger")
+	assert_false(menu.copy_button.visible)
+
+
 func test_which_addresses_the_internet_cannot_reach() -> void:
 	for shared in ["10.0.0.1", "172.16.0.1", "172.31.255.255", "192.168.1.1", "100.64.0.1", "100.127.255.255", "127.0.0.1", "169.254.1.1"]:
 		assert_true(RouterPort.is_shared(shared), shared)
@@ -286,6 +296,42 @@ func test_another_port_closes_the_first() -> void:
 	assert_eq(router.asked, ["open %d" % [PORT], "close %d" % [PORT], "open 24700"])
 	assert_eq(router.open_ports, [24700])
 	assert_eq(router_port.address_to_give(), "%s:24700" % [OUTSIDE])
+
+
+func test_another_port_while_the_router_is_asked_closes_the_first() -> void:
+	host_link.host()
+	router_port.open(PORT)
+	router_port.open(24700)
+	router_port.finish()
+	assert_eq(router.asked, ["open %d" % [PORT], "open 24700", "close %d" % [PORT]], "the first is closed once it has been opened")
+	assert_eq(router.open_ports, [24700])
+	assert_eq(router_port.state, RouterPort.State.OPEN)
+	assert_eq(router_port.address_to_give(), "%s:24700" % [OUTSIDE])
+
+
+func test_hosting_again_while_the_port_is_closed_opens_it_again() -> void:
+	host_link.host()
+	router_port.open(PORT)
+	router_port.finish()
+	router_port.close()
+	router_port.open(PORT)
+	router_port.finish()
+	assert_eq(router.asked, ["open %d" % [PORT], "close %d" % [PORT], "open %d" % [PORT]], "opened after it was closed, not before")
+	assert_eq(router.open_ports, [PORT])
+	assert_eq(router_port.state, RouterPort.State.OPEN)
+
+
+func test_stopping_again_while_the_port_is_closed_leaves_it_closed() -> void:
+	host_link.host()
+	router_port.open(PORT)
+	router_port.finish()
+	router_port.close()
+	router_port.open(PORT)
+	router_port.close()
+	router_port.finish()
+	assert_eq(router.asked, ["open %d" % [PORT], "close %d" % [PORT]], "the open that was waiting is not asked")
+	assert_eq(router.open_ports, [])
+	assert_eq(router_port.state, RouterPort.State.CLOSED)
 
 
 func test_the_port_is_closed_when_the_game_closes() -> void:

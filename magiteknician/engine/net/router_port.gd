@@ -149,7 +149,9 @@ func address_to_give() -> String:
 ## What is wrong with `address` as the address a router has on the
 ## internet, or "" if nothing is.
 static func problem_with(address: String) -> String:
-	if not address.is_valid_ip_address():
+	# A router that has no address on the internet, as when it is not
+	# connected to it, may say 0.0.0.0.
+	if not address.is_valid_ip_address() or address.begins_with("0."):
 		return NO_ADDRESS
 	if is_shared(address):
 		return BEHIND_ANOTHER % [address]
