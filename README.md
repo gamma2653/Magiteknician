@@ -353,6 +353,50 @@ There are two parts, and both run headless, on every pull request.
 
 With `--only`, the play-through is left out.
 
+### The balance report
+
+The balance report plays duels of the campaign with nobody at the keyboard and says how they went. A change to a spell, an opponent or a number in `CastTuning` can be seen in figures before anyone plays it.
+
+```sh
+godot --headless --path . res://scripts/balance/balance_report.tscn
+godot --headless --path . res://scripts/balance/balance_report.tscn -- --stage=3 --duels=100
+```
+
+```powershell
+& $env:GODOT --headless --path . res://scripts/balance/balance_report.tscn -- --stage=3 | Out-Host
+```
+
+Run it from the project's folder. On a fresh clone, run the tests once first, or `godot --headless --path . --import`, so that Godot knows the game's classes.
+
+Three challengers are sent against each stage's opponent: a **beginner**, a **practised** player and an **adept**. They are NPCs with a player's health and chi, and hands that are steadier and quicker from one to the next. Each brings the spells a player who has never chosen brings to that stage: the ones they began with, and each spell won after them while there was room. After the stages, **the climb** sets each stage's opponent against the one before it, which says whether each stage is harder than the last.
+
+Each matchup is a row:
+
+| | |
+| :- | :- |
+| **Won**, **Lost**, **Undecided** | The share of the duels, from the side of the one named first, and how many. A duel nobody has won by `DuelSimulation`'s time limit is undecided |
+| **Length** | The mean length of a duel |
+| **Escalated** | The share that went on past the first minute, after which blows land harder |
+| **Casts** | Casts finished in a duel, the challenger's and then the opponent's |
+| **Quality** | The mean quality of those casts, fizzles included |
+| **Winner kept** | The share of their health the winner had left. Near 0% is a close duel |
+
+| Option | |
+| :- | :- |
+| `--duels=N` | Duels for each matchup, from 1 to 1000. 20 if not given |
+| `--seed=N` | The seed of the first duel of each matchup, from 0 to 2147483647. Each next duel takes the next seed. 1 if not given |
+| `--stage=S` | Only these stages: a number from 1, the id of the stage's opponent (`mary_farwell`), or several joined by commas. `all`, the default, is every stage |
+| `--challenger=C` | Only these challengers: `beginner`, `practised` or `adept`, in any case, or several joined by commas. `all`, the default, is every one |
+| `--brings=known` | The challengers bring every spell known by the stage, as the campaign's tests have them do, though that can be more than six |
+| `--no-climb` | Leave the climb out |
+| `--help` | Say what the options are, and play nothing |
+
+The same options give the same report. Every matchup is played with the same seeds, so a stage reports the same alone as among the rest, and what changes after a change to the game is the change and not luck.
+
+The report is printed as each stage is done, and what is being played goes to the error output, so `> report.txt` keeps the report. An option it cannot read is named, and it stops with 2 having played nothing. A campaign that cannot be played stops it with 1.
+
+With the defaults it plays 700 duels, which takes a while: `--stage` and `--duels` make it shorter. It is in `scripts/`, which a build of the game leaves out.
+
 ## Releases
 
 The game's version is kept by [Changesets](https://changesets.dev). Versions are `major.minor.patch`.
@@ -480,6 +524,7 @@ magiteknician/
                   recordings are written whole or not at all
   self_check.gd   Lets a build be asked whether it is whole
 tests/
+scripts/balance/  The balance report, which plays the campaign's duels
 scripts/release/  Copies the version into project.godot; tags a release;
                   builds the game
 .changeset/       The changes waiting to be released
