@@ -360,6 +360,48 @@ func test_the_order_is_the_order_of_time_and_not_of_side() -> void:
 	assert_eq(other.outcomes.size(), 1)
 
 
+## A caster that acts once, `due_in` seconds after the duel begins, by
+## calling `on_act`.
+class ActsOnce extends Caster:
+	var due_in: float = INF
+	var on_act: Callable
+
+	func seconds_until_due() -> float:
+		return due_in
+
+	func advance(seconds: float) -> void:
+		if due_in == INF:
+			return
+		due_in -= seconds
+		if due_in <= 1e-9:
+			due_in = INF
+			on_act.call()
+
+
+func test_a_caster_with_nothing_to_do_is_brought_up_to_the_time_before_the_other_acts() -> void:
+	# Or a cast the opponent broke would send the stand-in back to thinking
+	# from the start of the step, and it would cast again that much sooner.
+	var other: Duel = add_managed(Duel.new())
+	other.set_process(false)
+	var stand_in: NpcCaster = add_managed(NpcCaster.new())
+	stand_in.profile = CasterProfile.make(300_000, 0.0, 0.0, 0.0)
+	stand_in.profile.think_seconds_min = 5.0
+	stand_in.profile.think_seconds_max = 5.0
+	var foe: ActsOnce = add_managed(ActsOnce.new())
+	foe.due_in = 0.02
+	var heard: Array[float] = []
+	foe.on_act = func (): heard.append(stand_in.seconds_until_due())
+	var mine := Duelist.new("Mine")
+	mine.spellbook = Spellbook.of([&"spark"])
+	var theirs := Duelist.new("Theirs")
+	theirs.spellbook = Spellbook.of([&"spark"])
+	other.setup(mine, theirs, add_managed(SpellCircle.new()), add_managed(SpellCircle.new()), foe, stand_in)
+	other.begin()
+	other.advance(1.0 / 30.0)
+	assert_eq(heard.size(), 1)
+	assert_almost_eq(heard[0], 4.98, 1e-6, "the stand-in's clock was at the moment the foe acted")
+
+
 func test_the_npc_strikes_when_its_stroke_is_due_and_not_at_the_end_of_the_frame() -> void:
 	var at: Array[float] = []
 	opponent_circle.struck.connect(func (_rune, _location, _usec): at.append(duel.elapsed_seconds))

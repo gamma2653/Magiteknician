@@ -169,8 +169,17 @@ func _let_pass(seconds: float) -> void:
 		escalated.emit()
 	player.advance(seconds)
 	opponent.advance(seconds)
+	# A caster with nothing due in this time is brought up to its end first,
+	# so that what the other does then (a cast it breaks, a spell it begins)
+	# finds it at that moment and not at the start of the step. A caster due
+	# within a microsecond of the end, the grain of its clock, is not, so a
+	# tie still goes to the opponent.
+	var player_side_waits := player_caster != null \
+		and player_caster.seconds_until_due() > seconds + 0.000001
+	if player_side_waits:
+		player_caster.advance(seconds)
 	opponent_caster.advance(seconds)
-	if player_caster != null and state == State.RUNNING:
+	if player_caster != null and not player_side_waits and state == State.RUNNING:
 		player_caster.advance(seconds)
 
 
