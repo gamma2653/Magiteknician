@@ -31,7 +31,8 @@ func watch(duel_: Duel, occasion: String = "duel", opponent_title: String = "") 
 	recording.describe_side(DuelRecording.PLAYER, duel.player, "", duel.player_difficulty)
 	recording.describe_side(DuelRecording.OPPONENT, duel.opponent, opponent_title, duel.opponent_difficulty)
 	# The rules of what they brought, so that the recording can say later
-	# whether any of them has changed.
+	# whether any of them has changed, and the spells themselves, so that it
+	# is played with them as they are now however they are tuned later.
 	recording.note_spells()
 	for side in [DuelRecording.PLAYER, DuelRecording.OPPONENT]:
 		var circle := _circle(side)
@@ -66,6 +67,11 @@ func _note(side: int, kind: DuelRecording.Kind, more: Dictionary = {}) -> void:
 
 
 func _on_prepared(spell: Spell, side: int) -> void:
+	# A spell neither side brought is kept as well, so that every spell cast
+	# is played as it was.
+	if spell != null and not recording.definitions.has(String(spell.id)):
+		recording.fingerprints[String(spell.id)] = spell.fingerprint()
+		recording.keep_definition(spell)
 	_note(side, DuelRecording.Kind.PREPARE, {"spell": String(spell.id)})
 
 

@@ -143,14 +143,28 @@ func test_fingerprints_that_are_not_written_properly_are_not_known() -> void:
 		written["fingerprints"] = spoiled
 		var read := DuelRecording.from_dict(written)
 		assert_not_null(read, str(spoiled))
+		if read == null:
+			continue
 		assert_false(read.knows_its_spells, str(spoiled))
+		assert_eq(read.spell_changes(), DuelRecording.FINGERPRINTS_NOT_WRITTEN, "%s: it does not say it was recorded before they were noted" % [str(spoiled)])
+		assert_eq(read.problems(), PackedStringArray(), "%s: it can still be watched" % [str(spoiled)])
+		assert_eq(read.to_dict()["fingerprints"], spoiled, "%s: written again, it is as it was" % [str(spoiled)])
 
 
 func test_a_spell_that_has_changed_is_named() -> void:
 	var recording := _recording()
 	recording.fingerprints["fire_bolt"] = NOT_NOW
 	assert_eq(_ids(recording.changed_spells()), [&"fire_bolt"])
+	assert_eq(recording.spell_changes(), "%s has changed since this duel was fought, and is played as it was then." % [_name(&"fire_bolt")])
+
+
+func test_a_spell_that_has_changed_and_was_not_kept_is_played_as_it_is_now() -> void:
+	var recording := _recording()
+	recording.fingerprints["fire_bolt"] = NOT_NOW
+	recording.definitions.erase("fire_bolt")
 	assert_eq(recording.spell_changes(), "%s has changed since this duel was fought, and is played as it is now." % [_name(&"fire_bolt")])
+	recording.fingerprints["ward"] = NOT_NOW
+	assert_eq(recording.spell_changes(), "%s has changed since this duel was fought, and is played as it was then. %s has changed since this duel was fought, and is played as it is now." % [_name(&"ward"), _name(&"fire_bolt")])
 
 
 func test_spells_that_have_changed_are_named_in_the_order_they_were_brought() -> void:
@@ -158,8 +172,11 @@ func test_spells_that_have_changed_are_named_in_the_order_they_were_brought() ->
 	recording.fingerprints["ward"] = NOT_NOW
 	recording.fingerprints["fire_bolt"] = NOT_NOW
 	assert_eq(_ids(recording.changed_spells()), [&"fire_bolt", &"ward"])
-	assert_eq(recording.spell_changes(), "%s and %s have changed since this duel was fought, and are played as they are now." % [_name(&"fire_bolt"), _name(&"ward")])
+	assert_eq(recording.spell_changes(), "%s and %s have changed since this duel was fought, and are played as they were then." % [_name(&"fire_bolt"), _name(&"ward")])
 	recording.fingerprints["spark"] = NOT_NOW
+	assert_eq(recording.spell_changes(), "%s, %s and %s have changed since this duel was fought, and are played as they were then." % [_name(&"spark"), _name(&"fire_bolt"), _name(&"ward")])
+	for id in ["spark", "fire_bolt", "ward"]:
+		recording.definitions.erase(id)
 	assert_eq(recording.spell_changes(), "%s, %s and %s have changed since this duel was fought, and are played as they are now." % [_name(&"spark"), _name(&"fire_bolt"), _name(&"ward")])
 
 
@@ -184,7 +201,7 @@ func test_the_replays_menu_names_the_spells_that_have_changed() -> void:
 	assert_eq(menu.list.get_child_count(), 3)
 	menu.select(0)
 	assert_true(menu.changes.visible)
-	assert_eq(menu.changes.text, "%s has changed since this duel was fought, and is played as it is now." % [_name(&"fire_bolt")])
+	assert_eq(menu.changes.text, "%s has changed since this duel was fought, and is played as it was then." % [_name(&"fire_bolt")])
 	assert_false(menu.watch_button.disabled, "it can still be watched")
 	menu.select(1)
 	assert_false(menu.changes.visible, "a recording whose spells are as they were says nothing of them")
@@ -202,7 +219,7 @@ func test_the_replay_arena_says_which_spells_have_changed() -> void:
 	var arena: Node = add_managed(REPLAY_ARENA.instantiate())
 	arena.player.set_process(false)
 	assert_true(arena.changes.visible)
-	assert_eq(arena.changes.text, "%s has changed since this duel was fought, and is played as it is now." % [_name(&"spark")])
+	assert_eq(arena.changes.text, "%s has changed since this duel was fought, and is played as it was then." % [_name(&"spark")])
 	arena._on_again_pressed()
 	assert_true(arena.changes.visible, "for as long as it plays")
 

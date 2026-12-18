@@ -2,10 +2,11 @@ class_name ReplayPlayer
 extends Node
 ## Plays a recording of a duel.
 ##
-## It fights the duel again. There is a real duel, with real duelists and
-## the rules as they are, and the strokes that were recorded are made on
-## its spell circles at the times they were made. What follows from them
-## is worked out afresh, and comes out as it did.
+## It fights the duel again. There is a real duel, with real duelists, the
+## spells the recording kept and the rules as they are, and the strokes
+## that were recorded are made on its spell circles at the times they were
+## made. What follows from them is worked out afresh, and comes out as it
+## did.
 ##
 ## Time is let pass exactly up to each thing that was done, and then the
 ## thing is done. So it does not matter how long a frame is, nor how fast
@@ -140,7 +141,8 @@ func _do(event: Dictionary) -> void:
 	var circle := player_circle if is_players else opponent_circle
 	match int(event["kind"]):
 		DuelRecording.Kind.PREPARE:
-			circle.prepare(SpellLibrary.find(StringName(str(event["spell"]))))
+			# As it was when the duel was fought, if the recording kept it.
+			circle.prepare(recording.spell_named(str(event["spell"])))
 		DuelRecording.Kind.STRIKE:
 			var caster := (duel.player_caster if is_players else duel.opponent_caster) as ReplayCaster
 			caster.keep_time(int(event["usec"]))

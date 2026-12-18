@@ -163,8 +163,8 @@ func select(index: int) -> void:
 		recording.name_of(DuelRecording.OPPONENT), _spell_names(recording, DuelRecording.OPPONENT),
 	]
 	# Beside the version it was fought in: which of its spells have changed
-	# since, and are played as they are now. Or, for one that cannot be
-	# played at all, why not.
+	# since, and whether each is played as it was or as it is now. Or, for
+	# one that cannot be played at all, why not.
 	var problems := recording.problems()
 	if problems.is_empty():
 		changes.text = recording.spell_changes()

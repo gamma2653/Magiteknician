@@ -23,6 +23,9 @@ signal note_refused
 ## The host said what the rules of the spells brought are: the fingerprint
 ## of each, by id, as its game has them.
 signal told_rules(fingerprints: Dictionary)
+## The host sent one of the spells brought, `written` as its recording
+## keeps it.
+signal told_spell(id: String, written: Dictionary)
 
 ## The player on this machine, and the one on the host.
 var me: Duelist
@@ -76,6 +79,13 @@ func receive(contents: Variant) -> bool:
 			noted.emit(DuelRecording.event_from(contents["event"]))
 		DuelProtocol.RULES:
 			told_rules.emit(contents["spells"])
+		DuelProtocol.DEFINITION:
+			# The protocol has checked its shape and size. Whether it is a spell
+			# that can be cast is the recording's to say. One that is not is not
+			# kept, and nothing that was done is missing for it.
+			if DuelRecording.spell_from(contents["id"], contents["spell"]) == null:
+				return false
+			told_spell.emit(contents["id"], contents["spell"])
 		DuelProtocol.FINISHED:
 			is_over = true
 			i_won = not contents["host_won"]

@@ -80,11 +80,12 @@ func _ready() -> void:
 		player.set_process(false)
 		hud.fade_in()
 		return
-	# A spell that has changed since is played as it is now. That is said for
-	# as long as the recording plays. Not knowing is said in the list, and
-	# not here.
-	if not recording.changed_spells().is_empty():
-		changes.text = recording.spell_changes()
+	# Which spells are not as they are now, and whether each is played as it
+	# was or as it is. That is said for as long as the recording plays. Not
+	# knowing is said in the list, and not here.
+	var said := recording.spell_changes()
+	if recording.knows_its_spells and not said.is_empty():
+		changes.text = said
 		changes.show()
 	seek_slider.max_value = maxf(recording.seconds, 0.0)
 	player.setup(recording, player_circle, opponent_circle)
@@ -221,7 +222,8 @@ func ending_text() -> String:
 		now = DuelRecording.PLAYER if duel.player_won() else DuelRecording.OPPONENT
 	if now == recording.winner:
 		return ENDS_UNFINISHED if now == -1 else ""
-	# It is played by the rules as they are now, and has not gone as it went.
+	# It is played by the rules as they are now, or with a spell as it is now,
+	# and has not gone as it went.
 	if recording.winner == -1:
 		return "When it was fought, it was left before either of them had won."
 	return "When it was fought, %s won." % [recording.name_of(recording.winner)]
