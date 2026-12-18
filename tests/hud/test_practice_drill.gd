@@ -526,6 +526,29 @@ func test_a_drill_with_no_best_to_beat_says_so() -> void:
 	assert_true(practice.drill_status.text.begins_with("Drill: Fire Bolt, cast 1 of 10 · No best yet"), practice.drill_status.text)
 
 
+func test_a_best_from_before_the_spell_changed_is_told_of_and_replaced() -> void:
+	var old := DrillBests.from_dict({"spells": {"fire_bolt": {"normal": {
+		"score": 1000, "best_streak": 10, "rounds": PracticeDrill.ROUNDS, "fingerprint": "not the spell as it is now",
+	}}}})
+	assert_eq(old.write(Session.drill_bests_path), OK)
+	_open()
+	practice.spell_bar.choose_spell(_fire_bolt())
+	assert_eq(practice.drill_best.text, "No best drill of Fire Bolt as it is now\nIts best of 1000 was from before it changed")
+	practice.start_drill(1)
+	var drill: PracticeDrill = practice.drill
+	assert_not_null(drill)
+	if drill == null:
+		return
+	assert_eq(drill.best, {}, "it is not the score to beat")
+	assert_eq(drill.outgrown.get("score"), 1000)
+	assert_true(practice.drill_status.text.begins_with("Drill: Fire Bolt, cast 1 of 1 · %s" % [PracticeDrill.OUTGROWN_TEXT]), practice.drill_status.text)
+	_cast(START)
+	var said := "A first best of Fire Bolt as it is now. Its best of 1000 was from before it changed."
+	assert_true(said in practice.drill_body.text, practice.drill_body.text)
+	var on_disk := DrillBests.read(Session.drill_bests_path)
+	assert_eq(on_disk.best_of(_fire_bolt(), NORMAL, 1).get("score"), practice.last_drill.score, "the drill of the spell as it is now takes its place")
+
+
 func test_a_drill_run_to_the_end_keeps_its_best() -> void:
 	_open()
 	practice.spell_bar.choose_spell(_fire_bolt())

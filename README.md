@@ -186,7 +186,7 @@ The range keeps the **best drill** of each spell from one run of the game to the
 - **Which drill is better.** The one with the higher score, then the longer best streak, then more of it on the beat.
 - **Where it is shown:**
   - with a spell on the circle and no drill under way, the line above the circle shows its best, or says there is none yet;
-  - while drilling, the first line ends with the score to beat;
+  - while drilling, the first line ends with the score to beat, or says there is none yet, or none of the spell as it is now;
   - the summary says whether the drill set a new best and what the old one was, or how far short of the best it fell.
 
 Two drills are compared only when their scores mean the same thing:

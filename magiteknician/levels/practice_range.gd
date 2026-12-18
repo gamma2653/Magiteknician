@@ -183,6 +183,8 @@ func start_drill(rounds: int = PracticeDrill.ROUNDS) -> bool:
 	drill = PracticeDrill.new(circle.spell, rounds)
 	drill.difficulty = judged_at
 	drill.best = bests.best_of(circle.spell, judged_at, drill.rounds)
+	if drill.best.is_empty():
+		drill.outgrown = bests.kept_best(circle.spell, judged_at)
 	result_panel.clear()
 	circle.demonstrate()
 	_show_drill()
