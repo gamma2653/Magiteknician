@@ -58,6 +58,8 @@ const DEFAULT_FULL_SCREEN := false
 const DEFAULT_DIFFICULTY := CastTuning.Difficulty.NORMAL
 ## No more of an address than this is kept.
 const LONGEST_ADDRESS := 300
+## The router is not asked to open the port unless the player says so.
+const DEFAULT_OPEN_PORT := false
 const CURSOR_NAMES: Dictionary[Cursor, String] = {
 	Cursor.DRAWN: "drawn",
 	Cursor.BRUSH: "brush",
@@ -84,6 +86,9 @@ var versus_port: int = NetLink.DEFAULT_PORT
 ## Where the host of a duel against another player was last looked for, as
 ## it was written. Empty until an address has been written.
 var versus_address: String = ""
+## Whether hosting a duel against another player asks the router to open
+## the port for it. See RouterPort.
+var versus_open_port: bool = DEFAULT_OPEN_PORT
 ## Which colours the runes are. See RunePalette.
 var palette: RunePalette.Choice = RunePalette.Choice.PAINTED
 ## How forgiving the timing of the player's casts is, in the practice range
@@ -215,6 +220,16 @@ func choose_versus_address(written: String) -> void:
 	write()
 
 
+## Chooses whether hosting asks the router to open the port, and keeps the
+## choice.
+func choose_versus_open_port(ask: bool) -> void:
+	if versus_open_port == ask:
+		return
+	versus_open_port = ask
+	changed.emit()
+	write()
+
+
 ## `written` as an address is kept: without the space around it, and no
 ## longer than LONGEST_ADDRESS.
 static func tidy_address(written: String) -> String:
@@ -335,6 +350,7 @@ func to_dict() -> Dictionary:
 		"versus_spells": versus_spells.map(func (id): return String(id)),
 		"versus_port": versus_port,
 		"versus_address": versus_address,
+		"versus_open_port": versus_open_port,
 		"palette": RunePalette.NAMES[palette],
 		"difficulty": CastTuning.DIFFICULTY_NAMES[difficulty],
 		"keys": _keys_by_name(),
@@ -383,6 +399,8 @@ func take(data: Dictionary) -> void:
 	versus_port = tidy_port(int(port)) if port is float or port is int else NetLink.DEFAULT_PORT
 	var written: Variant = data.get("versus_address")
 	versus_address = tidy_address(written) if written is String else ""
+	var ask: Variant = data.get("versus_open_port")
+	versus_open_port = ask if ask is bool else DEFAULT_OPEN_PORT
 	var colours: Variant = RunePalette.NAMES.find_key(str(data.get("palette", "")))
 	palette = RunePalette.Choice.PAINTED if colours == null else colours
 	difficulty = CastTuning.difficulty_named(data.get("difficulty"))
