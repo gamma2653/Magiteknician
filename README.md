@@ -384,9 +384,9 @@ Each matchup is a row:
 | Option | |
 | :- | :- |
 | `--duels=N` | Duels for each matchup, from 1 to 1000. 20 if not given |
-| `--seed=N` | The seed of the first duel of each matchup, 0 or more. Each next duel takes the next seed. 1 if not given |
-| `--stage=S` | Only these stages: a number from 1, the id of the stage's opponent (`mary_farwell`), or several joined by commas |
-| `--challenger=C` | Only these challengers: `beginner`, `practised` or `adept`, or several joined by commas |
+| `--seed=N` | The seed of the first duel of each matchup, from 0 to 2147483647. Each next duel takes the next seed. 1 if not given |
+| `--stage=S` | Only these stages: a number from 1, the id of the stage's opponent (`mary_farwell`), or several joined by commas. `all`, the default, is every stage |
+| `--challenger=C` | Only these challengers: `beginner`, `practised` or `adept`, in any case, or several joined by commas. `all`, the default, is every one |
 | `--brings=known` | The challengers bring every spell known by the stage, as the campaign's tests have them do, though that can be more than six |
 | `--no-climb` | Leave the climb out |
 | `--help` | Say what the options are, and play nothing |

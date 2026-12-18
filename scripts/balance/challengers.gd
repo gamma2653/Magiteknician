@@ -11,8 +11,9 @@ const NAMES: Array[String] = ["beginner", "practised", "adept"]
 
 ## The hands of each: the length of a tick in microseconds, the timing
 ## error in ticks, and the chance of going on in the beat of the last cast.
-## The beginner and the practised player are the stand-ins of the
-## campaign's tests.
+## The beginner and the practised player have the ticks and timing errors
+## of the campaign's tests' stand-ins. Those never go on in the beat of the
+## last cast; the practised player here sometimes does.
 const HANDS := {
 	"beginner": [450_000, 0.13, 0.0],
 	"practised": [340_000, 0.075, 0.3],
