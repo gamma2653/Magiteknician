@@ -354,12 +354,14 @@ $env:GODOT = 'C:\path\to\godot.exe'
 tests\run.ps1
 ```
 
-There are two parts, and both run headless, on every pull request.
+There are two parts, and both run headless.
 
 - **The tests** live under `tests/`, in files named `test_*.gd` that extend `TestCase`. Each checks one thing on its own. A script error during a test fails the test, and one while a test script is set up or let go fails the script. They take under half a minute. A test still running after two minutes fails, and the run stops there, so a test that waits for something that never comes is named rather than holding the suite until CI gives up.
 - **The play-through** (`tests/play_through.tscn`) starts at the main menu and plays: a new game, a duel won, progress saved, and a visit to every other screen. It follows the game through real changes of scene, which the tests cannot. It takes about as long again, most of it spent waiting for fades. An engine or script error on the way fails it. It stops at the first screen it does not reach, and fails if it has not finished within four minutes.
 
 With `--only`, the play-through is left out.
+
+Before a change is merged, `./scripts/ci.ps1` runs both on your own computer, along with the tests of the release tooling and a build of the game. Nothing is tested on GitHub. The jobs are in `ci.json`. When every job passes, it signs the commit: it adds the line `CI-Passed: <hash>` to the message, where the hash is the id of the commit's tree. A commit that was already pushed gets an empty signed commit on top instead. `./scripts/ci.ps1 -Verify` checks the line. It needs PowerShell 7 and Docker.
 
 ### The balance report
 
@@ -447,7 +449,7 @@ Two things, once:
 
 ### What to know
 
-- **GitHub does not run workflows on a pull request that a workflow opened.** The release pull request will show no checks. The tests run when it is merged, and can be run on its branch by hand from the Actions tab. To have them run by themselves, give the release workflow a token of its own; the [Changesets guide](https://changesets.dev/guide/automating#run-github-actions-for-version-prs) says how.
+- **GitHub does not run workflows on a pull request that a workflow opened.** The release pull request will show no checks. Check out its branch and run `./scripts/ci.ps1` before merging it.
 - **The version is in two files and Changesets only knows about one.** `scripts/release/sync_version.mjs` copies it from `package.json` to `project.godot`. If you ever raise the version by hand, run it. A test fails while the two differ, and nothing will be tagged.
 - **If a release is missing its downloads**, because the build failed or was made before there were builds, run the **Build** workflow by hand from the Actions tab and give it the release's tag. It builds from that tag and attaches what it builds, replacing anything already there.
 
@@ -462,7 +464,7 @@ Each is one file with the whole game inside it, or on a Mac one app. There is no
 
 The Mac build is universal, so it also holds a build for Intel Macs (macOS 11 or later). Only the Apple silicon one is run before a release.
 
-Every pull request is built as well. The builds are kept with the run for a week, under *Artifacts* on the run's page, so a change can be played before it is merged.
+The CI builds the game for every platform and runs the Linux build. The Windows and macOS builds are run on GitHub when a release is made. To try a build without releasing it, run the **Build** workflow by hand from the Actions tab without a tag: the builds are kept for a week under *Artifacts* on the run's page.
 
 To build on your own machine, with the export templates for your version of Godot installed:
 

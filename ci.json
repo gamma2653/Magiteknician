@@ -1,0 +1,32 @@
+{
+  "jobs": [
+    {
+      "name": "tests",
+      "on": "linux",
+      "dockerfile": "ci/Dockerfile",
+      "run": [
+        "tests/run.sh"
+      ],
+      "timeoutMinutes": 15
+    },
+    {
+      "name": "release-tooling",
+      "on": "linux",
+      "image": "node:24",
+      "run": [
+        "npm ci",
+        "npm test",
+        "node scripts/release/sync_version.mjs --check"
+      ],
+      "timeoutMinutes": 5
+    },
+    {
+      "name": "export",
+      "on": "linux",
+      "dockerfile": "ci/Dockerfile",
+      "run": [
+        "scripts/release/export.sh build"
+      ]
+    }
+  ]
+}
