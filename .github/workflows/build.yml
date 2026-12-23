@@ -56,7 +56,7 @@ jobs:
 
       - name: Restore Godot from cache
         id: godot-cache
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: ~/godot
           key: godot-${{ env.GODOT_VERSION }}-linux-x86_64
@@ -74,7 +74,7 @@ jobs:
 
       - name: Restore the export templates from cache
         id: templates-cache
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: ~/.local/share/godot/export_templates
           key: godot-${{ env.GODOT_VERSION }}-templates-windows-linux-macos
@@ -102,7 +102,7 @@ jobs:
         run: GODOT="$HOME/godot/godot" scripts/release/export.sh build
 
       - name: Keep the downloads
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: builds
           path: build/release/*
@@ -120,7 +120,7 @@ jobs:
     permissions: {}
     steps:
       - name: Fetch the downloads
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v8
         with:
           name: builds
           path: builds
@@ -146,7 +146,7 @@ jobs:
     permissions: {}
     steps:
       - name: Fetch the downloads
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v8
         with:
           name: builds
           path: builds
@@ -174,7 +174,7 @@ jobs:
       contents: write # to add files to the release
     steps:
       - name: Fetch the downloads
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v8
         with:
           name: builds
           path: builds
