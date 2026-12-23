@@ -1,9 +1,10 @@
 name: Changesets
 
-# On every pull request: test the release tooling, and leave a comment
-# saying whether the pull request has a changeset and what it would
-# release. The comment is a reminder and nothing more. A pull request
-# without a changeset can be merged; it just won't be in the changelog.
+# On every pull request: leave a comment saying whether the pull request has
+# a changeset and what it would release. The comment is a reminder and
+# nothing more. A pull request without a changeset can be merged; it just
+# won't be in the changelog. The release tooling itself is tested by the
+# local CI (scripts/ci.ps1).
 
 on:
   # No branch filter: stacked pull requests target each other, not main.
@@ -16,33 +17,6 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  tooling:
-    name: Release tooling
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    permissions:
-      contents: read
-    steps:
-      - name: Check out the repository
-        uses: actions/checkout@v7
-        with:
-          persist-credentials: false
-
-      - name: Set up Node.js
-        uses: actions/setup-node@v7
-        with:
-          node-version: 24
-          package-manager-cache: false
-
-      - name: Install the release tooling
-        run: npm ci
-
-      - name: Test it
-        run: npm test
-
-      - name: Check that package.json and project.godot agree on the version
-        run: node scripts/release/sync_version.mjs --check
-
   status:
     name: Look for a changeset
     # The release pull request never has changesets: removing them is its

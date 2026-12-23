@@ -3,16 +3,15 @@ name: Build
 # Builds the game for Windows, Linux and macOS, runs each build to ask
 # whether it is whole, and keeps the downloads.
 #
-#   On a pull request     the builds are kept with the run for a week, to
-#                         be tried before the change is merged.
 #   Called by Release     the builds are attached to the release that has
 #                         just been made.
 #   Run by hand           the builds are attached to the release you name,
-#                         or only kept with the run if you name none.
+#                         or only kept with the run, for a week, if you name none.
+#
+# Pull requests are not built here: the local CI (scripts/ci.ps1) exports
+# the game and runs the Linux build.
 
 on:
-  # No branch filter: stacked pull requests target each other, not main.
-  pull_request:
   workflow_call:
     inputs:
       release-tag:
@@ -30,11 +29,11 @@ permissions: {}
 
 concurrency:
   group: build-${{ inputs.release-tag || github.ref }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+  cancel-in-progress: false
 
 env:
   # Keep in step with the editor version the project is developed in, and
-  # with the Tests workflow, which shares the editor's cache.
+  # with ci/Dockerfile.
   GODOT_VERSION: 4.7.2-stable
   # The folder Godot looks for its export templates in.
   TEMPLATES_VERSION: 4.7.2.stable
