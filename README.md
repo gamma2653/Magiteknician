@@ -562,7 +562,7 @@ In the editor:
 
 1. Add a node with the `ExpectedTrain` script to a scene. Its origin is the centre of the spell circle.
 2. Add runes under it (`engine/components/runes/*.tscn`), place them, and set each one's **Unscaled Ticks**. The first is on tick 0 and each later one on a later tick. A rune whose ticks are not set is not part of the spell; the train shows a warning until every rune has them.
-3. Set **Spell Path** to `res://magiteknician/spells/<id>.tres` and press **Save runes to spell file**. A train with no runes on a tick is not saved, and a file there that cannot be read as a spell is not written over; a warning says so.
+3. Set **Spell Path** to `res://magiteknician/spells/<id>.tres` and press **Save runes to spell file**. A train with no runes on a tick is not saved, and a file there that cannot be read as a spell is not written over; a warning says so, as one does if the file cannot be written.
 4. Open the new `.tres` and give it a name, a description, a school, a rank, a chi cost and its effects.
 
 The spell is now in the library and shows up in the practice range. To put it in the campaign, add its id to a stage's rewards or to an opponent's spells.

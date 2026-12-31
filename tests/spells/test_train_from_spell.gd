@@ -154,6 +154,26 @@ func test_runes_are_not_saved_over_what_is_not_a_spell() -> void:
 	assert_true(there is CastTuning, "it is left as it was")
 
 
+func test_runes_can_be_saved_to_a_file_known_by_its_uid() -> void:
+	# As the inspector can keep the file it was given.
+	var uid := ResourceUID.create_id()
+	var written := ResourceUID.id_to_text(uid)
+	var train: ExpectedTrain = add_managed(ExpectedTrain.new())
+	train.load_spell(FIRE_BOLT)
+	assert_eq(train.save_as_spell(written), ERR_FILE_BAD_PATH, "a uid that is no file's")
+
+	ResourceUID.add_id(uid, SAVED_PATH)
+	var outcome := train.save_as_spell(written)
+	ResourceUID.remove_id(uid)
+	assert_eq(outcome, OK)
+	assert_true(FileAccess.file_exists(SAVED_PATH))
+	if not FileAccess.file_exists(SAVED_PATH):
+		return
+	var saved := ResourceLoader.load(SAVED_PATH, "", ResourceLoader.CACHE_MODE_IGNORE) as Spell
+	assert_eq(String(saved.id), "test_saved_spell", "it is named after the file and not after the uid")
+	assert_eq(saved.ticks(), FIRE_BOLT.ticks())
+
+
 func test_a_train_can_load_the_spell_it_points_at() -> void:
 	var train: ExpectedTrain = add_managed(ExpectedTrain.new())
 	train.spell_path = "res://magiteknician/spells/spark.tres"
