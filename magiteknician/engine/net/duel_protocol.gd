@@ -100,6 +100,11 @@ const ARRIVAL_SLACK_USEC := 750_000
 ## No time in a message is longer than this, in microseconds. It is over a
 ## century, and still a whole number that can be added to a clock.
 const MAX_USEC := 1 << 52
+## No stroke is made further than this from the middle of its circle, across
+## or down. It is far off any screen. A number much larger is finite as it
+## arrives and not in a Vector2, and a recording with such a stroke in it
+## could not be read again.
+const MAX_DISTANCE := 1_000_000.0
 
 # What a snapshot says of a duelist in numbers.
 const _FIGURES: Array[String] = [
@@ -183,14 +188,18 @@ static func tidy_line(line: String) -> String:
 
 ## `text` with a space for each line break and control character in it, and
 ## without the marks that turn the direction text is written in, which would
-## turn round what is written after it too.
+## turn round what is written after it too, or the characters that have no
+## width, of which a name could be made that nobody can see. The one that
+## joins emoji is left.
 static func one_line(text: String) -> String:
 	var plain := ""
 	for i in text.length():
 		var code := text.unicode_at(i)
 		if code < 0x20 or (code >= 0x7F and code <= 0x9F) or code == 0x2028 or code == 0x2029:
 			plain += " "
-		elif code == 0x200E or code == 0x200F or (code >= 0x202A and code <= 0x202E) or (code >= 0x2066 and code <= 0x2069):
+		elif code == 0x061C or code == 0x200E or code == 0x200F or (code >= 0x202A and code <= 0x202E) or (code >= 0x2066 and code <= 0x2069):
+			continue
+		elif code == 0x200B or code == 0x2060 or code == 0xFEFF:
 			continue
 		else:
 			plain += text[i]
@@ -327,6 +336,8 @@ static func problems(message: Variant) -> PackedStringArray:
 			if found.is_empty():
 				if int(message["rune"]) not in Rune.Type.values():
 					found.append("There is no rune numbered %d." % [int(message["rune"])])
+				if absf(float(message["x"])) > MAX_DISTANCE or absf(float(message["y"])) > MAX_DISTANCE:
+					found.append("The stroke was made nowhere near its circle.")
 				if not _is_time(message["t"]):
 					found.append("The stroke was made before its cast began, or at no time there is.")
 				if message.has("since") and not _is_time(message["since"]):

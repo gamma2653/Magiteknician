@@ -118,6 +118,9 @@ func _set_up_as_host() -> void:
 	host.set_process(false)
 	host.setup(me, foe, player_circle, opponent_circle)
 	host.outgoing.connect(link.send)
+	# A cast lost at its first stroke never began on the circle, which then
+	# has nothing to say of its end.
+	host.remote.cast_lost.connect(func (_spell, _refused): hud.name_opponent_spell(null))
 	host.duel.spell_resolved.connect(func (outcome):
 		hud.add_line(DuelProtocol.in_second_person(outcome.describe(), me.display_name))
 	)
@@ -138,6 +141,7 @@ func _set_up_as_guest() -> void:
 	add_child(guest)
 	guest.setup(me, foe, player_circle, opponent_circle)
 	guest.outgoing.connect(link.send)
+	guest.display.cast_lost.connect(func (_spell, _refused): hud.name_opponent_spell(null))
 	guest.mirror.resolved.connect(func (line, _by_me): hud.add_line(line))
 	# The host says what each cast did, and it is shown here as there.
 	guest.mirror.shown.connect(spell_show.show_outcome)

@@ -218,6 +218,27 @@ func test_a_guest_is_told_why_the_host_refused_a_cast() -> void:
 	assert_eq(arenas[1].hud.combat_log.lines[-1], "Not enough chi for Spark.")
 
 
+func test_a_cast_lost_at_its_first_stroke_is_no_longer_named() -> void:
+	var arenas := _begun()
+	var spark := SpellLibrary.find(&"spark")
+	var first := spark.strokes[0]
+	# The host refuses the guest's for want of chi.
+	guest_link.send(DuelProtocol.begin(spark))
+	_settle()
+	assert_eq(arenas[0].hud.opponent_spell.text, spark.display_name)
+	arenas[0].foe.chi = 0.0
+	guest_link.send(DuelProtocol.stroke(first.rune, first.position, 0))
+	_settle()
+	assert_eq(arenas[0].hud.opponent_spell.text, "")
+	# The host's misses its rune on the guest's circle.
+	host_link.send(DuelProtocol.begin(spark))
+	_settle()
+	assert_eq(arenas[1].hud.opponent_spell.text, spark.display_name)
+	host_link.send(DuelProtocol.stroke(first.rune, first.position + Vector2(300, 0), 0))
+	_settle()
+	assert_eq(arenas[1].hud.opponent_spell.text, "")
+
+
 # Nonsense
 
 func test_a_type_that_is_not_text_is_no_type() -> void:
@@ -293,6 +314,31 @@ func test_a_stroke_at_no_time_there_is_is_refused() -> void:
 			assert_gt(DuelProtocol.problems(spoiled).size(), 0, "%s as %s" % [field, written])
 
 
+func test_a_stroke_nowhere_near_its_circle_is_refused() -> void:
+	var good := DuelProtocol.stroke(Rune.Type.FLOW, Vector2(-4000, 4000), 0)
+	assert_eq(DuelProtocol.problems(good), PackedStringArray(), "a stray can be anywhere on a screen")
+	for field in ["x", "y"]:
+		for written: Variant in [1e300, -1e300, DuelProtocol.MAX_DISTANCE * 2.0]:
+			var spoiled := good.duplicate()
+			spoiled[field] = written
+			assert_gt(DuelProtocol.problems(spoiled).size(), 0, "%s as %s" % [field, written])
+
+
+func test_a_stroke_nowhere_near_its_circle_does_not_spoil_the_recording() -> void:
+	var arenas := _begun()
+	var spark := SpellLibrary.find(&"spark")
+	guest_link.send(DuelProtocol.begin(spark))
+	var far_off := DuelProtocol.stroke(spark.strokes[0].rune, Vector2.ZERO, 0)
+	far_off["x"] = 1e300
+	guest_link.send(far_off)
+	_settle()
+	var recording: DuelRecording = arenas[0].recorder.recording
+	var strokes := recording.events.filter(func (event): return int(event["kind"]) == DuelRecording.Kind.STRIKE)
+	assert_eq(strokes.size(), 0, "it is not written down")
+	assert_not_null(DuelRecording.from_dict(DuelProtocol.through_json(recording.to_dict())), "and the recording can be read again")
+	assert_true(arenas[1].guest_recorder.is_whole)
+
+
 # What is shown
 
 func test_a_snapshot_does_not_rename_anybody() -> void:
@@ -319,6 +365,8 @@ func test_a_name_has_nothing_in_it_that_cannot_be_seen() -> void:
 	assert_eq(DuelProtocol.tidy_name("Ha\tna\r"), "Ha na")
 	assert_eq(DuelProtocol.tidy_name("Ha" + char(0x202E) + "na"), "Hana", "nor anything that turns the text round")
 	assert_eq(DuelProtocol.tidy_name(char(0x2028), "Guest"), "Guest")
+	assert_eq(DuelProtocol.tidy_name(char(0x200B) + char(0x2060) + char(0xFEFF), "Guest"), "Guest", "a name of no width is no name")
+	assert_eq(DuelProtocol.tidy_name("Ha" + char(0x061C) + "na"), "Hana")
 
 
 func test_two_long_names_that_end_alike_are_told_apart() -> void:
