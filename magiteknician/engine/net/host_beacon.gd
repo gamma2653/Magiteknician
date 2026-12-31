@@ -115,7 +115,8 @@ static func read(text: String) -> Dictionary:
 	if json.parse(text) != OK or json.data is not Dictionary:
 		return {}
 	var said: Dictionary = json.data
-	if said.get("game") != GAME or said.get("name") is not String:
+	# Looked at as text first: a number cannot be compared with text.
+	if said.get("game") is not String or said["game"] != GAME or said.get("name") is not String:
 		return {}
 	if not (said.get("version") is float or said.get("version") is int) or int(said["version"]) != DuelProtocol.VERSION:
 		return {}

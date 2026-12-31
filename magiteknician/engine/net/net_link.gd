@@ -240,6 +240,12 @@ func _on_peer_connected(id: int) -> void:
 func _on_peer_disconnected(id: int) -> void:
 	if id == other_peer:
 		other_peer = 0
+		if role == Role.GUEST:
+			# The host has gone, and there is nothing left to be a guest of. The
+			# engine says so of the server a moment later, and the rest is let go
+			# of then. Whoever is told now has to find this link free already. A
+			# host goes on hosting.
+			role = Role.NONE
 		peer_left.emit()
 
 

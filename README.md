@@ -80,7 +80,7 @@ When neither side finished a cast, the table says so. In versus both players see
 | **Joining a host further off** | Write the host's address or name and press **Join**, or `Enter`. A port can be written after it, as `192.168.1.20:24700`. The last address written is kept for next time |
 | **Fighting again** | When the duel is over, **Rematch** asks to. It is fought again when both have asked |
 
-A host further off has to be reachable: on most home networks that means the host's router sends the port on to the host's machine. The game uses one port for the duel, 24653 unless another is chosen, and one for calling out, 24654, which goes no further than the network the host is on. While a host waits, the menu says which port has to be sent on, or, if the router was asked to open it, what the router said.
+A host further off has to be reachable: on most home networks that means the host's router sends the port on to the host's machine. The game uses one port for the duel, 24653 unless another is chosen, and one for calling out, 24654, which goes no further than the network the host is on and cannot be hosted on. While a host waits, the menu says which port has to be sent on, or, if the router was asked to open it, what the router said.
 
 #### Playing over the internet
 
@@ -91,7 +91,7 @@ A host on the same network is listed by itself. One further off is joined by add
 - The port is closed again on the router when hosting ends: on **Back**, when a challenger is turned away, when the duel is left, and when the game is closed. If hosting ends while the router is still being asked, the port is closed as soon as the router has opened it.
 - Not every router will. When no router answers (UPnP is turned off in it, or there is none that has it), when it refuses, or when it already sends the port to another machine, the menu says so, and the port can still be forwarded by hand as below.
 - A router that is itself behind another, or behind a provider that shares one address among many (carrier-grade NAT), can open the port and still not be reached. The menu says so when the address the router gives is not one the internet can reach.
-- If the game crashes, it cannot close the port: the router goes on sending it on until it is removed in the router's settings, where it is listed as *Magiteknician duel*, or the router restarts.
+- If the game crashes, or the router does not answer when it is asked to close the port, the port is not closed: the router goes on sending it on until it is removed in the router's settings, where it is listed as *Magiteknician duel*, or the router restarts.
 
 **Forward the port.** The host's router is told to send the duel's port on to the host's machine.
 
@@ -118,7 +118,7 @@ What can be written in **Host's address**:
 
 When a host cannot be joined, the menu says why: what was written is not an address or not a port, no machine could be found by the name, the host could not be reached, or nobody answered within six seconds. Nobody answering is what a port that has not been forwarded looks like.
 
-Once the two are joined, each game says who its player is. One that has another version of the game, says it in a way this one cannot read, or has none of the spells this one has, is let go, and the menu says which. So is one that says nothing within ten seconds: a host takes one challenger at a time, and something that is not this game would otherwise keep the place taken. A host is then free to host again, and a guest to join another. A player who leaves while the two are on their way to the arena is shown as gone there, and a host whose challenger has left, on the way to the arena or in a duel, takes nobody else until it hosts again.
+Once the two are joined, each game says who its player is. One that has another version of the game, says it in a way this one cannot read, or has none of the spells this one has, is let go, and the menu says which. So is one that says nothing within ten seconds: a host takes one challenger at a time, and something that is not this game would otherwise keep the place taken. A host is then free to host again, and a guest to join another. A player who leaves while the two are on their way to the arena is shown as gone there, and a host whose challenger has left, on the way to the arena or in a duel, takes nobody else until it hosts again. A guest whose arena opens only after the host's countdown has run out, as on a slower machine, joins the duel as it stands. It missed what was sent before, so it keeps no recording of that duel and has no table at its end.
 
 Two players of one name are told apart in the duel, the guest as *Sam II*, and a player who wrote no name goes by *Host* or *Guest*. The menu keeps the name that was written for next time, not the one the duel gave.
 

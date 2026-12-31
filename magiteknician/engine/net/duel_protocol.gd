@@ -88,6 +88,8 @@ const MAX_SPELL_EFFECTS := 8
 
 ## Names are cut to this many characters.
 const MAX_NAME_LENGTH := 16
+## A line for the combat log is cut to this many characters.
+const MAX_LINE_LENGTH := 300
 
 ## Strokes closer together than this, in microseconds, were not made by a
 ## hand.
@@ -95,6 +97,32 @@ const MIN_STROKE_GAP_USEC := 15_000
 ## A cast cannot have taken longer by its own account than it took to
 ## arrive, give or take this much, in microseconds.
 const ARRIVAL_SLACK_USEC := 750_000
+## No time in a message is longer than this, in microseconds. It is over a
+## century, and still a whole number that can be added to a clock.
+const MAX_USEC := 1 << 52
+## No stroke is made further than this from the middle of its circle, across
+## or down. It is far off any screen. A number much larger is finite as it
+## arrives and not in a Vector2, and a recording with such a stroke in it
+## could not be read again.
+const MAX_DISTANCE := 1_000_000.0
+
+# What a snapshot says of a duelist in numbers.
+const _FIGURES: Array[String] = [
+	"health", "max_health", "chi", "max_chi", "ward", "ward_seconds_left",
+	"ward_reflect", "chill", "chill_seconds_left", "cadence_links",
+]
+
+
+## What type `message` says it is, or "" if it is not a message or does not
+## say so in text. Ask this and not the message: what arrived may have a
+## number there, and a number cannot be compared with text.
+static func type_of(message: Variant) -> String:
+	if message is not Dictionary:
+		return ""
+	var type: Variant = message.get(TYPE)
+	if type is not String:
+		return ""
+	return type
 
 
 ## `spells` are the ids of the spells the player brings. A player from
@@ -148,8 +176,34 @@ static func go() -> Dictionary:
 
 ## `name` made fit to show: trimmed, cut to length, and never empty.
 static func tidy_name(player_name: String, fallback: String = "Caster") -> String:
-	var tidy := player_name.strip_edges().replace("\n", " ").left(MAX_NAME_LENGTH).strip_edges()
+	var tidy := one_line(player_name).strip_edges().left(MAX_NAME_LENGTH).strip_edges()
 	return fallback if tidy.is_empty() else tidy
+
+
+## `line`, for the combat log, made fit to show: on one line and cut to
+## length.
+static func tidy_line(line: String) -> String:
+	return one_line(line).left(MAX_LINE_LENGTH)
+
+
+## `text` with a space for each line break and control character in it, and
+## without the marks that turn the direction text is written in, which would
+## turn round what is written after it too, or the characters that have no
+## width, of which a name could be made that nobody can see. The one that
+## joins emoji is left.
+static func one_line(text: String) -> String:
+	var plain := ""
+	for i in text.length():
+		var code := text.unicode_at(i)
+		if code < 0x20 or (code >= 0x7F and code <= 0x9F) or code == 0x2028 or code == 0x2029:
+			plain += " "
+		elif code == 0x061C or code == 0x200E or code == 0x200F or (code >= 0x202A and code <= 0x202E) or (code >= 0x2066 and code <= 0x2069):
+			continue
+		elif code == 0x200B or code == 0x2060 or code == 0xFEFF:
+			continue
+		else:
+			plain += text[i]
+	return plain
 
 
 ## The names two players will have in a duel. They have to differ, since
@@ -159,6 +213,9 @@ static func names_for_duel(host_name: String, guest_name: String) -> Array[Strin
 	var guest := tidy_name(guest_name, "Guest")
 	if host == guest:
 		guest = "%s II" % [guest.left(MAX_NAME_LENGTH - 3).strip_edges()]
+		if guest == host:
+			# A name as long as a name can be, that ends so already.
+			guest = "%s III" % [guest.left(MAX_NAME_LENGTH - 4).strip_edges()]
 	return [host, guest]
 
 
@@ -279,11 +336,11 @@ static func problems(message: Variant) -> PackedStringArray:
 			if found.is_empty():
 				if int(message["rune"]) not in Rune.Type.values():
 					found.append("There is no rune numbered %d." % [int(message["rune"])])
-				if int(message["t"]) < 0:
-					found.append("The stroke was made before its cast began.")
-				if not (is_finite(float(message["x"])) and is_finite(float(message["y"]))):
-					found.append("The stroke did not land anywhere.")
-				if message.has("since") and (not _is_number(message["since"]) or float(message["since"]) < 0.0):
+				if absf(float(message["x"])) > MAX_DISTANCE or absf(float(message["y"])) > MAX_DISTANCE:
+					found.append("The stroke was made nowhere near its circle.")
+				if not _is_time(message["t"]):
+					found.append("The stroke was made before its cast began, or at no time there is.")
+				if message.has("since") and not _is_time(message["since"]):
 					found.append("The stroke does not say properly how long it was after the last cast.")
 		ABANDON:
 			pass
@@ -291,7 +348,9 @@ static func problems(message: Variant) -> PackedStringArray:
 			for side in ["host", "guest"]:
 				if message.get(side) is not Dictionary:
 					found.append("The snapshot has no %s." % [side])
-			if not _is_number(message.get("elapsed")):
+				elif not _is_a_duelist(message[side]):
+					found.append("The snapshot does not say properly how the %s stands." % [side])
+			if not _is_number(message.get("elapsed")) or float(message["elapsed"]) < 0.0:
 				found.append("The snapshot does not say how long the duel has run.")
 		RESOLVED:
 			if message.get("by_host") is not bool:
@@ -393,5 +452,25 @@ static func _are_spells(value: Variant) -> bool:
 	return true
 
 
+# True if what a snapshot says of a duelist can be taken as it is. A part
+# that is missing is left as it was, so only what is there is looked at.
+static func _is_a_duelist(said: Dictionary) -> bool:
+	for field in _FIGURES:
+		if said.has(field) and not _is_number(said[field]):
+			return false
+	for field: String in ["max_health", "max_chi"]:
+		if said.has(field) and float(said[field]) <= 0.0:
+			return false
+	return not said.has("casting") or said["casting"] is String
+
+
+# True if `value` is a length of time, in microseconds, that can be reckoned
+# with.
+static func _is_time(value: Variant) -> bool:
+	return _is_number(value) and float(value) >= 0.0 and float(value) <= MAX_USEC
+
+
+# True if `value` is a number, and not one too large to be one: JSON's 1e999
+# is read as INF, of which int() makes no telling what.
 static func _is_number(value: Variant) -> bool:
-	return value is int or value is float
+	return (value is int or value is float) and is_finite(float(value))

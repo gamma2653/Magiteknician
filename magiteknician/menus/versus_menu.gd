@@ -19,6 +19,8 @@ const COPIED := "Copied"
 ## Said when no machine could be found by the name that was written.
 const NO_SUCH_NAME := "No machine called %s could be found. Check the name, or write the host's address."
 const UNREACHABLE := "The host at %s could not be reached."
+## Said when the port to host on is the one hosts call out on, with it.
+const CALLING_PORT := "Port %d is the one hosts call out on, and a duel cannot be hosted on it. Choose another beside Host a duel."
 ## Said when nobody answered: where, after how many seconds, and the port.
 const NO_ANSWER := "Nobody answered at %s within %d seconds. Check the address and the port. A host on another network has to forward UDP port %d to their machine, or be on one VPN with you."
 ## How long the other player has to say who they are once the two are
@@ -149,6 +151,13 @@ func listen_for_hosts() -> void:
 
 
 func _on_host_pressed() -> void:
+	# The buttons can still be pressed while the menu fades out. A duel hosted
+	# then would go on being hosted with no menu to say so.
+	if _is_leaving():
+		return
+	if port() == HostBeacon.DISCOVERY_PORT:
+		status.text = CALLING_PORT % [port()]
+		return
 	_forget_them()
 	var error: Error = link.host(port())
 	if error != OK:
@@ -165,6 +174,8 @@ func _on_host_pressed() -> void:
 
 
 func _on_join_pressed() -> void:
+	if _is_leaving():
+		return
 	var where := HostAddress.read(address.text, port())
 	if where.has("problem"):
 		status.text = where["problem"]
@@ -182,6 +193,8 @@ func _on_address_submitted(_written: String) -> void:
 
 ## Looks for a host at `at_address`, on `at_port`.
 func join(at_address: String, at_port: int) -> void:
+	if _is_leaving():
+		return
 	_forget_them()
 	_joining = {"address": at_address, "port": at_port}
 	var at := HostAddress.written(at_address, at_port)
@@ -326,7 +339,7 @@ func _on_peer_left() -> void:
 func _on_received(contents: Dictionary) -> void:
 	if _is_leaving():
 		return
-	if contents.get(DuelProtocol.TYPE) == DuelProtocol.HELLO:
+	if DuelProtocol.type_of(contents) == DuelProtocol.HELLO:
 		_on_greeted(contents)
 		return
 	if not DuelProtocol.problems(contents).is_empty():
@@ -377,7 +390,7 @@ func _on_greeted(greeting: Dictionary) -> void:
 
 
 func _on_begin_pressed() -> void:
-	if link.role != NetLink.Role.HOST or _their_name.is_empty():
+	if _is_leaving() or link.role != NetLink.Role.HOST or _their_name.is_empty():
 		return
 	var names := DuelProtocol.names_for_duel(my_name(), _their_name)
 	link.send(DuelProtocol.start(names[0], names[1], what_i_bring(), _their_spells))
@@ -390,6 +403,10 @@ func what_i_bring() -> Array[StringName]:
 
 
 func _on_back_pressed() -> void:
+	if _is_leaving():
+		# On the way to the arena, which would say that the other player had
+		# left if they were let go of now.
+		return
 	link.close()
 	router_port.close()
 	beacon.stop()

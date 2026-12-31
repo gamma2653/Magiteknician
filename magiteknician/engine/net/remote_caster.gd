@@ -136,10 +136,13 @@ func _strike(contents: Dictionary) -> void:
 			if circle.state != SpellCircle.State.CASTING:
 				# That was the last rune. The circle has judged the cast.
 				spell = null
-		SpellCircle.Outcome.REFUSED:
+		SpellCircle.Outcome.REFUSED, SpellCircle.Outcome.IGNORED:
+			# Refused for want of chi, or the first stroke missed its rune here,
+			# as it can when the two games lay the spell out differently. Either
+			# way no cast has begun on this side, and the sender believes one has.
 			var lost := spell
 			_drop_cast()
-			cast_lost.emit(lost, true)
+			cast_lost.emit(lost, outcome == SpellCircle.Outcome.REFUSED)
 
 
 # A cast is taken to have begun when word of it arrived. If the sender
@@ -160,7 +163,7 @@ func _reject(contents: Variant, reasons: PackedStringArray) -> void:
 	rejected.emit(contents, reasons)
 	# A cast with a stroke missing from it cannot be finished. The sender
 	# believes the stroke landed, so they have to be told the cast is lost.
-	var was_a_stroke: bool = contents is Dictionary and contents.get(DuelProtocol.TYPE) == DuelProtocol.STROKE
+	var was_a_stroke := DuelProtocol.type_of(contents) == DuelProtocol.STROKE
 	if was_a_stroke and spell != null:
 		var lost := spell
 		_drop_cast()

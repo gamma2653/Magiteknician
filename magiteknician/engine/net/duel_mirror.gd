@@ -47,17 +47,17 @@ func _init(me_: Duelist, foe_: Duelist) -> void:
 ## on, in which case nothing has changed.
 func receive(contents: Variant) -> bool:
 	if not DuelProtocol.problems(contents).is_empty():
-		if contents is Dictionary and contents.get(DuelProtocol.TYPE) == DuelProtocol.NOTED:
+		if DuelProtocol.type_of(contents) == DuelProtocol.NOTED:
 			note_refused.emit()
 		return false
 	match contents[DuelProtocol.TYPE]:
 		DuelProtocol.SNAPSHOT:
-			foe.apply_dict(contents["host"])
-			me.apply_dict(contents["guest"])
+			foe.apply_dict(_without_name(contents["host"]))
+			me.apply_dict(_without_name(contents["guest"]))
 			elapsed_seconds = float(contents["elapsed"])
 		DuelProtocol.RESOLVED:
 			var by_me: bool = not contents["by_host"]
-			var line: String = contents["line"]
+			var line := DuelProtocol.tidy_line(contents["line"])
 			if by_me:
 				line = DuelProtocol.in_second_person(line, me.display_name)
 			resolved.emit(line, by_me)
@@ -94,3 +94,11 @@ func receive(contents: Variant) -> bool:
 		_:
 			return false
 	return true
+
+
+# What a snapshot says of a duelist, but for their name. The two were named
+# before the duel, and the names were made fit to show then.
+static func _without_name(duelist: Dictionary) -> Dictionary:
+	var rest := duelist.duplicate()
+	rest.erase("name")
+	return rest

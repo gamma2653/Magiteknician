@@ -48,7 +48,7 @@ func setup(me: Duelist, foe: Duelist, my_circle_: SpellCircle, foe_circle_: Spel
 	add_child(display)
 	display.circle = foe_circle
 
-	mirror.cast_lost.connect(func (_spell, _refused): my_circle.abandon())
+	mirror.cast_lost.connect(_on_cast_lost)
 	mirror.finished.connect(_on_finished)
 
 
@@ -59,7 +59,7 @@ func begin() -> void:
 
 ## Takes a message from the host.
 func receive(contents: Variant, arrival_usec: int = Time.get_ticks_usec()) -> void:
-	if contents is Dictionary and contents.get(DuelProtocol.TYPE) in [
+	if DuelProtocol.type_of(contents) in [
 		DuelProtocol.BEGIN, DuelProtocol.STROKE, DuelProtocol.ABANDON
 	]:
 		display.receive(contents, arrival_usec)
@@ -71,6 +71,15 @@ func _on_cast_started(spell: Spell) -> void:
 	# Take the chi at once, so the bar does not wait for the host to agree.
 	# The next snapshot says what it really is.
 	mirror.me.pay_for(spell)
+
+
+# The host says a cast of `spell` came to nothing. Word of it takes a while
+# to arrive, and by then that cast may have been finished here and another
+# spell begun, which is not the one that was lost.
+func _on_cast_lost(spell: Spell, _refused: bool) -> void:
+	if spell != null and my_circle.spell != null and spell.id != my_circle.spell.id:
+		return
+	my_circle.abandon()
 
 
 func _on_precision_changed(precision: float) -> void:

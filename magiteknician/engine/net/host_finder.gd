@@ -46,7 +46,8 @@ func _process(delta: float) -> void:
 		return
 	while _socket.get_available_packet_count() > 0:
 		var packet := _socket.get_packet()
-		hear(packet.get_string_from_utf8(), _socket.get_packet_ip())
+		if packet.size() <= HostBeacon.MAX_BYTES:
+			hear(packet.get_string_from_utf8(), _socket.get_packet_ip())
 	age(delta)
 
 
