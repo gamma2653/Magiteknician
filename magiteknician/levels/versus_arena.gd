@@ -56,6 +56,8 @@ var guest_stats: DuelStats
 # what each cast did sends only the line for the log, and what the guest
 # has counted then falls short of it.
 var _resolutions_heard: int = 0
+# True on a guest whose arena opened after the host had begun the duel.
+var _missed_the_start: bool = false
 ## True once I have asked to fight the duel again, and once they have.
 var i_want_a_rematch: bool = false
 var they_want_a_rematch: bool = false
@@ -142,6 +144,12 @@ func _set_up_as_guest() -> void:
 	guest_stats = DuelStats.new(me, foe)
 	guest.mirror.shown.connect(guest_stats.count)
 	guest.mirror.resolved.connect(func (_line, _by_me): _resolutions_heard += 1)
+	# The host knows better than this machine what chi there is. A cast it
+	# refuses is said to be refused, as one refused here is.
+	guest.mirror.cast_lost.connect(func (spell, refused):
+		if refused and spell != null:
+			hud.refuse(spell)
+	)
 	# What the guest saw is not quite what the host decided, since each
 	# side's strokes reach the other late. It keeps the host's recording.
 	guest_recorder = GuestRecorder.new(me, foe)
@@ -183,14 +191,15 @@ func elapsed_seconds() -> float:
 
 ## What each side has done so far, with this machine's player headed as
 ## the card heads them, or null when it is not known: before the duel has
-## begun, or on a guest whose host did not say what each cast did.
+## begun, on a guest whose host did not say what each cast did, or on one
+## that missed the start of it.
 func duel_stats() -> DuelStats:
 	if not _begun:
 		return null
 	var stats: DuelStats
 	if host != null:
 		stats = DuelStats.of(host.duel)
-	elif guest_stats.counted < _resolutions_heard:
+	elif _missed_the_start or guest_stats.counted < _resolutions_heard:
 		return null
 	else:
 		stats = guest_stats
@@ -253,14 +262,15 @@ func _names_of(book: Spellbook) -> String:
 
 
 func _on_received(contents: Dictionary) -> void:
-	if contents.get(DuelProtocol.TYPE) == DuelProtocol.REMATCH:
+	var type := DuelProtocol.type_of(contents)
+	if type == DuelProtocol.REMATCH:
 		if is_over and not _has_left():
 			they_want_a_rematch = true
 			_settle_the_rematch()
 		return
 	if is_over:
 		return
-	if contents.get(DuelProtocol.TYPE) == DuelProtocol.GO:
+	if type == DuelProtocol.GO:
 		if guest != null:
 			begin()
 		return
@@ -268,6 +278,15 @@ func _on_received(contents: Dictionary) -> void:
 		if _begun:
 			host.receive(contents)
 	else:
+		if not _begun and type == DuelProtocol.SNAPSHOT and DuelProtocol.problems(contents).is_empty():
+			# The host says the duel is under way before it sends the first of
+			# these, so that was said while this arena was still opening. It is
+			# said once, and to wait for it would be to wait for ever. What else
+			# was sent before now is gone too, so the copy of the recording has
+			# a piece missing.
+			_missed_the_start = true
+			guest_recorder.is_whole = false
+			begin()
 		guest.receive(contents)
 
 
@@ -343,6 +362,10 @@ func _has_left() -> bool:
 
 ## Lets go of the other player and goes back to the versus menu.
 func leave() -> void:
+	if _has_left():
+		# On the way already. On the way to a rematch, letting go of the other
+		# player now would have the next arena say that they had left.
+		return
 	link.close()
 	_go_to(Session.VERSUS_MENU_SCENE)
 

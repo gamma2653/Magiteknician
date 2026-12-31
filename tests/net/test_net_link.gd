@@ -235,6 +235,15 @@ func test_the_side_that_closes_is_not_told_it_was_left() -> void:
 	assert_eq(events.count("guest: left"), 1, "and the guest is told once that the host has gone")
 
 
+func test_a_guest_that_was_left_is_no_longer_a_guest_when_it_is_told() -> void:
+	assert_true(await _join())
+	var role_when_told := []
+	guest_link.peer_left.connect(func (): role_when_told.append(guest_link.role))
+	host_link.close()
+	assert_true(await _wait_until(func (): return not role_when_told.is_empty()))
+	assert_eq(role_when_told, [NetLink.Role.NONE], "so whoever is told can offer to join another")
+
+
 func test_a_host_takes_one_guest() -> void:
 	assert_true(await _join())
 	var third := _link("ThirdSide")
