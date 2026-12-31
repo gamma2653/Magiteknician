@@ -562,7 +562,7 @@ In the editor:
 
 1. Add a node with the `ExpectedTrain` script to a scene. Its origin is the centre of the spell circle.
 2. Add runes under it (`engine/components/runes/*.tscn`), place them, and set each one's **Unscaled Ticks**. The first is on tick 0 and each later one on a later tick. A rune whose ticks are not set is not part of the spell; the train shows a warning until every rune has them.
-3. Set **Spell Path** to `res://magiteknician/spells/<id>.tres` and press **Save runes to spell file**.
+3. Set **Spell Path** to `res://magiteknician/spells/<id>.tres` and press **Save runes to spell file**. A train with no runes on a tick is not saved, and a file there that cannot be read as a spell is not written over; a warning says so, as one does if the file cannot be written.
 4. Open the new `.tres` and give it a name, a description, a school, a rank, a chi cost and its effects.
 
 The spell is now in the library and shows up in the practice range. To put it in the campaign, add its id to a stage's rewards or to an opponent's spells.
@@ -623,7 +623,7 @@ The instructors are as their character notes have them: Derek is hard to pin dow
 - The best drill of a spell is kept apart for each difficulty and is set aside when the spell changes, but not when the game's own judging numbers in `CastTuning` change. A best from before such a change is still compared with drills judged by the new numbers.
 
 - The numbers have been tuned by simulation and not yet by people.
-- The keys are read 500 times a second while there is a rune to strike, so a stroke is timed to within 2 ms. The engine does not say when a key was struck, so this is done by coming round more often, which works the machine harder. It can be turned off in the options.
+- The keys are read 500 times a second while there is a rune to strike and the game is the window in front, so a stroke is timed to within 2 ms. The engine does not say when a key was struck, so this is done by coming round more often, which works the machine harder. It can be turned off in the options.
 - The sounds of a spell landing were worked out and measured, and have not been listened to by whoever made them.
 - Hosts are found on the network the player is on, and no further. There is no list of hosts on the internet. The game can ask a host's router to open the port, when the host chooses it, but a router that will not, or one behind another, still needs the port forwarded by hand or a VPN shared. Asking a real router cannot be tried in CI: the tests use a router that stands in for one.
 - A recording keeps its spells, but is played by the rules of the game as they are now: a change to how damage, wards or chill work changes how an older duel goes. There is no way to watch a recording with the spells as they are now in place of those it kept.

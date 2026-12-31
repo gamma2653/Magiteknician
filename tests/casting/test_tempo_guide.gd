@@ -166,6 +166,40 @@ func test_choosing_another_spell_cuts_the_demonstration_short() -> void:
 	assert_false(circle.is_demonstrating())
 
 
+func test_a_flash_does_not_outlast_the_look_it_began_with() -> void:
+	# As when the first rune is struck while the rhythm is still being played.
+	var ghosts := circle.expected.bound_runes
+	for ghost in ghosts:
+		ghost.flash()
+	_strike_on_beat(0)
+	for ghost in ghosts:
+		assert_eq(ghost.scale, Vector2.ONE, "no rune is left swollen")
+	await get_tree().create_timer(Rune.FLASH_SECONDS + 0.1).timeout
+	assert_almost_eq(ghosts[0].primary_texture.modulate.a, Rune.LOOK_ALPHA[Rune.Look.STRUCK], 0.001, "the struck rune stays out of sight")
+	assert_almost_eq(ghosts[1].primary_texture.modulate.a, Rune.LOOK_ALPHA[Rune.Look.NEXT], 0.001, "the next is as bright as it should be")
+	assert_almost_eq(ghosts[2].primary_texture.modulate.a, Rune.LOOK_ALPHA[Rune.Look.GHOST], 0.001)
+
+
+func test_a_rune_that_flashes_settles_to_what_it_was() -> void:
+	var ghost := circle.expected.bound_runes[1]
+	ghost.flash()
+	ghost.flash()
+	assert_gt(ghost.scale.x, 1.0)
+	assert_almost_eq(ghost.primary_texture.modulate.a, 1.0, 0.001)
+	await get_tree().create_timer(Rune.FLASH_SECONDS + 0.1).timeout
+	assert_almost_eq(ghost.scale.x, 1.0, 0.001)
+	assert_almost_eq(ghost.primary_texture.modulate.a, Rune.LOOK_ALPHA[Rune.Look.GHOST], 0.001)
+
+
+func test_there_is_nothing_to_demonstrate_in_a_spell_with_no_runes() -> void:
+	var hollow := Spell.new()
+	hollow.id = &"hollow"
+	hollow.strokes.append(null)
+	circle.prepare(hollow)
+	assert_false(circle.demonstrate())
+	assert_false(circle.is_demonstrating())
+
+
 func test_there_is_nothing_to_demonstrate_during_a_cast() -> void:
 	_strike_on_beat(0)
 	assert_false(circle.demonstrate())

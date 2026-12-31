@@ -2,8 +2,8 @@ class_name CastResult
 extends RefCounted
 ## How well one cast went. Produced by CastScorer.
 ##
-## This is plain data on purpose: it has to be shown on screen, stored in a
-## save file and, later, sent to the other side of a multiplayer duel.
+## This is plain data on purpose: it has to be shown on screen, and sent by
+## the host of a duel between two players to the guest.
 
 enum Judgement { PERFECT, GREAT, GOOD, POOR, MISS }
 enum Grade { S, A, B, C, D, FIZZLE }

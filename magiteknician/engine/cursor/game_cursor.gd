@@ -50,6 +50,13 @@ func _exit_tree() -> void:
 	_drawn.clear()
 
 
+func _notification(what: int) -> void:
+	# A key held as the player goes to another window is let up over there,
+	# and the game never hears of it.
+	if what == NOTIFICATION_APPLICATION_FOCUS_OUT:
+		press(false)
+
+
 ## Shows the reticle, on behalf of `whom`.
 func aim(whom: Object) -> void:
 	aimer = whom

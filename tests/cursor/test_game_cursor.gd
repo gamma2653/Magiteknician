@@ -340,6 +340,29 @@ func test_a_runes_key_presses_the_cursor_down() -> void:
 	assert_false(GameCursor.pressed)
 
 
+func test_the_cursor_stays_down_while_any_runes_key_is_held() -> void:
+	var circle := _circle()
+	circle.prepare(FIRE_BOLT)
+	var first: StringName = Rune.RuneToActionID[FIRE_BOLT.strokes[0].rune]
+	var second: StringName = Rune.RuneToActionID[FIRE_BOLT.strokes[1].rune]
+	await _key(first, true)
+	await _key(second, true)
+	await _key(first, false)
+	assert_true(GameCursor.pressed, "the second key is still down")
+	await _key(second, false)
+	assert_false(GameCursor.pressed)
+
+
+func test_going_to_another_window_lets_the_cursor_up() -> void:
+	GameCursor.aim(self)
+	var up := GameCursor.picture()
+	GameCursor.press(true)
+	GameCursor.notification(NOTIFICATION_APPLICATION_FOCUS_OUT)
+	assert_false(GameCursor.pressed, "the key is let up where the game does not hear of it")
+	assert_eq(GameCursor.picture(), up)
+	assert_eq(GameCursor.look, GameCursor.Look.RETICLE, "there is still something to aim at")
+
+
 # In the game
 
 func test_the_practice_range_aims() -> void:
