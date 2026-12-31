@@ -14,7 +14,8 @@ extends Node
 ## So while there is a rune to strike, the game comes round more often:
 ## it stops waiting for the screen, and draws as many frames as it looks
 ## at the keys. That asks more of the machine, and the player can turn it
-## off in the options.
+## off in the options. While another window is in front no key reaches the
+## game, and it keeps its usual pace until it is in front again.
 ##
 ## Whoever wants the keys read closely asks with quicken(), and says when
 ## they are done with settle().
@@ -35,6 +36,8 @@ var vsync: DisplayServer.VSyncMode = DisplayServer.VSYNC_ENABLED
 
 var _askers: Array[Object] = []
 var _settles_in: float = 0.0
+# False while another program has the keyboard.
+var _is_in_front: bool = true
 # The pace the game keeps when nobody is asking.
 var _usual_vsync: DisplayServer.VSyncMode = DisplayServer.VSYNC_ENABLED
 var _usual_per_second: int = 0
@@ -51,13 +54,22 @@ func _exit_tree() -> void:
 	_go_slow()
 
 
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_APPLICATION_FOCUS_OUT:
+		_is_in_front = false
+		_go_slow()
+	elif what == NOTIFICATION_APPLICATION_FOCUS_IN:
+		_is_in_front = true
+		if is_wanted():
+			_go_quick()
+
+
 ## Reads the keys closely from now, on behalf of `whom`.
 func quicken(whom: Object) -> void:
 	if whom not in _askers:
 		_askers.append(whom)
 	_settles_in = SETTLE_SECONDS
-	if Settings.precise_timing:
-		_go_quick()
+	_go_quick()
 
 
 ## `whom` no longer wants the keys read closely. If nobody else does
@@ -117,8 +129,10 @@ func _on_settings_changed() -> void:
 		_go_quick()
 
 
+# Reads the keys closely, unless the player has said not to or the keys are
+# going to another window.
 func _go_quick() -> void:
-	if is_quick:
+	if is_quick or not _is_in_front or not Settings.precise_timing:
 		return
 	is_quick = true
 	_usual_vsync = DisplayServer.window_get_vsync_mode()

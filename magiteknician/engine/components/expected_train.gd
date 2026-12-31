@@ -66,20 +66,29 @@ func load_spell(new_spell: Spell):
 
 ## Writes the runes on this train to `path` as a Spell. If a spell is
 ## already saved there, its name, description and other details are kept
-## and only its strokes are replaced.
+## and only its strokes are replaced. Nothing is written if the train has
+## no runes to save, or if what is at `path` cannot be read as a spell.
 func save_as_spell(path: String = spell_path) -> Error:
 	if path.is_empty():
 		push_warning("Set a spell path before saving the runes on this train.")
 		return ERR_FILE_BAD_PATH
+	for problem in _left_out():
+		push_warning("%s: %s" % [path, problem])
+	var strokes := Spell.from_train(self).strokes
+	if strokes.is_empty():
+		# Written, it would leave the spell that is there without its strokes.
+		push_warning("No rune on this train is on a tick, so nothing was saved to '%s'." % [path])
+		return ERR_INVALID_DATA
 	var saved: Spell = null
 	if ResourceLoader.exists(path):
 		saved = ResourceLoader.load(path, "", ResourceLoader.CACHE_MODE_REPLACE) as Spell
-	if saved == null:
+		if saved == null:
+			push_warning("What is at '%s' cannot be read as a spell, so it was not written over." % [path])
+			return ERR_ALREADY_EXISTS
+	else:
 		saved = Spell.new()
 		saved.id = path.get_file().get_basename()
-	saved.strokes = Spell.from_train(self).strokes
-	for problem in _left_out():
-		push_warning("%s: %s" % [path, problem])
+	saved.strokes = strokes
 	for problem in saved.problems():
 		push_warning("%s: %s" % [path, problem])
 	return ResourceSaver.save(saved, path)

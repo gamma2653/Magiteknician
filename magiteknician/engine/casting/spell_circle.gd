@@ -272,7 +272,7 @@ func ticks_until_next(now_usec: int) -> float:
 ## can be heard before it is attempted. Returns false if there is nothing
 ## to play or a cast is under way.
 func demonstrate(usec_per_tick: int = DEMONSTRATION_USEC_PER_TICK) -> bool:
-	if state != State.READY or usec_per_tick <= 0:
+	if state != State.READY or usec_per_tick <= 0 or expected.bound_runes.is_empty():
 		return false
 	stop_demonstration()
 	_demonstrating = true
@@ -389,8 +389,17 @@ func _unhandled_input(event: InputEvent) -> void:
 			get_viewport().set_input_as_handled()
 			return
 		if event.is_action_released(action):
-			GameCursor.press(false)
+			# In a fast cast the next key is often down before the last is up.
+			GameCursor.press(_is_a_rune_key_down())
 			return
+
+
+# True while the key of any rune is held down.
+static func _is_a_rune_key_down() -> bool:
+	for action: StringName in Rune.RuneToActionID.values():
+		if Input.is_action_pressed(action):
+			return true
+	return false
 
 
 ## Where the cursor is, in the circle's own coordinates.

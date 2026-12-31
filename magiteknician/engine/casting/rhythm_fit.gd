@@ -4,7 +4,7 @@ extends RefCounted
 ## from it.
 ##
 ## A spell's rhythm is written in unscaled ticks: "strike at 0, 1 and 3"
-## says the third gap is twice as long as the first, and nothing about how
+## says the second gap is twice as long as the first, and nothing about how
 ## long either is. The caster picks the tempo. To judge them we therefore
 ## can't compare their timestamps with a clock; we find the tempo they were
 ## evidently casting at and measure how well they kept to it.

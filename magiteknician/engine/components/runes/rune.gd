@@ -82,6 +82,9 @@ var ticks_until_due: float = NAN:
 @onready var primary_texture: TextureRect = $PrimaryTexture
 @onready var audio_player: AudioStreamPlayer2D = $AudioStreamPlayer2D
 
+# The flash the rune is settling from, or null if it has not flashed.
+var _flash: Tween
+
 const SIZE = Vector2(60, 60)
 const RADIUS = SIZE.x / 2
 const RuneToID: Dictionary[Type, StringName] = {
@@ -185,6 +188,9 @@ func set_transparency(a: float):
 func _apply_look():
 	if not is_node_ready():
 		return
+	# A flash settles to the look the rune had when it began. Left to run, it
+	# would bring a rune that has since been struck back into sight.
+	_end_flash()
 	if look != Look.NEXT:
 		ticks_until_due = NAN
 	set_transparency(LOOK_ALPHA[look])
@@ -214,13 +220,24 @@ func strike(timestamp_us: int, location: Vector2):
 func chime():
 	audio_player.play()
 
-## Swells the rune for a moment, to draw the eye to it.
+## Swells the rune for a moment, to draw the eye to it. A change of look
+## ends the flash.
 func flash():
-	var settle = create_tween().set_parallel()
+	_end_flash()
+	_flash = create_tween().set_parallel()
 	scale = Vector2.ONE * FLASH_SCALE
 	set_transparency(1.0)
-	settle.tween_property(self, "scale", Vector2.ONE, FLASH_SECONDS)
-	settle.tween_property(primary_texture, "modulate:a", LOOK_ALPHA[look], FLASH_SECONDS)
+	_flash.tween_property(self, "scale", Vector2.ONE, FLASH_SECONDS)
+	_flash.tween_property(primary_texture, "modulate:a", LOOK_ALPHA[look], FLASH_SECONDS)
+
+# Ends the flash there is, if there is one, with the rune at its own size.
+# How see-through it is, is for whoever ends it to say.
+func _end_flash():
+	if _flash == null:
+		return
+	_flash.kill()
+	_flash = null
+	scale = Vector2.ONE
 
 func _get_configuration_warnings() -> PackedStringArray:
 	var errors = []

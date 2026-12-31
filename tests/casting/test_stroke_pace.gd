@@ -225,6 +225,37 @@ func test_an_option_that_is_not_yes_or_no_is_ignored() -> void:
 	assert_true(Settings.precise_timing)
 
 
+# Another window in front
+
+func test_the_keys_are_not_read_closely_while_another_window_has_them() -> void:
+	var usual := Engine.max_fps
+	StrokePace.quicken(self)
+	StrokePace.notification(NOTIFICATION_APPLICATION_FOCUS_OUT)
+	assert_false(StrokePace.is_quick)
+	assert_eq(Engine.max_fps, usual)
+	assert_true(StrokePace.is_wanted(), "there is still a rune to strike")
+	StrokePace.quicken(self)
+	assert_false(StrokePace.is_quick, "nor if it is asked again meanwhile")
+	StrokePace.notification(NOTIFICATION_APPLICATION_FOCUS_IN)
+	assert_true(StrokePace.is_quick, "and they are again as the player comes back")
+
+
+func test_coming_back_changes_nothing_when_nobody_wants_the_keys() -> void:
+	StrokePace.quicken(self)
+	StrokePace.notification(NOTIFICATION_APPLICATION_FOCUS_OUT)
+	StrokePace.settle(self)
+	StrokePace.notification(NOTIFICATION_APPLICATION_FOCUS_IN)
+	assert_false(StrokePace.is_quick)
+
+
+func test_coming_back_goes_by_the_option() -> void:
+	StrokePace.quicken(self)
+	StrokePace.notification(NOTIFICATION_APPLICATION_FOCUS_OUT)
+	Settings.choose_precise_timing(false)
+	StrokePace.notification(NOTIFICATION_APPLICATION_FOCUS_IN)
+	assert_false(StrokePace.is_quick)
+
+
 # The spell circle
 
 func test_a_circle_with_a_rune_to_strike_wants_the_keys_read_closely() -> void:

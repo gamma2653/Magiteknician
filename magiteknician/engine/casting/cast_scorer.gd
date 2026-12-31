@@ -8,7 +8,7 @@ extends RefCounted
 ## (a stray) has a fixed cost, and a missing stroke costs the whole cast.
 ##
 ## Everything here is a pure function of its arguments. The player, an NPC
-## and (later) a remote opponent are all scored by handing their strokes to
+## and a player on another machine are all scored by handing their strokes to
 ## the same code, so nobody is judged by different rules.
 
 static var _default_tuning: CastTuning

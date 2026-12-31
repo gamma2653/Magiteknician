@@ -67,13 +67,14 @@ func has_lapsed(now_usec: float, tuning: CastTuning) -> bool:
 	return now_usec > last_beat_usec + (tuning.cadence_max_rest + tuning.cadence_entry_window) * usec_per_tick
 
 
-## How many ticks it is until the next beat, as of `now_usec`: from 1, just
-## after a beat, down to 0 as the next falls. NAN when there is no beat.
+## How many ticks it is until the next beat that a cast could begin on, as
+## of `now_usec`: from 1, just after a beat, down to 0 as the next falls.
+## NAN when there is no beat. The beat of the last stroke is not one to
+## begin on, so when that stroke came early it is a little over 1.
 func ticks_until_beat(now_usec: float) -> float:
 	if not is_alive():
 		return NAN
-	var beats := (now_usec - origin_usec) / usec_per_tick
-	return ceilf(beats) - beats
+	return (next_beat_after(now_usec) - now_usec) / usec_per_tick
 
 
 ## When the first beat falls that a cast begun after `after_usec` could

@@ -272,6 +272,21 @@ func test_the_beat_goes_on_between_casts() -> void:
 	assert_almost_eq(circle.ticks_until_next(last + BEAT + BEAT / 2), 0.5, 0.001, "and round again")
 
 
+func test_the_guide_passes_over_the_beat_of_a_last_stroke_that_came_early() -> void:
+	circle.prepare(FIRE_BOLT)
+	var struck := START
+	for i in FIRE_BOLT.strokes.size():
+		var stroke := FIRE_BOLT.strokes[i]
+		var early := roundi(0.1 * BEAT) if i == FIRE_BOLT.strokes.size() - 1 else 0
+		struck = START + stroke.tick * BEAT - early
+		circle.strike(stroke.rune, stroke.position, struck)
+	assert_gt(circle.cadence.last_beat_usec, float(struck), "the beat of the last stroke is still to fall")
+	# A cast begun on that beat could not follow, so the ring is not for it.
+	var wait := circle.ticks_until_next(struck)
+	assert_between(wait, 1.0, 1.1)
+	assert_almost_eq(struck + wait * circle.cadence.usec_per_tick, circle.cadence.next_beat_after(struck), 1.0)
+
+
 func test_the_beat_stops_when_the_next_cast_could_no_longer_follow() -> void:
 	_cast(FIRE_BOLT, START)
 	var last := START + FIRE_BOLT.strokes[-1].tick * BEAT

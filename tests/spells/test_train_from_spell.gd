@@ -127,6 +127,33 @@ func test_saving_over_a_spell_keeps_its_details() -> void:
 	assert_eq(saved.ticks(), FIRE_BOLT.ticks(), "only the strokes were replaced")
 
 
+func test_a_train_with_no_runes_is_not_saved_over_a_spell() -> void:
+	var existing := Spell.new()
+	existing.id = &"kept"
+	existing.strokes = SPARK.strokes.duplicate()
+	assert_eq(ResourceSaver.save(existing, RESAVED_PATH), OK)
+
+	var train: ExpectedTrain = add_managed(ExpectedTrain.new())
+	assert_eq(train.save_as_spell(RESAVED_PATH), ERR_INVALID_DATA)
+	# Nor is one whose only rune is on no tick.
+	train.add_child(Rune.create(Rune.Type.DECAY))
+	assert_eq(train.save_as_spell(RESAVED_PATH), ERR_INVALID_DATA)
+
+	var saved := ResourceLoader.load(RESAVED_PATH, "", ResourceLoader.CACHE_MODE_IGNORE) as Spell
+	assert_eq(saved.ticks(), SPARK.ticks(), "the spell has its strokes still")
+	assert_eq(train.save_as_spell(SAVED_PATH), ERR_INVALID_DATA)
+	assert_false(FileAccess.file_exists(SAVED_PATH), "and no empty spell is made")
+
+
+func test_runes_are_not_saved_over_what_is_not_a_spell() -> void:
+	assert_eq(ResourceSaver.save(CastTuning.new(), RESAVED_PATH), OK)
+	var train: ExpectedTrain = add_managed(ExpectedTrain.new())
+	train.load_spell(FIRE_BOLT)
+	assert_eq(train.save_as_spell(RESAVED_PATH), ERR_ALREADY_EXISTS)
+	var there := ResourceLoader.load(RESAVED_PATH, "", ResourceLoader.CACHE_MODE_IGNORE)
+	assert_true(there is CastTuning, "it is left as it was")
+
+
 func test_a_train_can_load_the_spell_it_points_at() -> void:
 	var train: ExpectedTrain = add_managed(ExpectedTrain.new())
 	train.spell_path = "res://magiteknician/spells/spark.tres"
